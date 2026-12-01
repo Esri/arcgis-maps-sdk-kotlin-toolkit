@@ -18,7 +18,7 @@
 
 plugins {
     alias(libs.plugins.android.integration.testing)
-    alias(libs.plugins.component.convention.plugin)
+    alias(libs.plugins.arcgismaps.kotlin.toolkit)
     id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
     alias(libs.plugins.kotlin.serialization)
     id("kotlin-parcelize")
@@ -131,7 +131,6 @@ apiValidation {
 
 
 dependencies {
-    api(arcgis.mapsSdk)
     implementation(libs.bundles.commonmark)
     implementation(libs.coil3.compose)
     implementation(platform(libs.androidx.compose.bom))

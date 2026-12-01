@@ -19,9 +19,9 @@
 package com.esri.arcgismaps.kotlin.build_logic.convention
 
 import com.esri.arcgismaps.kotlin.build_logic.extensions.api
-import com.esri.arcgismaps.kotlin.build_logic.extensions.libs
 import org.gradle.api.Project
-import org.gradle.internal.cc.base.logger
+import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.dependencies
 
 /**
@@ -38,16 +38,9 @@ object ArcGISMapsKotlinSDKDependency {
      */
     fun configureArcGISMapsDependencies(target: Project) {
         target.dependencies {
-            val sdkVersionNumber = target.rootProject.properties["versionNumber"].toString()
-            // ArcGIS Maps SDK dependency with build override support
-            if (sdkVersionNumber.isNotBlank() && sdkVersionNumber != "0.0.0") {
-                // Use centralized version provider
-                val dependencyVersion = VersionProvider.artifactVersionProvider(target).get()
-                api("com.esri:arcgis-maps-kotlin:$dependencyVersion")
-            } else {
-                // Use libs.versions.toml if no gradle property is provided - for `main` branch.
-                api(target.libs.findLibrary("arcgis-maps-kotlin").get())
-            }
+            val arcgisCatalog = target.extensions.getByType<VersionCatalogsExtension>()
+                .named("arcgis")
+            api(arcgisCatalog.findLibrary("mapsSdk").get())
         }
     }
 }

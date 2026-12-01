@@ -18,7 +18,7 @@
 
 
 plugins {
-    alias(libs.plugins.component.convention.plugin)
+    alias(libs.plugins.arcgismaps.kotlin.toolkit)
 }
 /**
  * Include this if any internal-only tests are required

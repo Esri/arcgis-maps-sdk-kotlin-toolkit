@@ -55,7 +55,7 @@ class ArcGISMapsKdocConventionPlugin : Plugin<Project> {
 
             moduleName.set("arcgis-maps-kotlin-toolkit")
 
-            dokkaSourceSets.named("main") {
+            dokkaSourceSets.configureEach {
                 // Get the toolkit registry provider
                 val registryServiceProvider = toolkitRegistryServiceProvider(target)
                 // Lazily get releasable modules from the service provider

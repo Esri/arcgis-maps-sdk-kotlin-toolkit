@@ -40,9 +40,7 @@ class ArcGISMapsKotlinToolkitConventionPlugin : Plugin<Project> {
                 .apply { applyDefaults() }
 
             with(pluginManager) {
-                apply(libs.findPlugin("arcgismaps-android-library").get().get().pluginId)
-                apply(libs.findPlugin("arcgismaps-android-library-compose").get().get().pluginId)
-                apply(libs.findPlugin("binary-compatibility-validator").get().get().pluginId)
+                apply("component-convention-plugin")
             }
             // Push this module's configuration to the central registry service.
             val registryServiceProvider = toolkitRegistryServiceProvider(this)
@@ -90,8 +88,7 @@ class ArcGISMapsKotlinToolkitConventionPlugin : Plugin<Project> {
                     compilerOptions {
                         freeCompilerArgs.addAll(
                             listOf(
-                                "-Xexplicit-api=strict",
-                                "-Xcontext-parameters"
+                                "-Xexplicit-api=strict"
                             )
                         )
                     }

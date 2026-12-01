@@ -18,7 +18,8 @@
 
 package com.esri.arcgismaps.kotlin.build_logic.convention
 
-import com.android.build.api.dsl.CommonExtension
+import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.api.dsl.LibraryExtension
 import com.esri.arcgismaps.kotlin.build_logic.extensions.libs
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
@@ -29,10 +30,24 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 /**
  * Extension to use Android Kotlin configurations and dependencies
  */
-internal fun Project.configureKotlinAndroid(
-    commonExtension: CommonExtension<*, *, *, *, *, *>,
-) {
-    commonExtension.apply {
+internal fun Project.configureKotlinAndroid(extension: ApplicationExtension) {
+    extension.apply {
+        compileSdk = libs.findVersion("compileSdk").get().toString().toInt()
+
+        defaultConfig {
+            minSdk = libs.findVersion("minSdk").get().toString().toInt()
+        }
+
+        compileOptions {
+            sourceCompatibility = JavaVersion.VERSION_17
+            targetCompatibility = JavaVersion.VERSION_17
+        }
+    }
+    configureKotlin()
+}
+
+internal fun Project.configureKotlinAndroid(extension: LibraryExtension) {
+    extension.apply {
         compileSdk = libs.findVersion("compileSdk").get().toString().toInt()
 
         defaultConfig {

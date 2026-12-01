@@ -34,7 +34,11 @@ abstract class ToolkitRegistryService : BuildService<BuildServiceParameters.None
 
     fun isModuleReleasable(toolkitModule: Project): Provider<Boolean> {
         return toolkitModules.map { modules ->
-            modules.find { it.name == toolkitModule.name }?.releasable ?: false
+            val matches = modules.filter { it.path == toolkitModule.path }
+            check(matches.size == 1) {
+                "Expected one toolkit registry entry for '${toolkitModule.path}', found ${matches.size}."
+            }
+            matches.single().releasable
         }
     }
 

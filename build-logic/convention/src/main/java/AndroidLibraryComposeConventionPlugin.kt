@@ -33,10 +33,7 @@ class AndroidLibraryComposeConventionPlugin : Plugin<Project> {
         with(target) {
             with(pluginManager) {
                 apply(libs.findPlugin("android-library").get().get().pluginId)
-                apply(libs.findPlugin("kotlin-android").get().get().pluginId)
                 apply(libs.findPlugin("compose-compiler").get().get().pluginId)
-                apply(libs.findPlugin("kotlin-parcelize").get().get().pluginId)
-                apply(libs.findPlugin("kotlin-serialization").get().get().pluginId)
             }
             val extension = extensions.getByType<LibraryExtension>()
             configureKotlinAndroid(extension)

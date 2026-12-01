@@ -104,6 +104,7 @@ room-compiler = { group = "androidx.room", name = "room-compiler", version.ref =
 room-ext = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 truth = { group = "com.google.truth", name = "truth", version.ref = "truth" }
 dokka-versioning = { group = "org.jetbrains.dokka", name = "versioning-plugin", version.ref = "dokka" }
+dokka-gradle-plugin = { module = "org.jetbrains.dokka:dokka-gradle-plugin", version.ref = "dokka" }
 arcore = { group = "com.google.ar", name = "core", version.ref = "arcore" }
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 androidx-espresso-intents = { group = "androidx.test.espresso", name = "espresso-intents", version.ref = "androidxEspresso" }
@@ -127,6 +128,16 @@ gmazzo-test-aggregation = { id = "io.github.gmazzo.test.aggregation.results", ve
 arcgismaps-testdata-sync = { id = "com.esri.gradle-plugins.testdata.sync", version.ref = "arcgismapsTestdataSync" }
 
 # Plugins defined by the project build-logic
+arcgismaps-android-application = { id = "arcgismaps.android.application" }
+arcgismaps-android-application-compose = { id = "arcgismaps.android.application.compose" }
+arcgismaps-android-library-compose = { id = "arcgismaps.android.library.compose" }
+arcgismaps-android-library = { id = "arcgismaps.android.library" }
+arcgismaps-kotlin-root-convention = { id = "arcgismaps.kotlin.root.convention" }
+arcgismaps-kotlin-kdoc-convention = { id = "arcgismaps.kotlin.kdoc.convention" }
+arcgismaps-kotlin-bom-convention = { id = "arcgismaps.kotlin.bom.convention" }
+arcgismaps-kotlin-sdk = { id = "arcgismaps.kotlin.sdk" }
+arcgismaps-kotlin-microapp = { id = "arcgismaps.kotlin.microapp" }
+arcgismaps-kotlin-toolkit = { id = "arcgismaps.kotlin.toolkit" }
 android-integration-testing = { id = "android-integration-testing" }
 component-convention-plugin = { id = "component-convention-plugin" }
 kotlin-convention-plugin = { id = "kotlin-convention-plugin" }

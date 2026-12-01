@@ -16,7 +16,7 @@
  *
  */
 
-import com.android.build.gradle.LibraryExtension
+import com.android.build.api.dsl.LibraryExtension
 import com.esri.arcgismaps.kotlin.build_logic.convention.configureKotlinAndroid
 import com.esri.arcgismaps.kotlin.build_logic.extensions.libs
 import com.esri.arcgismaps.kotlin.build_logic.extensions.testImplementation
@@ -31,7 +31,6 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
         with(target) {
             with(pluginManager) {
                 apply(libs.findPlugin("android-library").get().get().pluginId)
-                apply(libs.findPlugin("kotlin-android").get().get().pluginId)
             }
 
             extensions.configure<LibraryExtension> {

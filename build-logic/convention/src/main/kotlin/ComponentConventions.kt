@@ -18,8 +18,6 @@
 
 import com.android.build.api.dsl.LibraryExtension
 import com.arcgismaps.kotlin.toolkit.build_logic.convention.VaultTokenProvider
-import com.arcgismaps.kotlin.toolkit.build_logic.convention.api
-import com.arcgismaps.kotlin.toolkit.build_logic.convention.arcgis
 import com.arcgismaps.kotlin.toolkit.build_logic.convention.libs
 import kotlinx.validation.ApiValidationExtension
 import kotlinx.validation.KotlinApiBuildTask
@@ -30,7 +28,6 @@ import org.gradle.api.Project
 import org.gradle.api.tasks.Copy
 import org.gradle.internal.Actions.with
 import org.gradle.kotlin.dsl.configure
-import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.extra
 import org.gradle.kotlin.dsl.of
 import org.gradle.kotlin.dsl.withType
@@ -50,9 +47,6 @@ class ComponentConventions : Plugin<Project> {
                 apply("org.jetbrains.kotlin.plugin.compose")
                 apply("kotlin-convention-plugin")
                 apply("org.jetbrains.kotlinx.binary-compatibility-validator")
-                if (project.name != "template") {
-                    apply("artifact-deploy")
-                }
 
                 withPlugin("org.jetbrains.kotlinx.binary-compatibility-validator") {
                     withPlugin("com.android.library") {
@@ -152,15 +146,6 @@ class ComponentConventions : Plugin<Project> {
                         )
                     }
                 }
-                // do not apply api rules to the tests
-                tasks.withType<KotlinCompile> {
-                    if ("Test" !in name) {
-                        compilerOptions {
-                            freeCompilerArgs.add("-Xexplicit-api=strict")
-                        }
-                    }
-                }
-
                 /**
                  * Configures the test report for connected (instrumented) tests to be copied to a central
                  * folder in the project's root directory.
@@ -170,12 +155,6 @@ class ComponentConventions : Plugin<Project> {
                     val connectedTestReportsPath: String =
                         rootProject.extra["connectedTestReportsPath"] as String
                     reportDir = "$connectedTestReportsPath/${project.name}"
-                }
-
-                publishing {
-                    singleVariant("release") {
-                        // This is the default variant.
-                    }
                 }
 
                 val vaultTokenProvider = providers.of(VaultTokenProvider::class) {}
@@ -195,9 +174,6 @@ class ComponentConventions : Plugin<Project> {
                     vaultToken
             }
 
-            dependencies {
-                api(arcgis.findLibrary("mapsSdk").get())
-            }
         }
 
     }

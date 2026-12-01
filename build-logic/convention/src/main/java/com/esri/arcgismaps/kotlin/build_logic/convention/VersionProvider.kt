@@ -19,10 +19,10 @@
 package com.esri.arcgismaps.kotlin.build_logic.convention
 
 import com.esri.arcgismaps.kotlin.build_logic.extensions.getExtraProperty
-import com.esri.arcgismaps.kotlin.build_logic.extensions.libs
 import org.gradle.api.Project
+import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.provider.Provider
-import org.gradle.internal.cc.base.logger
+import org.gradle.kotlin.dsl.getByType
 
 /**
  * Centralized version provider that implements the toolkit's versioning strategy.
@@ -61,8 +61,11 @@ object VersionProvider {
         rootProject.getExtraProperty("sdkVersionNumber")
             ?.takeIf { it.toString().isNotBlank() }
             ?.let { return it.toString() }
-        // Fallback to version catalog
-        return rootProject.libs.findVersion("arcgisMapsKotlinVersion").get().toString()
+        return rootProject.extensions.getByType<VersionCatalogsExtension>()
+            .named("arcgis")
+            .findVersion("mapsSdk")
+            .get()
+            .requiredVersion
     }
 
     private fun resolveBuildNumber(rootProject: Project, isInternal: Boolean): String? {
