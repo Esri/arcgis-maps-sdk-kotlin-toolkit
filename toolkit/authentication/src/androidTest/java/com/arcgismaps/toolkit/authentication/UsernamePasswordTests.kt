@@ -8,7 +8,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasImeAction
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.input.ImeAction
 import androidx.test.platform.app.InstrumentationRegistry
+import com.esri.microappslib.theme.MicroAppThemeSurface
 import com.arcgismaps.ArcGISEnvironment
 import com.arcgismaps.exceptions.ArcGISAuthenticationException
 import com.arcgismaps.httpcore.authentication.ArcGISAuthenticationChallengeResponse
@@ -107,13 +108,15 @@ class UsernamePasswordTests {
     @Test
     fun loginButtonEnabledState() = runTest {
         composeTestRule.setContent {
-            UsernamePasswordAuthenticator(
-                UsernamePasswordChallenge(
-                    url = "arcgis.com",
-                    onUsernamePasswordReceived = { _, _ -> },
-                    onCancel = {}
+            MicroAppThemeSurface {
+                UsernamePasswordAuthenticator(
+                    UsernamePasswordChallenge(
+                        url = "arcgis.com",
+                        onUsernamePasswordReceived = { _, _ -> },
+                        onCancel = {}
+                    )
                 )
-            )
+            }
         }
         advanceUntilIdle()
         // verify the login button is disabled when the fields are empty

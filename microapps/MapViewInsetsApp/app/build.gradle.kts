@@ -1,6 +1,6 @@
 /*
  *
- *  Copyright 2023 Esri
+ *  Copyright 2025 Esri
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -17,18 +17,15 @@
  */
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.microapp)
+    alias(libs.plugins.microapp.convention.plugin)
 }
 
 android {
     namespace = "com.arcgismaps.toolkit.mapviewinsetsapp"
-    
+
     defaultConfig {
-        applicationId = "com.arcgismaps.toolkit.mapviewinsetsapp"
+        applicationId ="com.arcgismaps.toolkit.mapviewinsetsapp"
     }
 }
 
-dependencies {
-    // Module-specific dependencies go here
-    implementation(project(":geoview-compose"))
-}
+dependencies { }

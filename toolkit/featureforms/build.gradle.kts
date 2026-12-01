@@ -17,24 +17,28 @@
  */
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.toolkit)
-    alias(libs.plugins.gradle.secrets)
+    alias(libs.plugins.android.integration.testing)
+    alias(libs.plugins.component.convention.plugin)
+    id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
+    alias(libs.plugins.kotlin.serialization)
+    id("kotlin-parcelize")
 }
+
+val toolkitTests = project.findProperty("toolkitTestDir") as String
 
 secrets {
     defaultPropertiesFileName = "secrets.defaults.properties"
 }
 
 kotlin {
-    // This flag is the same as applying '@ConsistentCopyVisibility' annotation to all data classes in the module.
-    compilerOptions { freeCompilerArgs.add("-Xconsistent-data-class-copy-visibility") }
+    compilerOptions {
+        freeCompilerArgs.add("-Xconsistent-data-class-copy-visibility")
+    }
 }
 
 android {
     namespace = "com.arcgismaps.toolkit.featureforms"
-    buildFeatures {
-        buildConfig = true
-    }
+
     // Lint crashes on the latest Android studio
     // (Bug with Android Studio Meerkat | 2024.3.1)
     // TODO: Remove this when Android Studio lint checker is fixed
@@ -42,20 +46,35 @@ android {
         disable.add("SuspiciousModifierThen")
         // remove these disables when strings.xml lint is fixed via localization
         disable += "MissingTranslation"
-        disable += "MissingQuantity"
     }
 
-    val toolkitTests = project.findProperty("toolkitTestDir") as String
-    sourceSets.getByName("androidTest") {
+    defaultConfig {
+        testApplicationId = "com.arcgismaps.toolkit.featureforms.test"
+    }
+
+    sourceSets {
         var file = file("$toolkitTests/${project.name}/androidTest")
         if (file.exists()) {
-            java.setSrcDirs(java.srcDirs.plus(file))
+            named("androidTest") {
+                kotlin {
+                    directories += "$toolkitTests/${project.name}/androidTest"
+                }
+                java {
+                    directories += "$toolkitTests/${project.name}/androidTest"
+                }
+            }
         }
-    }
-    sourceSets.getByName("test") {
-        var file = file("$toolkitTests/${project.name}/test")
+
+        file = file("$toolkitTests/${project.name}/test")
         if (file.exists()) {
-            java.setSrcDirs(java.srcDirs.plus(file))
+            named("test") {
+                kotlin {
+                    directories += "$toolkitTests/${project.name}/test"
+                }
+                java {
+                    directories += "$toolkitTests/${project.name}/test"
+                }
+            }
         }
     }
 }
@@ -84,31 +103,64 @@ apiValidation {
         "com.arcgismaps.toolkit.featureforms.internal.components.barcode.ComposableSingletons\$BarcodeScannerKt",
         "com.arcgismaps.toolkit.featureforms.internal.components.barcode.ComposableSingletons\$BarcodeTextFieldKt",
         "com.arcgismaps.toolkit.featureforms.internal.components.utilitynetwork.ComposableSingletons\$UtilityAssociationsElementKt",
-        "com.arcgismaps.toolkit.featureforms.internal.components.utilitynetwork.ComposableSingletons\$UtilityAssociationsKt",
+        "com.arcgismaps.toolkit.featureforms.internal.components.utilitynetwork.ComposableSingletons\$UtilityAssociationsFilterResultKt",
+        "com.arcgismaps.toolkit.featureforms.internal.components.utilitynetwork.ComposableSingletons\$UtilityAssociationGroupResultKt",
         "com.arcgismaps.toolkit.featureforms.internal.components.utilitynetwork.ComposableSingletons\$UtilityAssociationDetailsKt",
         "com.arcgismaps.toolkit.featureforms.internal.components.dialogs.ComposableSingletons\$ConfirmationDialogsKt",
-        "com.arcgismaps.toolkit.featureforms.internal.screens.ComposableSingletons\$ContentAwareTopBarKt",
         "com.arcgismaps.toolkit.featureforms.internal.navigation.NavigationAction\$NavigateToFeature\$Creator",
         "com.arcgismaps.toolkit.featureforms.internal.navigation.NavigationAction\$NavigateToAssociation\$Creator",
         "com.arcgismaps.toolkit.featureforms.internal.navigation.NavigationAction\$Dismiss\$Creator",
         "com.arcgismaps.toolkit.featureforms.internal.navigation.NavigationAction\$NavigateBack\$Creator",
         "com.arcgismaps.toolkit.featureforms.internal.navigation.NavigationAction\$None\$Creator",
-        "com.arcgismaps.toolkit.featureforms.internal.components.dialogs.ComposableSingletons\$ConfirmationDialogsKt"
+        "com.arcgismaps.toolkit.featureforms.internal.components.material3.ComposableSingletons\$ModalBottomSheetKt",
+        "com.arcgismaps.toolkit.featureforms.internal.screens.ComposableSingletons\$ContentAwareTopBarKt",
+        "com.arcgismaps.toolkit.featureforms.internal.screens.ComposableSingletons\$UNAssociationGroupResultScreenKt",
+        "com.arcgismaps.toolkit.featureforms.internal.screens.ComposableSingletons\$UNAssociationsFilterResultScreenKt",
+        "com.arcgismaps.toolkit.featureforms.internal.screens.ComposableSingletons\$CreateAssociationScreenKt",
+        "com.arcgismaps.toolkit.featureforms.internal.screens.ComposableSingletons\$SelectAssociatedFeatureScreenKt",
+        "com.arcgismaps.toolkit.featureforms.internal.screens.ComposableSingletons\$SelectNetworkSourceScreenKt",
+        "com.arcgismaps.toolkit.featureforms.internal.screens.ComposableSingletons\$UtilityAssociationDetailsScreenKt",
+        "com.arcgismaps.toolkit.featureforms.internal.screens.ComposableSingletons\$FeaturesFilterScreenKt",
+        "com.arcgismaps.toolkit.featureforms.internal.utils.ComposableSingletons\$SearchBarKt",
+        "com.arcgismaps.toolkit.featureforms.internal.utils.ComposableSingletons\$DialogKt",
+        "com.arcgismaps.toolkit.featureforms.internal.components.attachment.ComposableSingletons\$AddAttachmentKt",
+        "com.arcgismaps.toolkit.featureforms.internal.components.attachment.ComposableSingletons\$AudioRecorderKt"
     )
-    
     ignoredClasses.addAll(composableSingletons)
 }
 
+
 dependencies {
-    // Module-specific dependencies go here
+    api(arcgis.mapsSdk)
     implementation(libs.bundles.commonmark)
-    implementation(platform(libs.coil.bom))
-    implementation(libs.coil.compose)
+    implementation(libs.coil3.compose)
+    implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.window)
     implementation(libs.androidx.window.core)
+    implementation(libs.bundles.composeCore)
     implementation(libs.androidx.compose.ui.util)
+    implementation(libs.bundles.core)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.bundles.icons)
     implementation(libs.bundles.camerax)
     implementation(libs.mlkit.barcode.scanning)
     implementation(libs.androidx.compose.navigation)
+    implementation(libs.kotlinx.serialization.json)
+    testImplementation(libs.bundles.unitTest)
+    testImplementation(libs.mockk.android)
+    androidTestImplementation(libs.truth)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.bundles.composeTest)
+    androidTestImplementation(project(":microapps-lib"))
+    androidTestImplementation(libs.bundles.androidXTest)
+    androidTestImplementation(libs.androidx.test.espresso.core)
+    androidTestImplementation(libs.androidx.espresso.intents)
+    debugImplementation(libs.bundles.debug)
+
+    // Include only if internal tests are required
+    if (file(project.findProperty("toolkitTestDir") as String).exists()) {
+        androidTestImplementation(libs.mockingjay)
+        androidTestImplementation(arcgis.mapsSdkTestFixtures)
+    }
 }

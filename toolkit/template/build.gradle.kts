@@ -17,17 +17,58 @@
  */
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.toolkit)
+    alias(libs.plugins.component.convention.plugin)
 }
+
+/**
+ * Include this if any internal-only tests are required
+ */
+val toolkitTests = project.findProperty("toolkitTestDir") as String
 
 android {
     namespace = "com.arcgismaps.toolkit.template"
-}
 
-toolkit {
-    releasable = false
+    sourceSets {
+        var file = file("$toolkitTests/${project.name}/androidTest")
+        if (file.exists()) {
+            named("androidTest") {
+                kotlin {
+                    directories += "$toolkitTests/${project.name}/androidTest"
+                }
+                java {
+                    directories += "$toolkitTests/${project.name}/androidTest"
+                }
+            }
+        }
+
+        file = file("$toolkitTests/${project.name}/test")
+        if (file.exists()) {
+            named("test") {
+                kotlin {
+                    directories += "$toolkitTests/${project.name}/test"
+                }
+                java {
+                    directories += "$toolkitTests/${project.name}/test"
+                }
+            }
+        }
+    }
 }
 
 dependencies {
-    // Module-specific dependencies go here
+    api(arcgis.mapsSdk)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.bundles.composeCore)
+    implementation(libs.bundles.core)
+    implementation(libs.androidx.activity.compose)
+    testImplementation(libs.bundles.unitTest)
+    androidTestImplementation(libs.bundles.composeTest)
+    debugImplementation(libs.bundles.debug)
+
+    /**
+     * Include this if any internal-only test dependencies are required
+     */
+    if (file(project.findProperty("toolkitTestDir") as String).exists()) {
+        androidTestImplementation(libs.mockingjay)
+    }
 }

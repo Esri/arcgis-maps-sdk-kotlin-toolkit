@@ -17,19 +17,18 @@
  */
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.microapp)
+    alias(libs.plugins.microapp.convention.plugin)
 }
 
 android {
     namespace = "com.arcgismaps.toolkit.legendapp"
-    
+
     defaultConfig {
-        applicationId = "com.arcgismaps.toolkit.legendapp"
+        applicationId ="com.arcgismaps.toolkit.legendapp"
     }
 }
 
 dependencies {
-    // Module-specific dependencies go here
-    implementation(project(":legend"))
-    implementation(project(":geoview-compose"))
+    "buildWithSourceCodeImplementation"(project(":legend"))
+    "buildWithMavenArtifactsImplementation"(arcgis.legend)
 }

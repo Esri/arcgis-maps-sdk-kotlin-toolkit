@@ -17,7 +17,7 @@
  */
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.toolkit)
+    alias(libs.plugins.component.convention.plugin)
 }
 
 android {
@@ -25,5 +25,12 @@ android {
 }
 
 dependencies {
-    // Module-specific dependencies go here
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.bundles.composeCore)
+    implementation(libs.bundles.core)
+    implementation(libs.androidx.activity.compose)
+    testImplementation(libs.bundles.unitTest)
+    androidTestImplementation(libs.bundles.composeTest)
+    androidTestImplementation(project(":microapps-lib"))
+    debugImplementation(libs.bundles.debug)
 }

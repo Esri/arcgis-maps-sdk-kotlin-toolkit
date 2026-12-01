@@ -17,18 +17,16 @@
  */
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.microapp)
+    alias(libs.plugins.microapp.convention.plugin)
 }
 
 android {
     namespace = "com.arcgismaps.toolkit.overviewmapapp"
-    
+
     defaultConfig {
         applicationId = "com.arcgismaps.toolkit.overviewmapapp"
     }
 }
 
-dependencies {
-    // Module-specific dependencies go here
-    implementation(project(":geoview-compose"))
-}
+
+dependencies { }

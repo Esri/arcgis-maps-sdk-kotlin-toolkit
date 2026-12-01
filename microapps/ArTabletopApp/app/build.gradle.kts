@@ -1,6 +1,6 @@
 /*
  *
- *  Copyright 2024 Esri
+ *  Copyright 2025 Esri
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -17,20 +17,19 @@
  */
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.microapp)
+    alias(libs.plugins.microapp.convention.plugin)
 }
 
 android {
     namespace = "com.arcgismaps.toolkit.artabletopapp"
-    
+
     defaultConfig {
         applicationId = "com.arcgismaps.toolkit.artabletopapp"
     }
 }
 
 dependencies {
-    // Module-specific dependencies go here
-    implementation(project(":ar"))
-    implementation(project(":geoview-compose"))
+    "buildWithSourceCodeImplementation"(project(":ar"))
+    "buildWithMavenArtifactsImplementation"(arcgis.ar)
     implementation(libs.arcore)
 }

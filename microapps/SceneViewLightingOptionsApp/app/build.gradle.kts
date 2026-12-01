@@ -17,18 +17,15 @@
  */
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.microapp)
+    alias(libs.plugins.microapp.convention.plugin)
 }
 
 android {
     namespace = "com.arcgismaps.toolkit.sceneviewlightingoptionsapp"
-    
+
     defaultConfig {
         applicationId = "com.arcgismaps.toolkit.sceneviewlightingoptionsapp"
     }
 }
 
-dependencies {
-    // Module-specific dependencies go here
-    implementation(project(":geoview-compose"))
-}
+dependencies { }

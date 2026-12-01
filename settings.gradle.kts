@@ -17,15 +17,69 @@
  */
 
 pluginManagement {
+    // Set toolkitTestDir here because pluginManagement is evaluated before the rest of the
+    // settings.gradle.kts and build.gradle.kts files, so the variables defined in those files are not accessible here.
+    val toolkitTestDir = settingsDir.absolutePath.removeSuffix("arcgis-maps-sdk-kotlin-toolkit") + "/kotlin/toolkit-tests"
+
+    gradle.beforeProject {
+        extra.set("toolkitTestDir", toolkitTestDir)
+    }
+
+    // Include build-logic-internal for internal developers. It must be included before
+    // build-logic because build-logic contains placeholder plugins that are replaced by
+    // the real implementations in build-logic-internal. If build-logic is included first,
+    // the placeholder plugins will be used and the real implementations won’t be applied.
+    if (file(toolkitTestDir).exists()){
+        // This should only be included for internal developers because it depends on
+        // internally published plugins that are not accessible to external developers.
+        includeBuild("build-logic-internal")
+    }
     includeBuild("build-logic")
     repositories {
+        // the variables are duplicated here because the pluginManagement block is evaluated before
+        // the rest of the settings.gradle.kts, so it can't access the variables defined in the
+        // dependencyResolutionManagement block below.
+        // This is a known limitation of Gradle's settings script evaluation order.
+        val localProperties = java.util.Properties().apply {
+            val localPropertiesFile = file("local.properties")
+            if (localPropertiesFile.exists()) {
+                load(localPropertiesFile.inputStream())
+            }
+        }
+
+        val artifactoryUrl: String =
+            providers.gradleProperty("artifactoryUrl").orNull
+                ?: localProperties.getProperty("artifactoryUrl")
+                ?: ""
+
+        val artifactoryUsername: String =
+            providers.gradleProperty("artifactoryUsername").orNull
+                ?: localProperties.getProperty("artifactoryUsername")
+                ?: ""
+
+        val artifactoryPassword: String =
+            providers.gradleProperty("artifactoryPassword").orNull
+                ?: localProperties.getProperty("artifactoryPassword")
+                ?: ""
+
+        if (!artifactoryUrl.isBlank()) {
+            maven {
+                url = java.net.URI(artifactoryUrl)
+                credentials {
+                    username = artifactoryUsername
+                    password = artifactoryPassword
+                }
+            }
+        }
         gradlePluginPortal()
         google()
         mavenCentral()
     }
 }
 
-rootProject.name = "arcgis-maps-sdk-kotlin-toolkit"
+// For finalBuilds ignore the build number and pick up the released version of the SDK dependency
+val finalBuild: Boolean = (providers.gradleProperty("finalBuild").orNull ?: "false")
+    .run { this == "true" }
 
 val localProperties = java.util.Properties().apply {
     val localPropertiesFile = file("local.properties")
@@ -33,6 +87,24 @@ val localProperties = java.util.Properties().apply {
         load(localPropertiesFile.inputStream())
     }
 }
+
+// The version of the ArcGIS Maps SDK for Kotlin dependency.
+// First look for the version number provided via command line (for CI builds), if not found,
+// take the one defined in gradle.properties.
+// CI builds pass -PversionNumber=${BUILDVER}
+val sdkVersionNumber: String =
+    providers.gradleProperty("versionNumber").orNull
+        ?: providers.gradleProperty("sdkVersionNumber").orNull
+        ?: throw IllegalStateException("sdkVersionNumber must be set either via command line or in gradle.properties")
+
+// The build number of the ArcGIS Maps SDK for Kotlin dependency.
+// First look for the version number provided via command line (for CI builds), if not found,
+// take the one defined in local.properties.
+// CI builds pass -PbuildNumber=${BUILDNUM}
+val sdkBuildNumber: String =
+    providers.gradleProperty("buildNumber").orNull
+        ?: localProperties.getProperty("sdkBuildNumber")
+        ?: ""
 
 // The Artifactory credentials for the ArcGIS Maps SDK for Kotlin repository.
 // First look for the credentials provided via command line (for CI builds), if not found,
@@ -75,14 +147,48 @@ dependencyResolutionManagement {
             }
         }
     }
+
+    versionCatalogs {
+        create("arcgis") {
+            val versionAndBuild = if (finalBuild) {
+                logger.warn(
+                    "Requested release candidate for the SDK dependency $sdkVersionNumber"
+                )
+                sdkVersionNumber
+            } else {
+                if (sdkBuildNumber.isBlank()) {
+                    logger.warn("Maps SDK dependency: $sdkVersionNumber")
+                    sdkVersionNumber
+                } else {
+                    logger.warn("Maps SDK dependency: $sdkVersionNumber-$sdkBuildNumber")
+                    "$sdkVersionNumber-$sdkBuildNumber"
+                }
+            }
+
+            version("mapsSdk", versionAndBuild)
+            library("mapsSdk", "com.esri", "arcgis-maps-kotlin").versionRef("mapsSdk")
+            library("mapsSdkTestFixtures", "com.esri", "arcgis-maps-kotlin-test-fixtures")
+                .versionRef("mapsSdk")
+            library("compass", "com.esri", "arcgis-maps-kotlin-toolkit-compass").versionRef("mapsSdk")
+            library("geoview-compose", "com.esri", "arcgis-maps-kotlin-toolkit-geoview-compose").versionRef("mapsSdk")
+            library("ar", "com.esri", "arcgis-maps-kotlin-toolkit-ar").versionRef("mapsSdk")
+            library("authentication", "com.esri", "arcgis-maps-kotlin-toolkit-authentication").versionRef("mapsSdk")
+            library("basemapgallery", "com.esri", "arcgis-maps-kotlin-toolkit-basemapgallery").versionRef("mapsSdk")
+            library("featureforms", "com.esri", "arcgis-maps-kotlin-toolkit-featureforms").versionRef("mapsSdk")
+            library("offline", "com.esri", "arcgis-maps-kotlin-toolkit-offline").versionRef("mapsSdk")
+            library("indoors", "com.esri", "arcgis-maps-kotlin-toolkit-indoors").versionRef("mapsSdk")
+            library("legend", "com.esri", "arcgis-maps-kotlin-toolkit-legend").versionRef("mapsSdk")
+            library("popup", "com.esri", "arcgis-maps-kotlin-toolkit-popup").versionRef("mapsSdk")
+            library("scalebar", "com.esri", "arcgis-maps-kotlin-toolkit-scalebar").versionRef("mapsSdk")
+            library("utilitynetworks", "com.esri", "arcgis-maps-kotlin-toolkit-utilitynetworks").versionRef("mapsSdk")
+            library(
+                "buildingexplorer",
+                "com.esri",
+                "arcgis-maps-kotlin-toolkit-buildingexplorer"
+            ).versionRef("mapsSdk")
+        }
+    }
 }
-
-// fixes https://devtopia.esri.com/runtime/kotlin/issues/3863#issuecomment-4715101
-// fixes https://issuetracker.google.com/issues/315023802
-// gradle.startParameter.excludedTaskNames.addAll(listOf(":buildSrc:testClasses"))
-
-// This enables the "Type Safe Project Accessors" feature
-enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 include(":bom")
 project(":bom").projectDir = File(rootDir, "bom")
@@ -114,23 +220,23 @@ project(":geoview-compose").projectDir = File(rootDir, "toolkit/geoview-compose"
 include(":callout-app")
 project(":callout-app").projectDir = File(rootDir, "microapps/CalloutApp/app")
 include(":map-view-location-display-app")
-project(":map-view-location-display-app").projectDir = File(rootDir, "microapps/mapviewlocationdisplayapp/app")
+project(":map-view-location-display-app").projectDir = File(rootDir, "microapps/MapViewLocationDisplayApp/app")
 include(":map-view-insets-app")
-project(":map-view-insets-app").projectDir = File(rootDir, "microapps/mapviewinsetsapp/app")
+project(":map-view-insets-app").projectDir = File(rootDir, "microapps/MapViewInsetsApp/app")
 include(":map-view-geometry-editor-app")
-project(":map-view-geometry-editor-app").projectDir = File(rootDir, "microapps/mapviewgeometryeditorapp/app")
+project(":map-view-geometry-editor-app").projectDir = File(rootDir, "microapps/MapViewGeometryEditorApp/app")
 include(":map-view-set-viewpoint-app")
-project(":map-view-set-viewpoint-app").projectDir = File(rootDir, "microapps/mapviewsetviewpointapp/app")
+project(":map-view-set-viewpoint-app").projectDir = File(rootDir, "microapps/MapViewSetViewpointApp/app")
 include(":map-view-identify-app")
-project(":map-view-identify-app").projectDir = File(rootDir, "microapps/mapviewidentifyapp/app")
+project(":map-view-identify-app").projectDir = File(rootDir, "microapps/MapViewIdentifyApp/app")
 include(":scene-view-analysis-overlay-app")
-project(":scene-view-analysis-overlay-app").projectDir = File(rootDir, "microapps/sceneviewanalysisoverlayapp/app")
+project(":scene-view-analysis-overlay-app").projectDir = File(rootDir, "microapps/SceneViewAnalysisOverlayApp/app")
 include(":scene-view-set-viewpoint-app")
-project(":scene-view-set-viewpoint-app").projectDir = File(rootDir, "microapps/sceneviewsetviewpointapp/app")
+project(":scene-view-set-viewpoint-app").projectDir = File(rootDir, "microapps/SceneViewSetViewpointApp/app")
 include(":scene-view-camera-controller-app")
-project(":scene-view-camera-controller-app").projectDir = File(rootDir, "microapps/sceneviewcameracontrollerapp/app")
+project(":scene-view-camera-controller-app").projectDir = File(rootDir, "microapps/SceneViewCameraControllerApp/app")
 include(":scene-view-lighting-options-app")
-project(":scene-view-lighting-options-app").projectDir = File(rootDir, "microapps/sceneviewlightingoptionsapp/app")
+project(":scene-view-lighting-options-app").projectDir = File(rootDir, "microapps/SceneViewLightingOptionsApp/app")
 include(":popup")
 project(":popup").projectDir = File(rootDir, "toolkit/popup")
 include(":popup-app")
@@ -165,3 +271,11 @@ include(":offlinemapareas-app")
 project(":offlinemapareas-app").projectDir = File(rootDir, "microapps/OfflineMapAreasApp/app")
 include(":ar-flyover-app")
 project(":ar-flyover-app").projectDir = File(rootDir, "microapps/ArFlyoverApp/app")
+include(":localsceneview-app")
+project(":localsceneview-app").projectDir = File(rootDir, "microapps/LocalSceneViewApp/app")
+include(":bookmarks")
+project(":bookmarks").projectDir = File(rootDir, "toolkit/bookmarks")
+include(":buildingexplorer-app")
+project(":buildingexplorer-app").projectDir = File(rootDir, "microapps/BuildingExplorerApp/app")
+include(":buildingexplorer")
+project(":buildingexplorer").projectDir = File(rootDir, "toolkit/buildingexplorer")

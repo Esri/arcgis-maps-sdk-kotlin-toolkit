@@ -17,19 +17,17 @@
  */
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.microapp)
+    alias(libs.plugins.microapp.convention.plugin)
 }
 
 android {
     namespace = "com.arcgismaps.toolkit.calloutapp"
-    
+
     defaultConfig {
-        applicationId = "com.arcgismaps.toolkit.calloutapp"
+        applicationId ="com.arcgismaps.toolkit.calloutapp"
     }
 }
 
 dependencies {
-    // Module-specific dependencies go here
-    implementation(project(":geoview-compose"))
     implementation(libs.androidx.compose.navigation)
 }

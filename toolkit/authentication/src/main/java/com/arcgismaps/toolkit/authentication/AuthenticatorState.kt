@@ -21,6 +21,7 @@ package com.arcgismaps.toolkit.authentication
 import android.content.Intent
 import android.security.KeyChainAliasCallback
 import com.arcgismaps.ArcGISEnvironment
+import com.arcgismaps.exceptions.OperationCancelledException
 import com.arcgismaps.httpcore.authentication.ArcGISAuthenticationChallenge
 import com.arcgismaps.httpcore.authentication.ArcGISAuthenticationChallengeHandler
 import com.arcgismaps.httpcore.authentication.ArcGISAuthenticationChallengeResponse
@@ -40,6 +41,7 @@ import com.arcgismaps.httpcore.authentication.OAuthUserSignIn
 import com.arcgismaps.httpcore.authentication.PasswordCredential
 import com.arcgismaps.httpcore.authentication.ServerTrust
 import com.arcgismaps.httpcore.authentication.TokenCredential
+import com.arcgismaps.toolkit.authentication.utils.suspendWithSafeContinuation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
@@ -50,7 +52,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
  * Handles authentication challenges and exposes state for the [Authenticator] to display to the user.
@@ -239,19 +240,24 @@ private class AuthenticatorStateImpl(
     private suspend fun handleOAuthOrTokenChallenge(
         challenge: ArcGISAuthenticationChallenge
     ): ArcGISAuthenticationChallengeResponse {
-        oAuthUserConfigurations.firstOrNull { it.canBeUsedForUrl(challenge.requestUrl) }?.let { config ->
-            val credential = config.handleOAuthChallenge { _pendingOAuthUserSignIn.value = it }
-                .also {
-                    // At this point we have suspended until the OAuth workflow is complete, so
-                    // we can get rid of the pending OAuth sign in. Composables observing this can know
-                    // to remove the OAuth prompt when this value changes.
-                    _pendingOAuthUserSignIn.value = null
-                }
-                .getOrThrow()
-            return ArcGISAuthenticationChallengeResponse.ContinueWithCredential(credential)
-        }
+        return oAuthUserConfigurations.firstOrNull { it.canBeUsedForUrl(challenge.requestUrl) }?.let { config ->
+            val challengeResult = config.handleOAuthChallenge {
+                _pendingOAuthUserSignIn.value = it
+            }
 
-        return handleArcGISTokenChallenge(challenge)
+            // At this point we have suspended until the OAuth workflow is complete, so
+            // we can get rid of the pending OAuth sign in. Composables observing this can know
+            // to remove the OAuth prompt when this value changes.
+            _pendingOAuthUserSignIn.value = null
+
+            challengeResult.fold(
+                onSuccess = { ArcGISAuthenticationChallengeResponse.ContinueWithCredential(it) },
+                onFailure = {
+                    if (it is OperationCancelledException) ArcGISAuthenticationChallengeResponse.Cancel
+                    else ArcGISAuthenticationChallengeResponse.ContinueAndFailWithError(it)
+                }
+            )
+        } ?: handleArcGISTokenChallenge(challenge)
     }
 
     override suspend fun signOut(): Result<Unit> = runCatchingCancellable {
@@ -287,20 +293,23 @@ private class AuthenticatorStateImpl(
      * @since 200.8.0
      */
     private suspend fun handleIapChallenge(requestUrl: String): ArcGISAuthenticationChallengeResponse {
-        val matchingIapConfiguration = iapConfigurations.firstOrNull {
-            it.canBeUsedForUrl(requestUrl)
-        }
-        return matchingIapConfiguration?.let {
-            val iapCredential = it.handleIapChallenge { onPendingSignIn -> _pendingIapSignIn.value = onPendingSignIn }
-                .also {
-                    // At this point we have suspended until the IAP workflow is complete, so
-                    // we can get rid of the pending IAP sign in. Composables observing this can know
-                    // to remove the IAP prompt when this value changes.
-                    _pendingIapSignIn.value = null
-                }
-                .getOrThrow()
+        return iapConfigurations.firstOrNull { it.canBeUsedForUrl(requestUrl) }?.let { config ->
+            val iapCredentialResult = config.handleIapChallenge { onPendingSignIn ->
+                _pendingIapSignIn.value = onPendingSignIn
+            }
 
-            ArcGISAuthenticationChallengeResponse.ContinueWithCredential(iapCredential)
+            // At this point we have suspended until the IAP workflow is complete, so
+            // we can get rid of the pending IAP sign in. Composables observing this can know
+            // to remove the IAP prompt when this value changes.
+            _pendingIapSignIn.value = null
+
+            iapCredentialResult.fold(
+                onSuccess = { ArcGISAuthenticationChallengeResponse.ContinueWithCredential(it) },
+                onFailure = {
+                    if (it is OperationCancelledException) ArcGISAuthenticationChallengeResponse.Cancel
+                    else ArcGISAuthenticationChallengeResponse.ContinueAndFailWithError(it)
+                }
+            )
         } ?: ArcGISAuthenticationChallengeResponse.ContinueAndFail
     }
 
@@ -385,20 +394,20 @@ private class AuthenticatorStateImpl(
      * @since 200.2.0
      */
     private suspend fun awaitCertificateChallengeResponse(): NetworkAuthenticationChallengeResponse {
-        val selectedAlias = suspendCancellableCoroutine<String?> { continuation ->
+        val selectedAlias = suspendWithSafeContinuation<String?> { safeContinuation ->
             val aliasCallback = KeyChainAliasCallback { alias ->
                 _pendingClientCertificateChallenge.value = null
-                continuation.resume(alias) { _, _, _ -> }
+                safeContinuation.resumeSafely(alias)
             }
             _pendingClientCertificateChallenge.value = ClientCertificateChallenge(aliasCallback) {
                 _pendingClientCertificateChallenge.value = null
-                continuation.resume(null) { _, _, _ -> }
+                safeContinuation.resumeSafely(null)
             }
-            continuation.invokeOnCancellation {
+            safeContinuation.invokeOnCancellation {
                 _pendingClientCertificateChallenge.value = null
-                continuation.resume(null) { _, _, _ -> }
             }
         }
+
         return if (selectedAlias != null) {
             NetworkAuthenticationChallengeResponse.ContinueWithCredential(
                 CertificateCredential(
@@ -418,29 +427,31 @@ private class AuthenticatorStateImpl(
      * @return [NetworkAuthenticationChallengeResponse] based on user response.
      * @since 200.2.0
      */
-    private suspend fun awaitServerTrustChallengeResponse(networkAuthenticationChallenge: NetworkAuthenticationChallenge): NetworkAuthenticationChallengeResponse =
-        suspendCancellableCoroutine { continuation ->
-            _pendingServerTrustChallenge.value =
-                ServerTrustChallenge(networkAuthenticationChallenge) { shouldTrustServer ->
+    private suspend fun awaitServerTrustChallengeResponse(
+        networkAuthenticationChallenge: NetworkAuthenticationChallenge
+    ): NetworkAuthenticationChallengeResponse {
+        val shouldTrustServer = suspendWithSafeContinuation<Boolean?> { safeContinuation ->
+            val serverTrustChallenge = ServerTrustChallenge(
+                challenge = networkAuthenticationChallenge,
+                onUserResponseReceived = { response ->
                     _pendingServerTrustChallenge.value = null
-                    if (shouldTrustServer) continuation.resumeWith(
-                        Result.success(
-                            NetworkAuthenticationChallengeResponse.ContinueWithCredential(
-                                ServerTrust
-                            )
-                        )
-                    )
-                    else continuation.resumeWith(
-                        Result.success(
-                            NetworkAuthenticationChallengeResponse.Cancel
-                        )
-                    )
+                    safeContinuation.resumeSafely(response)
                 }
-            continuation.invokeOnCancellation {
+            )
+
+            _pendingServerTrustChallenge.value = serverTrustChallenge
+
+            safeContinuation.invokeOnCancellation {
                 _pendingServerTrustChallenge.value = null
-                continuation.resumeWith(Result.success(NetworkAuthenticationChallengeResponse.Cancel))
             }
         }
+
+        return if (shouldTrustServer == true) {
+            NetworkAuthenticationChallengeResponse.ContinueWithCredential(ServerTrust)
+        } else {
+            NetworkAuthenticationChallengeResponse.Cancel
+        }
+    }
 
     /**
      * Emits a [UsernamePasswordChallenge] to [pendingUsernamePasswordChallenge] and returns any responses
@@ -573,7 +584,7 @@ private data class UsernamePassword(val username: String, val password: String)
  * @param T a [Throwable] type which should be thrown instead of encapsulated in the [Result].
  * @since 200.8.0
  */
-internal inline fun <reified T : Throwable, R> Result<R>.except(): Result<R> = onFailure { if (it is T) throw it }
+internal inline fun <reified T : Throwable, S> Result<S>.except(): Result<S> = onFailure { if (it is T) throw it }
 
 /**
  * Runs the specified [block] with [this] value as its receiver and catches any exceptions, returning a `Result` with the
@@ -582,6 +593,6 @@ internal inline fun <reified T : Throwable, R> Result<R>.except(): Result<R> = o
  *
  * @since 200.8.0
  */
-internal inline fun <T, R> T.runCatchingCancellable(block: T.() -> R): Result<R> =
+internal inline fun <T, S> T.runCatchingCancellable(block: T.() -> S): Result<S> =
     runCatching(block)
-        .except<CancellationException, R>()
+        .except<CancellationException, S>()

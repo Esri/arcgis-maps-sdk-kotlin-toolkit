@@ -162,6 +162,14 @@ internal fun SemanticsNodeInteraction.assertEditableTextEquals(
     assert(hasEditableText(value))
 
 /**
+ * Checks if the node is enabled.
+ */
+internal fun SemanticsNodeInteraction.isEnabled(): Boolean {
+    val node = fetchSemanticsNode()
+    return (SemanticsProperties.Disabled in node.config).not()
+}
+
+/**
  * Creates a semantic matcher to match equality with the editable text
  *
  * @param textValue the text to match
@@ -180,5 +188,26 @@ internal fun hasEditableText(
             ?: throw IllegalStateException("expected an editable text in the semantics node")
 
         actual == textValue
+    }
+}
+
+/**
+ * Creates a semantic matcher to match text with the given regex.
+ *
+ * @param regex the regex to match
+ * @return a SemanticsMatcher to match the text of a SemanticsNodeInteraction.
+ */
+internal fun hasTextMatching(
+    regex: Regex
+) : SemanticsMatcher {
+    return SemanticsMatcher(
+        "Text matches regex [$regex]"
+    ) { node ->
+        val list = node.config.getOrNull(SemanticsProperties.Text)
+            ?: return@SemanticsMatcher false
+
+        list.any {
+            it.text.matches(regex)
+        }
     }
 }

@@ -3,7 +3,7 @@
 ## Description
 
 The `FeatureForm` toolkit component enables users to display and edit feature attributes and attachments in a layer using the `FeatureForm` API.
-FeatureForms can be authored as part of the web map using [Field Maps Designer](https://www.arcgis.com/apps/fieldmaps/) or using Map Viewer. This allows a simplified user experience to edit feature attribute data on the web map.
+A FeatureForm can be authored as part of the web map using [Field Maps Designer](https://www.arcgis.com/apps/fieldmaps/) or using Map Viewer. This allows a simplified user experience to edit feature attribute data on the web map.
 
 More information about editing attributes using forms can be found [here](https://developers.arcgis.com/kotlin/edit-features/overview-edit-using-feature-forms/).
 
@@ -17,7 +17,7 @@ The `FeatureForm` is a composable that can render a `FeatureForm` object with a 
 - Provides a DateTime picker and a picker for coded-value field types.
 - Shows Validation errors for any fields with errors.
 - Visibility behavior of validation errors can be customized. See [Changing the Validation Error Visibility policy](#changing-the-validation-error-visibility-policy).
-- Supports viewing Utility Network Associations and navigating to associated features. See [section](#utility-associations-and-navigation) for more info.
+- Supports viewing and editing Utility Network Associations and navigating to associated features. See [section](#utility-associations) for more info.
 - Follows material 3 design system.
 
 ## Usage
@@ -85,13 +85,12 @@ fun MyComposable(viewModel : MyViewModel) {
 
 ### Changing the Validation Error Visibility policy
 
-By default validation errors for any fields are only visible after the fields gain focus. But this can be customized using the `validationErrorVisibility` parameter of the `FeatureForm`. This property can be changed at any time to show all the errors. It supports two modes of visibility.
+By default, validation errors for any fields are only visible after the fields gain focus. But this can be customized using the `validationErrorVisibility` parameter of the `FeatureForm`. This property can be changed at any time to show all the errors. It supports two modes of visibility.
 
 - **ValidationErrorVisibility.Automatic** : *Indicates that the validation errors are only visible for editable fields that have received focus.*
 - **ValidationErrorVisibility.Visible** : *Indicates the validation is run for all the editable fields, and errors are displayed regardless of the focus state.*
 
 ```kotlin
-@Composable
 FeatureForm(  
     featureFormState = state,  
     modifier = Modifier.fillMaxSize(),  
@@ -109,11 +108,13 @@ Beginning with version 200.8.0, a close icon is now displayed in the bottom righ
 
 ### Action Bar
 
-Beginning with version 200.8.0, when edits are present in the `FeatureForm`, an action bar is displayed at the top of the form with “Save” and “Discard” buttons. This can be hidden by setting `showFormActions: Boolean` to `false`.
+Beginning with version 200.8.0, when edits are present in the `FeatureForm`, an action bar is displayed at the top of the form with “Save” and “Discard” buttons. This can be hidden by setting `showFormActions: Boolean` to `false`.  When providing custom save/discard controls, use `FeatureFormState.discardEdits()` to keep form data and attachments in sync.
 
 A new `onEditingEvent` callback of type `FeatureFormEditingEvent` is introduced which is invoked when the user performs the "Save" or "Discard" action. This event can be used to perform any additional tasks such as rolling back changes on "Discard" or applying edits to the service on "Save". The [microapp](../../microapps/FeatureFormsApp) uses this mechanism.
 
-### Utility Associations and Navigation
+The form displays an error if saving (internally `finishEditing()`) fails.
+
+### Utility Associations
 
 The `FeatureForm` composable, introduced in version 200.8.0, leverages the `FeatureFormState` class to support the `UtilityAssociationsFormElement`. This enhancement enables more advanced workflows such as viewing utility network associations for the feature being edited and navigating to and editing associated features.
 
@@ -125,11 +126,18 @@ During navigation, the `FeatureFormState.activeFeatureForm` observable property 
 
 If edits exist in the current `FeatureForm`, a dialog prompts the user to save or discard changes before proceeding to the next or previous `FeatureForm`. Navigation can be disabled using the `isNavigationEnabled: Boolean` parameter.
 
+When viewing or adding utility associations, the `onShowOnMapRequest` event can be used to highlight the feature on the map. The callback fires on the user’s action and passes the spatial `ArcGISFeature` for the selected association or the candidate feature in the add-association workflow.
+
+### Navigation Events
+
+To monitor navigation events when users interact with utility associations, the `onNavigationEvent` event can be utilized. This callback provides insights into navigation actions along with associated metadata, allowing developers to implement custom behavior. 
+
 ### Permissions
 
 The `FeatureForm` component requires the following permissions to function correctly. These permissions are added to the AndroidManifest.xml file of the library. But the calling app should request these permissions at runtime. If the permissions are not granted, the respective functionality will be limited.
 
-- `Manifest.permission.CAMERA` : Required to use the camera for the `BarcodeScannerFormInput` input type and the `AttachmentsFormElement` to add attachments.
+- `Manifest.permission.CAMERA` : Required for the `BarcodeScannerFormInput` scanner and photo or video attachment capture.
+- `Manifest.permission.RECORD_AUDIO` : Required to record audio attachments with `AudioFormInput`.
 
 ## Behavior
 
@@ -139,7 +147,8 @@ The `FeatureForm` component requires the following permissions to function corre
 ### [AttachmentsFormElement](https://developers.arcgis.com/kotlin/api-reference/arcgis-maps-kotlin/com.arcgismaps.mapping.featureforms/-attachments-form-element/index.html?query=class%20AttachmentsFormElement%20:%20FormElement)
 
 - The `AttachmentsFormElement` is used to display and manage attachments for a feature. It allows users to add, view, and delete attachments.
-- If camera permissions are not granted, the "Add" button will not be visible.
+- It provides photo, video and audio capture, gallery selection and a file picker based on the configured options for the element.
+- If camera or microphone permission is not granted, the corresponding capture options are disabled.
 
 <img src="screenshots/attachments_form_element.png" width="250"/>
   
@@ -204,7 +213,7 @@ Once a valid value is selected, the "Unsupported Type" section will be hidden.
 
 #### Read-Only Fields
 
-- Any field that not editable as indicated by the [isEditable](https://developers.arcgis.com/kotlin/api-reference/arcgis-maps-kotlin/com.arcgismaps.mapping.featureforms/-field-form-element/index.html#279696009%2FProperties%2F-1844196645) property will be displayed as read-only field with
+- Any field that is not editable as indicated by the [isEditable](https://developers.arcgis.com/kotlin/api-reference/arcgis-maps-kotlin/com.arcgismaps.mapping.featureforms/-field-form-element/index.html#279696009%2FProperties%2F-1844196645) property will be displayed as read-only field with
 special styling.
 - If the field is backed by an arcade expression as indicated by [hasValueExpression](https://developers.arcgis.com/kotlin/api-reference/arcgis-maps-kotlin/com.arcgismaps.mapping.featureforms/-field-form-element/index.html#854459496%2FProperties%2F-1844196645), the icon `<>` will be displayed next to the field.
 
@@ -244,9 +253,37 @@ special styling.
 
 <img src="screenshots/utility_associations.png" width="250"/>
 
+#### Adding Associations
+
+When the `UtilityAssociationsFormElement` is configured to allow association editing (as indicated by the `isEditable` property), users can add a new association by tapping **Add Association**.
+
+<img src="screenshots/add_associations.png" width="250"/>
+
+This starts a guided workflow:
+
+1. Select the destination network source.
+2. Select a `UtilityAssetType`.
+3. Select the target feature from the list of candidates returned for the chosen `UtilityAssetType`.
+
+To help users find the correct feature, the candidate list supports attribute-based filtering during the selection step. Tap the **Filter** icon in the top-right corner to narrow down results.
+
+<img src="screenshots/attribute_filtering.png" width="250"/>
+
+Each candidate row also exposes the `onShowOnMapRequest` action. Apps can use this callback to highlight or zoom to the candidate feature on the map, helping users visually confirm they’ve selected the correct feature.
+
+The final step is to review the association details, set any additional properties, and then confirm the add operation.
+
+<img src="screenshots/create_association.png" width="250"/>
+
+After the association is added, it appears in the associations list for the selected network source.
+
+#### Delete Associations
+
+If the `UtilityAssociationsFormElement` is configured to allow editing associations, users can delete an existing association by swiping left on the association item in the list or using the `Remove` option under the overflow menu for the association item. A confirmation dialog is shown before deleting the association.
+
 ## Theming and Customization
 
-`FeatureForm` uses the material3 theming system. These styles and colors are customizable through the `FeatureForms` composable function's public API. The following `colors` and `typography` are used by the respective fields.
+`FeatureForm` uses the material3 theming system. These styles and colors are customizable through the `FeatureForm` composable function's public API. The following `colors` and `typography` are used by the respective fields.
 
 #### Text Fields
 - Outline color - `MaterialTheme.colorScheme.outline`
@@ -264,7 +301,7 @@ special styling.
 
 #### Group Elements
 - Outline Color - `MaterialTheme.colorScheme.outline`
-- Header Color - `MaterialTheme.colorScheme.SurfaceVariant`
+- Header Color - `MaterialTheme.colorScheme.surfaceContainerHigh`
 - Content background Color - `MaterialTheme.colorScheme.background`
 - Label TextStyle - `MaterialTheme.typography.bodyMedium`
 - Description TextStyle - `MaterialTheme.typography.bodySmall`

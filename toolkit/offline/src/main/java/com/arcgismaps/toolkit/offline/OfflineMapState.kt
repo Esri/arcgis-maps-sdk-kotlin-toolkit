@@ -216,9 +216,9 @@ public class OfflineMapState {
             if (_mode == OfflineMapMode.Unknown)
                 _mode = OfflineMapMode.OnDemand
         }
+        _initializationStatus.value = InitializationStatus.Initialized
         // reset the selected map on initialize
         onSelectionChanged(null)
-        _initializationStatus.value = InitializationStatus.Initialized
     }
 
     /**
@@ -238,7 +238,7 @@ public class OfflineMapState {
                 preplannedMapAreas.addAll(
                     elements = offlineMapTask.getPreplannedMapAreas().getOrNull() ?: emptyList()
                 )
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 preplannedMapAreas.clear()
             }
             preplannedMapAreas.let { preplannedMapArea ->
@@ -250,6 +250,7 @@ public class OfflineMapState {
                             preplannedMapArea = mapArea,
                             offlineMapTask = offlineMapTask,
                             item = portalItem,
+                            portalItemID = portalItem.itemId,
                             onSelectionChanged = onSelectionChanged
                         )
                         preplannedMapAreaState.initialize()
@@ -283,7 +284,7 @@ public class OfflineMapState {
         val preplannedDirectory = File(
             OfflineURLs.prePlannedDirectoryPath(context, portalItem.itemId,null,false)
         )
-        val preplannedMapAreaItemIds = preplannedDirectory.listFiles()?.map { it.name.toString() }
+        val preplannedMapAreaItemIds = preplannedDirectory.listFiles()?.map { it.name }
             ?: emptyList()
 
         if (preplannedMapAreaItemIds.isNotEmpty())
@@ -306,7 +307,7 @@ public class OfflineMapState {
         val onDemandDirectory = File(
             OfflineURLs.onDemandDirectoryPath(context, portalItem.itemId)
         )
-        val onDemandMapAreaItemIds = onDemandDirectory.listFiles()?.map { it.name.toString() }
+        val onDemandMapAreaItemIds = onDemandDirectory.listFiles()?.map { it.name }
             ?: emptyList()
         if (onDemandMapAreaItemIds.isNotEmpty())
             _mode = OfflineMapMode.OnDemand
@@ -342,13 +343,12 @@ public class OfflineMapState {
         val mmpk = MobileMapPackage(areaDir.absolutePath).apply {
             load().getOrElse { return null }
         }
-        val item = (mmpk.item as? LocalItem)?.apply {
-            itemId = portalItem.itemId
-        } ?: return null
+        val item = (mmpk.item as? LocalItem) ?: return null
 
         val preplannedMapAreaState = PreplannedMapAreaState(
             context = context,
             item = item,
+            portalItemID = portalItem.itemId,
             onSelectionChanged = onSelectionChanged
         )
         val preplannedPath = OfflineRepository.isPrePlannedAreaDownloaded(
@@ -389,13 +389,12 @@ public class OfflineMapState {
         val mmpk = MobileMapPackage(areaDir.absolutePath).apply {
             load().getOrElse { return null }
         }
-        val item = (mmpk.item as? LocalItem)?.apply {
-            itemId = portalItem.itemId
-        } ?: return null
+        val item = (mmpk.item as? LocalItem) ?: return null
 
         val onDemandMapAreasState = OnDemandMapAreasState(
             context = context,
             item = item,
+            portalItemID = portalItem.itemId,
             onSelectionChanged = onSelectionChanged
         )
         val onDemandPath = OfflineRepository.isOnDemandAreaDownloaded(
@@ -426,6 +425,7 @@ public class OfflineMapState {
         val onDemandMapAreasState = OnDemandMapAreasState(
             context = context,
             item = portalItem,
+            portalItemID = portalItem.itemId,
             configuration = configuration,
             offlineMapTask = offlineMapTask,
             onSelectionChanged = onSelectionChanged
@@ -500,6 +500,7 @@ public class OfflineMapState {
                     val restoredState = OnDemandMapAreasState(
                         context = context,
                         item = portalItem,
+                        portalItemID = portalItem.itemId,
                         onSelectionChanged = onSelectionChanged
                     ).apply { restoreOfflineMapJobState(workerUuid, mapAreaMetadata) }
                     // add the in-progress job states after loading on-demand map areas
@@ -560,13 +561,13 @@ internal enum class OfflineMapMode {
  *
  * @param T a [Throwable] type which should be thrown instead of encapsulated in the [Result].
  */
-internal inline fun <reified T : Throwable, R> Result<R>.except(): Result<R> =
-    onFailure { if (it is T) throw it }
+internal inline fun <reified T : Throwable, S> Result<S>.except(): Result<S> = onFailure { if (it is T) throw it }
 
 /**
  * Runs the specified [block] with [this] value as its receiver and catches any exceptions, returning a `Result` with the
  * result of the block or the exception. If the exception is a [CancellationException], the exception will not be encapsulated
  * in the failure but will be rethrown.
  */
-internal inline fun <T, R> T.runCatchingCancellable(block: T.() -> R): Result<R> =
-    runCatching(block).except<CancellationException, R>()
+internal inline fun <T, S> T.runCatchingCancellable(block: T.() -> S): Result<S> =
+    runCatching(block)
+        .except<CancellationException, S>()

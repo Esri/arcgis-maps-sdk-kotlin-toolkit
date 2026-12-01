@@ -68,13 +68,16 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.arcgismaps.LoadStatus
 import com.arcgismaps.mapping.featureforms.FormAttachmentType
 import com.arcgismaps.toolkit.featureforms.R
@@ -89,11 +92,28 @@ import java.io.File
 
 @Composable
 internal fun AttachmentTile(
+    onFocused: () -> Unit,
     state: FormAttachmentState,
+    allowUserRename: Boolean,
+    displayFilename: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val resources = LocalResources.current
+    val name = remember(state.name) {
+        if (displayFilename) {
+            state.name
+        } else {
+            ""
+        }
+    }
+    val contentDescriptionString = remember(state.name) {
+        resources.getString(R.string.attachment_with_name, state.name)
+    }
+    val isRenameEnabled = remember(state) {
+        allowUserRename && state.size <= maxAttachmentUploadSize
+    }
     val loadStatus by state.loadStatus.collectAsState()
-    val interactionSource = remember { MutableInteractionSource() }
+    val interactionSource = remember(state) { MutableInteractionSource() }
     val thumbnail by state.thumbnail
     val configuration = LocalViewConfiguration.current
     val haptic = LocalHapticFeedback.current
@@ -105,7 +125,13 @@ internal fun AttachmentTile(
         onClick = {},
         modifier = modifier
             .width(AttachmentFormElementDefaults.tileWidth)
-            .height(AttachmentFormElementDefaults.tileHeight),
+            .height(AttachmentFormElementDefaults.tileHeight)
+            .semantics(mergeDescendants = displayFilename) {
+                // set the content description, when displayFilename is false
+                if (name.isEmpty()) {
+                    contentDescription = contentDescriptionString
+                }
+            },
         colors = CardDefaults.cardColors(
             containerColor = colors.tileContainerColor
         ),
@@ -115,14 +141,14 @@ internal fun AttachmentTile(
         Box(modifier = Modifier) {
             when (loadStatus) {
                 LoadStatus.Loaded -> LoadedView(
-                    title = state.name,
+                    title = name,
                     size = state.size,
                     type = state.type,
                     thumbnail = thumbnail
                 )
 
                 else -> DefaultView(
-                    title = state.name,
+                    title = name,
                     size = state.size,
                     type = state.type,
                     loadStatus = loadStatus
@@ -152,7 +178,7 @@ internal fun AttachmentTile(
                             )
                         }
                     },
-                    enabled = state.size <= maxAttachmentUploadSize
+                    enabled = isRenameEnabled
                 )
                 DropdownMenuItem(
                     text = { Text(text = stringResource(R.string.delete)) },
@@ -178,9 +204,10 @@ internal fun AttachmentTile(
             }
         }
     }
-    LaunchedEffect(interactionSource) {
+    LaunchedEffect(interactionSource, state) {
         var wasALongPress = false
         interactionSource.interactions.collectLatest {
+            onFocused()
             when (it) {
                 is PressInteraction.Press -> {
                     wasALongPress = false
@@ -204,7 +231,7 @@ internal fun AttachmentTile(
                         } else if (loadStatus is LoadStatus.Loaded) {
                             // open attachment
                             val intent = Intent()
-                            intent.setAction(Intent.ACTION_VIEW)
+                            intent.action = Intent.ACTION_VIEW
                             val uri = AttachmentsFileProvider.getUriForFile(
                                 context = context,
                                 file = File(state.filePath)
@@ -216,7 +243,7 @@ internal fun AttachmentTile(
                             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             try {
                                 context.startActivity(intent)
-                            } catch (e: ActivityNotFoundException) {
+                            } catch (_: ActivityNotFoundException) {
                                 // show a toast if there is no app to open the file type
                                 Toast.makeText(context, R.string.no_app_found, Toast.LENGTH_SHORT)
                                     .show()
@@ -235,22 +262,22 @@ internal fun AttachmentTile(
                     val limit = error.limit
                     val limitFormatted = Formatter.formatFileSize(context, limit)
                     Pair(
-                        context.getString(R.string.file_size_exceeds_limit),
-                        context.getString(R.string.attachment_size_limit_exceeded, limitFormatted)
+                        resources.getString(R.string.file_size_exceeds_limit),
+                        resources.getString(R.string.attachment_size_limit_exceeded, limitFormatted)
                     )
                 }
 
                 is EmptyAttachmentException -> {
                     Pair(
-                        context.getString(R.string.unsupported_file_type),
-                        context.getString(R.string.download_empty_file)
+                        resources.getString(R.string.unsupported_file_type),
+                        resources.getString(R.string.download_empty_file)
                     )
                 }
 
                 else -> {
                     Pair(
                         "",
-                        error.localizedMessage ?: context.getString(R.string.download_failed)
+                        error.localizedMessage ?: resources.getString(R.string.download_failed)
                     )
                 }
             }
@@ -282,7 +309,9 @@ private fun IconView(
     ) {
         icon()
         Spacer(modifier = Modifier.height(4.dp))
-        Title(text = title, modifier = Modifier)
+        if (title.isNotEmpty()) {
+            Title(text = title, modifier = Modifier)
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
@@ -315,21 +344,23 @@ private fun LoadedView(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(20.dp)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Title(
-                    text = title,
+            if (title.isNotEmpty()) {
+                Column(
                     modifier = Modifier
+                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(horizontal = 5.dp),
-                )
+                        .height(20.dp)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Title(
+                        text = title,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 5.dp),
+                    )
+                }
             }
         } else {
             IconView(
@@ -433,7 +464,8 @@ private fun Size(
 @Composable
 private fun AttachmentTilePreview() {
     AttachmentTile(
-        FormAttachmentState(
+        onFocused = {},
+        state = FormAttachmentState(
             "Photo 1.jpg",
             2024,
             "image/jpeg",
@@ -441,6 +473,8 @@ private fun AttachmentTilePreview() {
             1,
             {},
             scope = rememberCoroutineScope()
-        )
+        ),
+        allowUserRename = true,
+        displayFilename = false
     )
 }

@@ -16,12 +16,17 @@
  *
  */
 
+
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.toolkit)
+    alias(libs.plugins.component.convention.plugin)
 }
 
 android {
     namespace = "com.arcgismaps.toolkit.legend"
+
+    lint {
+        targetSdk = libs.versions.compileSdk.get().toInt()
+    }
 }
 
 apiValidation {
@@ -36,6 +41,14 @@ apiValidation {
 }
 
 dependencies {
-    // Module-specific dependencies go here
-    androidTestImplementation(project(":geoview-compose"))
+    api(arcgis.mapsSdk)
+    implementation(project(":geoview-compose"))
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.bundles.composeCore)
+    implementation(libs.bundles.core)
+    implementation(libs.androidx.activity.compose)
+    testImplementation(libs.bundles.unitTest)
+    androidTestImplementation(libs.bundles.composeTest)
+    androidTestImplementation(project(":microapps-lib"))
+    debugImplementation(libs.bundles.debug)
 }

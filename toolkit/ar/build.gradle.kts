@@ -16,8 +16,9 @@
  *
  */
 
+
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.toolkit)
+    alias(libs.plugins.component.convention.plugin)
 }
 
 android {
@@ -30,7 +31,7 @@ apiValidation {
     // compiler.
 
     // ComposableSingletons$WorldScaleSceneViewScopeKt is generated due to internal compose function CalibrationViewInternal(),
-    // we don't want to check binary compatibility for this internal function
+    // we don't want to check binary compatiblity for this internal function
     val composableSingletons = listOf(
         "com/arcgismaps/toolkit/ar/ComposableSingletons\$WorldScaleSceneViewScopeKt"
     )
@@ -39,8 +40,19 @@ apiValidation {
 }
 
 dependencies {
-    // Module-specific dependencies go here
     implementation(project(":geoview-compose"))
     implementation(libs.arcore)
+    api(arcgis.mapsSdk)
+    implementation(libs.androidx.material.icons.core)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.bundles.composeCore)
+    implementation(libs.bundles.core)
+    implementation(libs.androidx.activity.compose)
     implementation(libs.play.services.location)
+    testImplementation(libs.bundles.unitTest)
+    androidTestImplementation(libs.truth)
+    androidTestImplementation(libs.bundles.composeTest)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(project(":microapps-lib"))
+    debugImplementation(libs.bundles.debug)
 }

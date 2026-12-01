@@ -17,19 +17,18 @@
  */
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.microapp)
+    alias(libs.plugins.microapp.convention.plugin)
 }
 
 android {
     namespace = "com.arcgismaps.toolkit.offlinemapareasapp"
-    
+
     defaultConfig {
-        applicationId = "com.arcgismaps.toolkit.offlinemapareasapp"
+        applicationId ="com.arcgismaps.toolkit.offlinemapareasapp"
     }
 }
 
 dependencies {
-    // Module-specific dependencies go here
-    implementation(project(":offline"))
-    implementation(project(":geoview-compose"))
+    "buildWithSourceCodeImplementation"(project(":offline"))
+    "buildWithMavenArtifactsImplementation"(arcgis.offline)
 }

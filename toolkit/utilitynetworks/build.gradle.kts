@@ -17,8 +17,8 @@
  */
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.toolkit)
-    alias(libs.plugins.gradle.secrets)
+    alias(libs.plugins.component.convention.plugin)
+    id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
 }
 
 secrets {
@@ -26,15 +26,13 @@ secrets {
 }
 
 kotlin {
-    // This flag is the same as applying '@ConsistentCopyVisibility' annotation to all data classes in the module.
-    compilerOptions { freeCompilerArgs.add("-Xconsistent-data-class-copy-visibility") }
+    compilerOptions {
+        freeCompilerArgs.add("-Xconsistent-data-class-copy-visibility")
+    }
 }
 
 android {
     namespace = "com.arcgismaps.toolkit.utilitynetworks"
-    buildFeatures {
-        buildConfig = true
-    }
 }
 
 apiValidation {
@@ -59,7 +57,19 @@ apiValidation {
 }
 
 dependencies {
-    // Module-specific dependencies go here
+    api(arcgis.mapsSdk)
     implementation(project(":geoview-compose"))
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.bundles.composeCore)
+    implementation(libs.bundles.core)
+    implementation(libs.bundles.icons)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.navigation)
+    testImplementation(libs.bundles.unitTest)
+    androidTestImplementation(libs.truth)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.bundles.composeTest)
+    androidTestImplementation(project(":microapps-lib"))
+    debugImplementation(libs.bundles.debug)
 }

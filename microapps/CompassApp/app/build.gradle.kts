@@ -17,19 +17,18 @@
  */
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.microapp)
+    alias(libs.plugins.microapp.convention.plugin)
 }
 
 android {
     namespace = "com.arcgismaps.toolkit.compassapp"
-    
+
     defaultConfig {
-        applicationId = "com.arcgismaps.toolkit.compassapp"
+        applicationId ="com.arcgismaps.toolkit.compassapp"
     }
 }
 
 dependencies {
-    // Module-specific dependencies go here
-    implementation(project(":compass"))
-    implementation(project(":geoview-compose"))
+    "buildWithSourceCodeImplementation"(project(":compass"))
+    "buildWithMavenArtifactsImplementation"(arcgis.compass)
 }

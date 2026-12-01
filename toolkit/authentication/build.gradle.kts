@@ -17,20 +17,19 @@
  */
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.toolkit)
+    alias(libs.plugins.component.convention.plugin)
+}
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xconsistent-data-class-copy-visibility")
+    }
 }
 
 android {
     namespace = "com.arcgismaps.toolkit.authentication"
 }
 
-kotlin {
-    // This flag is the same as applying '@ConsistentCopyVisibility' annotation to all data classes in the module.
-    compilerOptions { freeCompilerArgs.add("-Xconsistent-data-class-copy-visibility") }
-}
-
 apiValidation {
-    ignoredClasses.add("com.arcgismaps.toolkit.featureforms.BuildConfig")
     // todo: remove when this is resolved https://github.com/Kotlin/binary-compatibility-validator/issues/74
     // compose compiler generates public singletons for internal compose functions. this may be resolved in the compose
     // compiler.
@@ -43,8 +42,23 @@ apiValidation {
 }
 
 dependencies {
-    // Module-specific dependencies go here
+    api(arcgis.mapsSdk)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.bundles.composeCore)
+    implementation(libs.bundles.core)
+    implementation(libs.bundles.icons)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.browser)
+    testImplementation(libs.bundles.unitTest)
+    androidTestImplementation(libs.bundles.composeTest)
+    androidTestImplementation(project(":microapps-lib"))
+    debugImplementation(libs.bundles.debug)
+
+    // uiautomator
     androidTestImplementation(libs.androidx.uiautomator)
+    // espresso intents
+    androidTestImplementation(libs.androidx.espresso.intents)
+    // mockk for android tests
     androidTestImplementation(libs.mockk.android)
 }

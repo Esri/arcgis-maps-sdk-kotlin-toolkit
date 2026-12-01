@@ -18,7 +18,7 @@ package com.arcgismaps.toolkit.featureforms
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextClearance
@@ -47,9 +47,13 @@ class TextFormElementTests : FeatureFormTestRunner(
      */
     @Test
     fun testTextFormElementSubstitution() = runTest {
+        val featureFormState = FeatureFormState(
+            featureForm = featureForm,
+            coroutineScope = scope
+        )
         composeTestRule.setContent {
             MaterialTheme {
-                FeatureForm(featureForm = featureForm)
+                FeatureForm(featureFormState = featureFormState)
             }
         }
         // verify initial state
@@ -84,9 +88,13 @@ class TextFormElementTests : FeatureFormTestRunner(
      */
     @Test
     fun testTextFormElementDisplaysPlainText() {
+        val featureFormState = FeatureFormState(
+            featureForm = featureForm,
+            coroutineScope = scope
+        )
         composeTestRule.setContent {
             MaterialTheme {
-                FeatureForm(featureForm = featureForm)
+                FeatureForm(featureFormState = featureFormState)
             }
         }
         val textFormElement = featureForm.elements[2] as TextFormElement

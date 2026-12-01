@@ -17,20 +17,19 @@
  */
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.microapp)
+    alias(libs.plugins.microapp.convention.plugin)
 }
 
 android {
     namespace = "com.arcgismaps.toolkit.arflyoverapp"
-    
+
     defaultConfig {
-        applicationId = "com.arcgismaps.toolkit.arflyoverapp"
+        applicationId ="com.arcgismaps.toolkit.arflyoverapp"
     }
 }
 
 dependencies {
-    // Module-specific dependencies go here
-    implementation(project(":ar"))
-    implementation(project(":geoview-compose"))
+    "buildWithSourceCodeImplementation"(project(":ar"))
+    "buildWithMavenArtifactsImplementation"(arcgis.ar)
     implementation(libs.arcore)
 }

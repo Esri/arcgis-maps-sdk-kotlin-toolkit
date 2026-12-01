@@ -41,6 +41,7 @@ import com.arcgismaps.mapping.featureforms.GroupFormElement
 import com.arcgismaps.mapping.featureforms.TextFormElement
 import com.arcgismaps.mapping.featureforms.UtilityAssociationsFormElement
 import com.arcgismaps.toolkit.featureforms.FormStateData
+import com.arcgismaps.toolkit.featureforms.internal.components.attachment.AttachmentElementState
 import com.arcgismaps.toolkit.featureforms.internal.components.attachment.AttachmentFormElement
 import com.arcgismaps.toolkit.featureforms.internal.components.base.BaseFieldState
 import com.arcgismaps.toolkit.featureforms.internal.components.base.getState
@@ -49,7 +50,6 @@ import com.arcgismaps.toolkit.featureforms.internal.components.formelement.Group
 import com.arcgismaps.toolkit.featureforms.internal.components.text.TextFormElement
 import com.arcgismaps.toolkit.featureforms.internal.components.utilitynetwork.UtilityAssociationsElement
 import com.arcgismaps.toolkit.featureforms.internal.components.utilitynetwork.UtilityAssociationsElementState
-import com.arcgismaps.toolkit.featureforms.internal.utils.FeatureFormDialog
 
 /**
  * Composable function that displays the feature form screen.
@@ -62,25 +62,10 @@ import com.arcgismaps.toolkit.featureforms.internal.utils.FeatureFormDialog
 @Composable
 internal fun FeatureFormScreen(
     formStateData: FormStateData,
+    onAudioCaptureRequest: (Long?, Int) -> Unit,
     onBarcodeButtonClick: ((FieldFormElement) -> Unit)?,
     onUtilityFilterSelected: (UtilityAssociationsElementState) -> Unit,
     modifier: Modifier = Modifier
-) {
-    FormContent(
-        formStateData = formStateData,
-        onBarcodeButtonClick = onBarcodeButtonClick,
-        onUtilityAssociationFilterClick = onUtilityFilterSelected,
-        modifier = modifier
-    )
-    FeatureFormDialog(formStateData.stateCollection)
-}
-
-@Composable
-private fun FormContent(
-    formStateData: FormStateData,
-    modifier: Modifier = Modifier,
-    onBarcodeButtonClick: ((FieldFormElement) -> Unit)?,
-    onUtilityAssociationFilterClick: (UtilityAssociationsElementState) -> Unit,
 ) {
     val density = LocalDensity.current
     val view = LocalView.current
@@ -116,7 +101,7 @@ private fun FormContent(
                             state = entry.getState(),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 15.dp, vertical = 10.dp),
+                                .padding(15.dp),
                             // set the onClick callback for the group element only if provided
                             onFormElementClick = handleFormElementTapAction(
                                 barcodeTapAction = onBarcodeButtonClick
@@ -129,14 +114,18 @@ private fun FormContent(
                             state = entry.getState(),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 15.dp, vertical = 10.dp)
+                                .padding(15.dp)
                         )
                     }
 
                     is AttachmentsFormElement -> {
+                        val state = entry.getState<AttachmentElementState>()
                         AttachmentFormElement(
-                            state = entry.getState(),
-                            Modifier
+                            state = state,
+                            onAudioCaptureRequest = { maxDuration ->
+                                onAudioCaptureRequest(maxDuration, state.id)
+                            },
+                            modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 15.dp, vertical = 10.dp)
                         )
@@ -149,7 +138,7 @@ private fun FormContent(
                             onItemClick = { selected ->
                                 // Set the selected filter result in the state
                                 state.setSelectedFilterResult(selected)
-                                onUtilityAssociationFilterClick(state)
+                                onUtilityFilterSelected(state)
                             },
                             modifier = Modifier
                                 .fillMaxWidth()

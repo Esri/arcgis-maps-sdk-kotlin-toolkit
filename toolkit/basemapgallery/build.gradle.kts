@@ -16,12 +16,20 @@
  *
  */
 
+
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.toolkit)
+    alias(libs.plugins.component.convention.plugin)
 }
+
 
 android {
     namespace = "com.arcgismaps.toolkit.basemapgallery"
+
+    // Avoids an empty test report showing up in the CI integration test report.
+    // Remove this if tests will be added.
+    tasks.withType<Test> {
+        enabled = false
+    }
 }
 
 apiValidation {
@@ -36,5 +44,12 @@ apiValidation {
 }
 
 dependencies {
-    // Module-specific dependencies go here
+    api(arcgis.mapsSdk)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.bundles.composeCore)
+    implementation(libs.bundles.core)
+    implementation(libs.androidx.activity.compose)
+    testImplementation(libs.bundles.unitTest)
+    androidTestImplementation(libs.bundles.composeTest)
+    debugImplementation(libs.bundles.debug)
 }

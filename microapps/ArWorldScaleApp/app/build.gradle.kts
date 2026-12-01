@@ -17,19 +17,19 @@
  */
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.microapp)
+    alias(libs.plugins.microapp.convention.plugin)
 }
 
 android {
     namespace = "com.arcgismaps.toolkit.arworldscaleapp"
-    
+
     defaultConfig {
-        applicationId = "com.arcgismaps.toolkit.arworldscaleapp"
+        applicationId ="com.arcgismaps.toolkit.arworldscaleapp"
     }
 }
 
 dependencies {
-    // Module-specific dependencies go here
-    implementation(project(":ar"))
+    "buildWithSourceCodeImplementation"(project(":ar"))
+    "buildWithMavenArtifactsImplementation"(arcgis.ar)
     implementation(libs.arcore)
 }
