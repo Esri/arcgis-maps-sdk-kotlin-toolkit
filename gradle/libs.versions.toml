@@ -132,13 +132,10 @@ arcgismaps-android-application = { id = "arcgismaps.android.application" }
 arcgismaps-android-application-compose = { id = "arcgismaps.android.application.compose" }
 arcgismaps-android-library-compose = { id = "arcgismaps.android.library.compose" }
 arcgismaps-android-library = { id = "arcgismaps.android.library" }
-arcgismaps-kotlin-root-convention = { id = "arcgismaps.kotlin.root.convention" }
 arcgismaps-kotlin-kdoc-convention = { id = "arcgismaps.kotlin.kdoc.convention" }
 arcgismaps-kotlin-bom-convention = { id = "arcgismaps.kotlin.bom.convention" }
 arcgismaps-kotlin-sdk = { id = "arcgismaps.kotlin.sdk" }
-arcgismaps-kotlin-microapp = { id = "arcgismaps.kotlin.microapp" }
 arcgismaps-kotlin-toolkit = { id = "arcgismaps.kotlin.toolkit" }
-android-integration-testing = { id = "android-integration-testing" }
 component-convention-plugin = { id = "component-convention-plugin" }
 kotlin-convention-plugin = { id = "kotlin-convention-plugin" }
 #noinspection UnusedVersionCatalogEntry

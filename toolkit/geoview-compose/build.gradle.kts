@@ -17,7 +17,6 @@
  */
 
 plugins {
-    alias(libs.plugins.android.integration.testing)
     alias(libs.plugins.arcgismaps.kotlin.toolkit)
     id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
 }
@@ -26,8 +25,6 @@ secrets {
     defaultPropertiesFileName = "secrets.defaults.properties"
 }
 
-val toolkitTests = project.findProperty("toolkitTestDir") as String
-
 android {
     namespace = "com.arcgismaps.toolkit.geoviewcompose"
 
@@ -35,31 +32,6 @@ android {
         testApplicationId = "com.arcgismaps.toolkit.geoviewcompose.test"
     }
 
-    sourceSets {
-        var file = file("$toolkitTests/${project.name}/androidTest")
-        if (file.exists()) {
-            named("androidTest") {
-                kotlin {
-                    directories += "$toolkitTests/${project.name}/androidTest"
-                }
-                java {
-                    directories += "$toolkitTests/${project.name}/androidTest"
-                }
-            }
-        }
-
-        file = file("$toolkitTests/${project.name}/test")
-        if (file.exists()) {
-            named("test") {
-                kotlin {
-                    directories += "$toolkitTests/${project.name}/test"
-                }
-                java {
-                    directories += "$toolkitTests/${project.name}/test"
-                }
-            }
-        }
-    }
 }
 
 apiValidation {
@@ -77,8 +49,4 @@ dependencies {
     androidTestImplementation(libs.androidx.uiautomator)
     debugImplementation(libs.bundles.debug)
 
-    // Include only if internal tests are required
-    if (file(project.findProperty("toolkitTestDir") as String).exists()) {
-        androidTestImplementation(arcgis.mapsSdkTestFixtures)
-    }
 }

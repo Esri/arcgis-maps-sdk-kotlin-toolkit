@@ -19,43 +19,20 @@
 import com.android.build.api.dsl.LibraryExtension
 import com.esri.arcgismaps.kotlin.build_logic.convention.ArcGISMapsKotlinSDKDependency
 import com.esri.arcgismaps.kotlin.build_logic.convention.ArtifactPublisher
-import com.esri.arcgismaps.kotlin.build_logic.extensions.ToolkitModuleExtension
 import com.esri.arcgismaps.kotlin.build_logic.extensions.libs
-import com.esri.arcgismaps.kotlin.build_logic.registry.ModuleConfig
-import com.esri.arcgismaps.kotlin.build_logic.registry.toolkitRegistryServiceProvider
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
-import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.dependencies
-import org.gradle.kotlin.dsl.provideDelegate
 import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 class ArcGISMapsKotlinToolkitConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            // Create extension with default releasable = true
-            val toolkitExt = extensions.create<ToolkitModuleExtension>(ToolkitModuleExtension.NAME)
-                .apply { applyDefaults() }
-
             with(pluginManager) {
                 apply("component-convention-plugin")
             }
-            // Push this module's configuration to the central registry service.
-            val registryServiceProvider = toolkitRegistryServiceProvider(this)
-            afterEvaluate {
-                registryServiceProvider.get().toolkitModules.add(
-                    provider {
-                        ModuleConfig(
-                            path = path,
-                            name = name,
-                            releasable = toolkitExt.releasable.get()
-                        )
-                    }
-                )
-            }
-            // Configure artifact publishing for toolkit modules
             ArtifactPublisher.configureArtifactPublisher(this)
 
             extensions.configure<LibraryExtension> {
@@ -70,7 +47,7 @@ class ArcGISMapsKotlinToolkitConventionPlugin : Plugin<Project> {
 
                 testOptions {
                     targetSdk = libs.findVersion("compileSdk").get().toString().toInt()
-                    val connectedTestReportsPath: String by project
+                    val connectedTestReportsPath = rootProject.property("connectedTestReportsPath").toString()
                     reportDir = "$connectedTestReportsPath/${name}"
                 }
 

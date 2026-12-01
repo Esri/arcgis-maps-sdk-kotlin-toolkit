@@ -20,16 +20,14 @@ plugins {
     alias(libs.plugins.microapp.convention.plugin)
 }
 
+microapp {
+    toolkitComponents.addAll("basemapgallery", "geoview-compose")
+}
+
 android {
     namespace = "com.arcgismaps.toolkit.basemapgalleryapp"
 
     defaultConfig {
         applicationId ="com.arcgismaps.toolkit.basemapgalleryapp"
     }
-}
-
-dependencies {
-
-    "buildWithSourceCodeImplementation"(project(":basemapgallery"))
-    "buildWithMavenArtifactsImplementation"(arcgis.basemapgallery)
 }

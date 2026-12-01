@@ -18,13 +18,11 @@
 
 package com.esri.arcgismaps.kotlin.build_logic.convention
 
-import com.esri.arcgismaps.kotlin.build_logic.registry.toolkitRegistryServiceProvider
 import org.gradle.api.Project
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
 import org.gradle.api.publish.maven.plugins.MavenPublishPlugin
 import org.gradle.kotlin.dsl.configure
-import org.gradle.kotlin.dsl.provideDelegate
 import java.net.URI
 
 /**
@@ -39,11 +37,11 @@ import java.net.URI
  */
 object ArtifactPublisher {
     fun configureArtifactPublisher(project: Project) {
-        val artifactoryGroupId: String by project
-        val artifactoryArtifactBaseId: String by project
-        val artifactoryUrl: String by project
-        val artifactoryUsername: String by project
-        val artifactoryPassword: String by project
+        val artifactoryGroupId = project.property("artifactoryGroupId").toString()
+        val artifactoryArtifactBaseId = project.property("artifactoryArtifactBaseId").toString()
+        val artifactoryUrl = project.property("artifactoryUrl").toString()
+        val artifactoryUsername = project.property("artifactoryUsername").toString()
+        val artifactoryPassword = project.property("artifactoryPassword").toString()
 
         // Use centralized version provider, publish using internal `buildnum.txt` as source
         val artifactVersionProvider = VersionProvider.artifactVersionProvider(project, true)
@@ -52,11 +50,6 @@ object ArtifactPublisher {
 
         project.pluginManager.apply(MavenPublishPlugin::class.java)
         project.afterEvaluate {
-            // Check if this module is releasable
-            val registryService = toolkitRegistryServiceProvider(this).get()
-            val isReleasable = registryService.isModuleReleasable(this).get()
-            if (!isReleasable) return@afterEvaluate
-
             extensions.configure<PublishingExtension> {
                 repositories {
                     maven {

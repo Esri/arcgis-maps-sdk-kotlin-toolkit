@@ -20,6 +20,10 @@ plugins {
     alias(libs.plugins.microapp.convention.plugin)
 }
 
+microapp {
+    toolkitComponents.add("geoview-compose")
+}
+
 android {
     namespace = "com.arcgismaps.toolkit.mapviewlocationdisplayapp"
 

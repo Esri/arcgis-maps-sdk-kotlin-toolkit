@@ -20,6 +20,10 @@ plugins {
     alias(libs.plugins.microapp.convention.plugin)
 }
 
+microapp {
+    toolkitComponents.addAll("ar", "geoview-compose")
+}
+
 android {
     namespace = "com.arcgismaps.toolkit.artabletopapp"
 
@@ -29,7 +33,5 @@ android {
 }
 
 dependencies {
-    "buildWithSourceCodeImplementation"(project(":ar"))
-    "buildWithMavenArtifactsImplementation"(arcgis.ar)
     implementation(libs.arcore)
 }

@@ -17,13 +17,12 @@
  */
 
 import com.esri.arcgismaps.kotlin.build_logic.convention.VersionProvider
-import com.esri.arcgismaps.kotlin.build_logic.registry.toolkitRegistryServiceProvider
+import com.esri.arcgismaps.kotlin.build_logic.convention.toolkitProjects
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
 import org.gradle.kotlin.dsl.dependencies
-import org.gradle.kotlin.dsl.provideDelegate
 
 class ArcGISMapsBomConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
@@ -35,11 +34,11 @@ class ArcGISMapsBomConventionPlugin : Plugin<Project> {
 
         // Find these in properties passed through command line
         // or read from GRADLE_HOME/gradle.properties or local gradle.properties
-        val artifactoryGroupId: String by project
-        val artifactoryArtifactBaseId: String by project
-        val artifactoryUrl: String by project
-        val artifactoryUsername: String by project
-        val artifactoryPassword: String by project
+        val artifactoryGroupId = property("artifactoryGroupId").toString()
+        val artifactoryArtifactBaseId = property("artifactoryArtifactBaseId").toString()
+        val artifactoryUrl = property("artifactoryUrl").toString()
+        val artifactoryUsername = property("artifactoryUsername").toString()
+        val artifactoryPassword = property("artifactoryPassword").toString()
 
         // Use centralized version provider, publish using internal `buildnum.txt` as source
         val artifactVersionProvider = VersionProvider.artifactVersionProvider(project, true)
@@ -73,27 +72,13 @@ class ArcGISMapsBomConventionPlugin : Plugin<Project> {
             }
         }
 
-        // Get the toolkit registry provider
-        val registryServiceProvider = toolkitRegistryServiceProvider(this)
-        // Lazily get releasable modules from the service provider
-        val releasableModulesProvider = registryServiceProvider.map { service ->
-            service.toolkitModules.get().filter { it.releasable }
+        val componentConstraints = toolkitProjects().map { component ->
+            "$artifactoryGroupId:$artifactoryArtifactBaseId-${component.name}:${artifactVersionProvider.get()}"
         }
-
-        // Use toolkit registry to find projects which are releasable
-        // Wait until all projects are evaluated before discovering modules
-        gradle.projectsEvaluated {
-            // Get releasable modules and version after all projects are evaluated
-            val releasableModules = releasableModulesProvider.get()
-            val artifactVersion = artifactVersionProvider.get()
-            dependencies {
-                constraints {
-                    releasableModules.forEach { moduleConfig ->
-                        val moduleArtifactId = "$artifactoryArtifactBaseId-${moduleConfig.name}"
-                        val dependency = "$artifactoryGroupId:$moduleArtifactId:$artifactVersion"
-                        // Add the toolkit project as api dependency
-                        add("api", dependency)
-                    }
+        dependencies {
+            constraints {
+                componentConstraints.forEach { dependency ->
+                    add("api", dependency)
                 }
             }
         }

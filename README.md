@@ -52,7 +52,7 @@ repositories {
 }
 ```
 
-The *ArcGIS Maps SDK for Kotlin Toolkit* is released with a "bill of materials" (`BOM`). The releasable BOM is versioned and represents a set of versions of the toolkit components which are compatible with one another. You may specify dependencies as follows
+The *ArcGIS Maps SDK for Kotlin Toolkit* is released with a "bill of materials" (`BOM`). The versioned BOM represents a compatible set of Toolkit components. Every library module under `toolkit/` is included automatically; the starter template, BOM, and KDoc project are not component artifacts. You may specify dependencies as follows
 
 ```
 implementation(platform("com.esri:arcgis-maps-kotlin-toolkit-bom:300.2.0"))
@@ -72,7 +72,7 @@ implementation("com.esri:arcgis-maps-kotlin-toolkit-utilitynetworks")
 implementation("com.esri:arcgis-maps-kotlin-toolkit-ar")
 ```
 
-The template and TemplateApp modules are for bootstrapping new modules.
+The root `template` project and `TemplateApp` are starter scaffolds; the template is not published.
 
 Please see the [package structure](doc/general/developer_setup.md#package-structure) documentation for more details.
 
@@ -138,26 +138,27 @@ This script requires bash 4.0 or higher.
 
 ### About this Repo
 
-The project is structured into two folders, `microapps` and `toolkit` each containing many modules, and a folder for releasing a bill of materials (BOM).
+The project is organized around `toolkit` component libraries, example apps under `microapps`,
+a root starter `template`, and the `bom` publication.
 
 ```
 arcgis-maps-sdk-kotlin-toolkit
 ├── bom
-│   └── build.gradle.kts
+├── template
 ├── microapps
-│   └── TemplateApp
-│   ├── ...App
+│   ├── TemplateApp
+│   └── ...App
 ├── toolkit
-│   ├── template
-│   ├── ...
+│   └── ...
 ├── build.gradle.kts
 └── settings.gradle.kts
 ```
-The `toolkit` folder contains releasable libraries -- these are the components of the toolkit.
+The `toolkit` folder contains Toolkit component libraries. Modules under this directory are
+published and included in the BOM by convention.
 The `microapps` folder contains example apps for many toolkit components.
 The apps are not released but are useful for working on components in isolation.
 
-The template and TemplateApp modules are for bootstrapping new modules.
+The root `template` project and `TemplateApp` are for bootstrapping new modules.
 
 Please see the [package structure](doc/general/developer_setup.md#package-structure) documentation for more details.
 

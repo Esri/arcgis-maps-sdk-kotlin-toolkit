@@ -92,6 +92,9 @@ object VersionProvider {
         // Version resolution
         val versionNumber = resolveVersionNumber(rootProject, isInternal)
         val buildNumber = if (!finalBuild) resolveBuildNumber(rootProject, isInternal) else null
+        require(!isInternal || finalBuild || !buildNumber.isNullOrBlank()) {
+            "A non-final Toolkit publication requires a non-blank build number."
+        }
 
         return VersionConfig(
             version = versionNumber,

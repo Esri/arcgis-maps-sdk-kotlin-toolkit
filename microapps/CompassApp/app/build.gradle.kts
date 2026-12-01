@@ -20,15 +20,14 @@ plugins {
     alias(libs.plugins.microapp.convention.plugin)
 }
 
+microapp {
+    toolkitComponents.addAll("compass", "geoview-compose")
+}
+
 android {
     namespace = "com.arcgismaps.toolkit.compassapp"
 
     defaultConfig {
         applicationId ="com.arcgismaps.toolkit.compassapp"
     }
-}
-
-dependencies {
-    "buildWithSourceCodeImplementation"(project(":compass"))
-    "buildWithMavenArtifactsImplementation"(arcgis.compass)
 }

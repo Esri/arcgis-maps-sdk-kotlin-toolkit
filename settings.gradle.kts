@@ -17,23 +17,6 @@
  */
 
 pluginManagement {
-    // Set toolkitTestDir here because pluginManagement is evaluated before the rest of the
-    // settings.gradle.kts and build.gradle.kts files, so the variables defined in those files are not accessible here.
-    val toolkitTestDir = settingsDir.absolutePath.removeSuffix("arcgis-maps-sdk-kotlin-toolkit") + "/kotlin/toolkit-tests"
-
-    gradle.beforeProject {
-        extra.set("toolkitTestDir", toolkitTestDir)
-    }
-
-    // Include build-logic-internal for internal developers. It must be included before
-    // build-logic because build-logic contains placeholder plugins that are replaced by
-    // the real implementations in build-logic-internal. If build-logic is included first,
-    // the placeholder plugins will be used and the real implementations won’t be applied.
-    if (file(toolkitTestDir).exists()){
-        // This should only be included for internal developers because it depends on
-        // internally published plugins that are not accessible to external developers.
-        includeBuild("build-logic-internal")
-    }
     includeBuild("build-logic")
     repositories {
         // the variables are duplicated here because the pluginManagement block is evaluated before
@@ -169,23 +152,8 @@ dependencyResolutionManagement {
             library("mapsSdk", "com.esri", "arcgis-maps-kotlin").versionRef("mapsSdk")
             library("mapsSdkTestFixtures", "com.esri", "arcgis-maps-kotlin-test-fixtures")
                 .versionRef("mapsSdk")
-            library("compass", "com.esri", "arcgis-maps-kotlin-toolkit-compass").versionRef("mapsSdk")
-            library("geoview-compose", "com.esri", "arcgis-maps-kotlin-toolkit-geoview-compose").versionRef("mapsSdk")
-            library("ar", "com.esri", "arcgis-maps-kotlin-toolkit-ar").versionRef("mapsSdk")
-            library("authentication", "com.esri", "arcgis-maps-kotlin-toolkit-authentication").versionRef("mapsSdk")
-            library("basemapgallery", "com.esri", "arcgis-maps-kotlin-toolkit-basemapgallery").versionRef("mapsSdk")
-            library("featureforms", "com.esri", "arcgis-maps-kotlin-toolkit-featureforms").versionRef("mapsSdk")
-            library("offline", "com.esri", "arcgis-maps-kotlin-toolkit-offline").versionRef("mapsSdk")
-            library("indoors", "com.esri", "arcgis-maps-kotlin-toolkit-indoors").versionRef("mapsSdk")
-            library("legend", "com.esri", "arcgis-maps-kotlin-toolkit-legend").versionRef("mapsSdk")
-            library("popup", "com.esri", "arcgis-maps-kotlin-toolkit-popup").versionRef("mapsSdk")
-            library("scalebar", "com.esri", "arcgis-maps-kotlin-toolkit-scalebar").versionRef("mapsSdk")
-            library("utilitynetworks", "com.esri", "arcgis-maps-kotlin-toolkit-utilitynetworks").versionRef("mapsSdk")
-            library(
-                "buildingexplorer",
-                "com.esri",
-                "arcgis-maps-kotlin-toolkit-buildingexplorer"
-            ).versionRef("mapsSdk")
+            library("toolkitBom", "com.esri", "arcgis-maps-kotlin-toolkit-bom")
+                .versionRef("mapsSdk")
         }
     }
 }
@@ -210,7 +178,7 @@ project(":featureforms").projectDir = File(rootDir, "toolkit/featureforms")
 include(":template-app")
 project(":template-app").projectDir = File(rootDir, "microapps/TemplateApp/app")
 include(":template")
-project(":template").projectDir = File(rootDir, "toolkit/template")
+project(":template").projectDir = File(rootDir, "template")
 include(":indoors")
 project(":indoors").projectDir = File(rootDir, "toolkit/indoors")
 include(":floor-filter-app")

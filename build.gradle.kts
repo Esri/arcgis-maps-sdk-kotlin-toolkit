@@ -18,7 +18,6 @@
 
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.root.convention)
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.binary.compatibility.validator) apply false
@@ -107,35 +106,20 @@ buildscript {
 extra.set("connectedTestReportsPath", "${rootDir}/connectedTestReports")
 
 /**
- * Configures the [gmazzo test aggregation plugin](https://github.com/gmazzo/gradle-android-test-aggregation-plugin)
- * with all local tests to be aggregated into a single test report.
- * Note: This works only for local tests, not for connected tests.
- * To run aggregated local tests, run the following at the root folder of the project:
- * ```
- * ./gradlew testAggregatedReport --continue
- * ```
- * Test report to be found under `arcgis-maps-sdk-kotlin-toolkit/build/reports`.
+ * Aggregates local tests from Toolkit components and microapps.
+ *
+ * The template, BOM, KDoc, and shared microapps library are not test-bearing consumers.
  */
-testAggregation {
-    getModulesExcept(
-        "bom",
-        "kdoc",
-        "template",
-        "microapps-lib",
-    ).forEach {
-        this.modules.include(project(":$it"))
-    }
+val toolkitRoot = rootDir.toPath().resolve("toolkit").normalize()
+val microappsRoot = rootDir.toPath().resolve("microapps").normalize()
+val testableProjects = subprojects.filter { project ->
+    val projectDirectory = project.projectDir.toPath().normalize()
+    val isToolkitComponent = projectDirectory.startsWith(toolkitRoot)
+    val isMicroapp = projectDirectory.startsWith(microappsRoot) &&
+        project.name != "microapps-lib"
+    (isToolkitComponent || isMicroapp) && project.name != "template"
 }
 
-/**
- * Returns all modules in this project, except the ones specified by [modulesToExclude].
- */
-fun getModulesExcept(vararg modulesToExclude: String): List<String> =
-    with(File("$rootDir/settings.gradle.kts")) {
-        readLines()
-            .filter { it.startsWith("include") }
-            .map {
-                it.removePrefix("include(\":").removeSuffix("\")")
-            }
-            .filter { !modulesToExclude.contains(it) } // exclude specified modules
-    }
+testAggregation {
+    testableProjects.forEach { modules.include(it) }
+}

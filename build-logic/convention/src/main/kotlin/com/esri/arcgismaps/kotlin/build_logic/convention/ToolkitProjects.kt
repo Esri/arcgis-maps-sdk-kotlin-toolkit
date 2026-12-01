@@ -1,6 +1,6 @@
 /*
  *
- *  Copyright 2025 Esri
+ *  Copyright 2026 Esri
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -16,21 +16,16 @@
  *
  */
 
-package com.esri.arcgismaps.kotlin.build_logic.extensions
+package com.esri.arcgismaps.kotlin.build_logic.convention
 
-import org.gradle.api.model.ObjectFactory
-import org.gradle.api.provider.Property
-import javax.inject.Inject
+import org.gradle.api.Project
 
-abstract class ToolkitModuleExtension @Inject constructor(objects: ObjectFactory) {
-    /** Can/should this module be published as an artifact? */
-    val releasable: Property<Boolean> = objects.property(Boolean::class.java)
-
-    internal fun applyDefaults() {
-        releasable.convention(true)
-    }
-
-    companion object {
-        const val NAME = "toolkit"
+internal fun Project.toolkitProjects(): List<Project> {
+    val toolkitDirectory = rootProject.projectDir.toPath()
+        .resolve("toolkit")
+        .toAbsolutePath()
+        .normalize()
+    return rootProject.subprojects.filter { project ->
+        project.projectDir.toPath().toAbsolutePath().normalize().startsWith(toolkitDirectory)
     }
 }

@@ -57,10 +57,6 @@ gradlePlugin {
             id = "arcgismaps.kotlin.toolkit"
             implementationClass = "ArcGISMapsKotlinToolkitConventionPlugin"
         }
-        register("arcgismapsKotlinMicroapp") {
-            id = "arcgismaps.kotlin.microapp"
-            implementationClass = "ArcGISMapsKotlinMicroappConventionPlugin"
-        }
         register("arcGISMapsKotlinSDK") {
             id = "arcgismaps.kotlin.sdk"
             implementationClass = "ArcGISMapsKotlinSDKConventionPlugin"
@@ -73,25 +69,6 @@ gradlePlugin {
             id = "arcgismaps.kotlin.bom.convention"
             implementationClass = "ArcGISMapsBomConventionPlugin"
         }
-        register("arcGISMapsRoot") {
-            id = "arcgismaps.kotlin.root.convention"
-            implementationClass = "ArcGISMapsRootConventionPlugin"
-        }
-
-        // Since the build-logic-internal build is not included for non-internal developers,
-        // plugins created there are not accessible to them. That means modules that
-        // apply plugins from build-logic-internal (e.g., `android-integration-testing`)
-        // would fail to compile.
-        //
-        // To avoid this, we register a placeholder plugin with the same ID in the
-        // publicly accessible build-logic build. This lets non-internal developers
-        // compile and work with the code, while internal developers get the real
-        // implementation from build-logic-internal.
-        register("androidIntegrationTesting") {
-            id = libs.plugins.android.integration.testing.get().pluginId
-            implementationClass = "EmptyPlugin"
-        }
-
         register("kotlinConvention") {
             id = "kotlin-convention-plugin"
             implementationClass = "KotlinConventions"

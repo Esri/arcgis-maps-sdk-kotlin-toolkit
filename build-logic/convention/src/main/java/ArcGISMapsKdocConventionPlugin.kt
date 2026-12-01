@@ -17,9 +17,9 @@
  */
 
 import com.esri.arcgismaps.kotlin.build_logic.convention.VersionProvider
+import com.esri.arcgismaps.kotlin.build_logic.convention.toolkitProjects
 import com.esri.arcgismaps.kotlin.build_logic.extensions.implementation
 import com.esri.arcgismaps.kotlin.build_logic.extensions.libs
-import com.esri.arcgismaps.kotlin.build_logic.registry.toolkitRegistryServiceProvider
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
@@ -56,18 +56,7 @@ class ArcGISMapsKdocConventionPlugin : Plugin<Project> {
             moduleName.set("arcgis-maps-kotlin-toolkit")
 
             dokkaSourceSets.configureEach {
-                // Get the toolkit registry provider
-                val registryServiceProvider = toolkitRegistryServiceProvider(target)
-                // Lazily get releasable modules from the service provider
-                val releasableModulesProvider = registryServiceProvider.map { service ->
-                    service.toolkitModules.get().filter { it.releasable }
-                }
-                // Build the provider for source roots of all releasable modules
-                val sourceRootFilesProvider = releasableModulesProvider.map { configs ->
-                    configs.map { config -> rootProject.file(config.sourceRoot(rootProject)) }
-                }
-                // Add the source roots using a provider string list
-                sourceRoots.from(sourceRootFilesProvider)
+                sourceRoots.from(toolkitProjects().map { it.file("src/main/java") })
                 perPackageOption {
                     matchingRegex.set(".*internal.*")
                     suppress.set(true)
