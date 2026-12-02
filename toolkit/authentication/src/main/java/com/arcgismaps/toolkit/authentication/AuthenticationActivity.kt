@@ -16,18 +16,23 @@
 
 package com.arcgismaps.toolkit.authentication
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContract
+import androidx.browser.auth.AuthTabIntent
+import androidx.browser.customtabs.CustomTabsClient
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import com.arcgismaps.httpcore.authentication.OAuthUserSignIn
 
 internal const val KEY_INTENT_EXTRA_URL = "KEY_INTENT_EXTRA_URL"
 private const val KEY_INTENT_EXTRA_RESPONSE_URI = "KEY_INTENT_EXTRA_RESPONSE_URI"
 private const val KEY_INTENT_EXTRA_PROMPT_TYPE = "KEY_INTENT_EXTRA_PROMPT_TYPE"
-private const val KEY_INTENT_EXTRA_PRIVATE_BROWSING = "KEY_INTENT_EXTRA_PRIVATE_BROWSING"
+internal const val KEY_INTENT_EXTRA_PRIVATE_BROWSING = "KEY_INTENT_EXTRA_PRIVATE_BROWSING"
+internal const val KEY_INTENT_EXTRA_AUTH_TAB_REDIRECT_URI = "KEY_INTENT_EXTRA_AUTH_TAB_REDIRECT_URI"
 private const val KEY_INTENT_EXTRA_IAP_SIGN_OUT_RESPONSE = "KEY_INTENT_EXTRA_IAP_SIGN_OUT_RESPONSE"
 internal const val KEY_INTENT_EXTRA_EXCEPTION_MESSAGE = "KEY_INTENT_EXTRA_EXCEPTION_MESSAGE"
 
@@ -40,7 +45,10 @@ internal const val VALUE_INTENT_EXTRA_EXCEPTION_MESSAGE_NO_CUSTOM_TAB = "Default
 
 /**
  * Handles OAuth sign-in and Identity-Aware Proxy (IAP) sign-in/sign-out flows by launching
- * a Custom Tab for user interaction. If Custom Tabs are not supported by the default browser,
+ * a Custom Tab or Auth Tab for OAuth in this experimental branch and a Custom Tab for IAP.
+ * OAuth browser selection is controlled by [AuthenticatorState.useAuthTabForOAuth].
+ * The Auth Tab experiment requires browser support and does not fall back to Custom Tabs.
+ * If Custom Tabs are not supported by the default browser,
  * sign-in will fail with an error of type [CustomTabsNotFoundException].
  *
  * This activity must be registered in the application's manifest.
@@ -128,12 +136,27 @@ internal const val VALUE_INTENT_EXTRA_EXCEPTION_MESSAGE_NO_CUSTOM_TAB = "Default
  */
 public class AuthenticationActivity internal constructor() : ComponentActivity() {
 
+    private val authTabLauncher =
+        AuthTabIntent.registerActivityResultLauncher(this, ::handleAuthTabResult)
+
+    private val isAuthTabFlow: Boolean
+        get() = intent.hasExtra(KEY_INTENT_EXTRA_AUTH_TAB_REDIRECT_URI)
+
     public override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (isAuthTabFlow) {
+            if (savedInstanceState == null) {
+                launchAuthTab()
+            }
+            return
+        }
         val url = intent.getStringExtra(KEY_INTENT_EXTRA_URL)
         url?.let {
             if (canDefaultBrowserLaunchCustomTabs()) {
                 val preferPrivateWebBrowserSession = intent.getBooleanExtra(KEY_INTENT_EXTRA_PRIVATE_BROWSING, false)
+                AuthenticationDiagnostics.info(
+                    "Launching Custom Tab: ephemeral=$preferPrivateWebBrowserSession, restored=${savedInstanceState != null}"
+                )
                 launchCustomTabs(
                     authorizeUrl = it,
                     preferPrivateWebBrowserSession = preferPrivateWebBrowserSession
@@ -144,9 +167,122 @@ public class AuthenticationActivity internal constructor() : ComponentActivity()
         }
     }
 
+    private fun launchAuthTab() {
+        val url = intent.getStringExtra(KEY_INTENT_EXTRA_URL)
+        val redirectUri = intent.getStringExtra(KEY_INTENT_EXTRA_AUTH_TAB_REDIRECT_URI)?.toUri()
+        val redirectScheme = redirectUri?.scheme
+        if (url.isNullOrBlank() || redirectUri == null || redirectScheme.isNullOrBlank() ||
+            redirectScheme.equals("http", ignoreCase = true) ||
+            (redirectScheme.equals("https", ignoreCase = true) && redirectUri.host.isNullOrBlank())
+        ) {
+            finishWithError("Auth Tab requires an authorize URL and a custom-scheme or HTTPS redirect URI.")
+            return
+        }
+
+        val browserPackage = CustomTabsClient.getPackageName(this, emptyList())
+        if (browserPackage.isNullOrEmpty()) {
+            finishWithError(VALUE_INTENT_EXTRA_EXCEPTION_MESSAGE_NO_CUSTOM_TAB)
+            return
+        }
+        if (!CustomTabsClient.isAuthTabSupported(this, browserPackage)) {
+            finishWithError("The selected browser does not support Auth Tab. No Custom Tab fallback was launched.")
+            return
+        }
+        val preferPrivateWebBrowserSession = intent.getBooleanExtra(KEY_INTENT_EXTRA_PRIVATE_BROWSING, false)
+        if (preferPrivateWebBrowserSession &&
+            !CustomTabsClient.isEphemeralBrowsingSupported(this, browserPackage)
+        ) {
+            finishWithError("The selected browser does not support ephemeral browsing. No non-private fallback was launched.")
+            return
+        }
+
+        val authTabIntent = AuthTabIntent.Builder()
+            .setEphemeralBrowsingEnabled(preferPrivateWebBrowserSession)
+            .build()
+        authTabIntent.intent.setPackage(browserPackage)
+        AuthenticationDiagnostics.info("Launching Auth Tab: browser=$browserPackage, ephemeral=$preferPrivateWebBrowserSession")
+        try {
+            if (redirectScheme.equals("https", ignoreCase = true)) {
+                authTabIntent.launch(authTabLauncher, url.toUri(), requireNotNull(redirectUri.host), redirectUri.path.orEmpty())
+            } else {
+                authTabIntent.launch(authTabLauncher, url.toUri(), redirectScheme)
+            }
+        } catch (exception: ActivityNotFoundException) {
+            finishWithError("The selected browser could not launch Auth Tab (${exception.javaClass.simpleName}).")
+        } catch (exception: SecurityException) {
+            finishWithError("Auth Tab launch was denied (${exception.javaClass.simpleName}).")
+        }
+    }
+
+    private fun handleAuthTabResult(result: AuthTabIntent.AuthResult) {
+        if (isFinishing) return
+        AuthenticationDiagnostics.info("Auth Tab result code=${result.resultCode}")
+        when (result.resultCode) {
+            AuthTabIntent.RESULT_OK -> {
+                val redirectUri = intent.getStringExtra(KEY_INTENT_EXTRA_AUTH_TAB_REDIRECT_URI)?.toUri()
+                val responseUri = result.resultUri
+                if (redirectUri == null) {
+                    finishWithError("Auth Tab callback has no configured redirect URI.")
+                } else if (responseUri == null) {
+                    finishWithError("Auth Tab returned RESULT_OK with no result URI.")
+                } else {
+                    val schemeMatches = responseUri.scheme == redirectUri.scheme
+                    val authorityMatches = responseUri.authority == redirectUri.authority
+                    val pathMatches = responseUri.path == redirectUri.path
+                    // The portal's Cancel redirect adds "/" to the registered custom-scheme URI.
+                    val customSchemeRootPathMatches =
+                        !redirectUri.scheme.equals("https", ignoreCase = true) &&
+                            !redirectUri.authority.isNullOrEmpty() &&
+                            redirectUri.encodedPath.isNullOrEmpty() &&
+                            responseUri.encodedPath == "/"
+                    AuthenticationDiagnostics.info(
+                        "Auth Tab redirect checks: schemeMatches=$schemeMatches, " +
+                            "authorityMatches=$authorityMatches, pathMatches=$pathMatches, " +
+                            "customSchemeRootPathMatches=$customSchemeRootPathMatches, " +
+                            "expectedPathEmpty=${redirectUri.path.isNullOrEmpty()}, " +
+                            "responsePathEmpty=${responseUri.path.isNullOrEmpty()}, " +
+                            "responsePathRoot=${responseUri.path == "/"}"
+                    )
+                    val mismatch = when {
+                        !schemeMatches -> "scheme"
+                        !authorityMatches -> "authority"
+                        !pathMatches && !customSchemeRootPathMatches -> "path"
+                        else -> null
+                    }
+                    if (mismatch != null) {
+                        finishWithError("Auth Tab returned an unexpected redirect URI: $mismatch mismatch.")
+                    } else {
+                        AuthenticationDiagnostics.info(
+                            "Forwarding validated redirect to SDK: " +
+                                "hasCode=${responseUri.isHierarchical && responseUri.getQueryParameter("code") != null}, " +
+                                "hasOAuthError=${responseUri.isHierarchical && responseUri.getQueryParameter("error") != null}"
+                        )
+                        handleRedirectIntent(Intent().setData(responseUri))
+                    }
+                }
+            }
+            AuthTabIntent.RESULT_CANCELED -> {
+                setResult(RESULT_CODE_CANCELED)
+                finish()
+            }
+            AuthTabIntent.RESULT_VERIFICATION_FAILED ->
+                finishWithError("Auth Tab HTTPS redirect verification failed.")
+            AuthTabIntent.RESULT_VERIFICATION_TIMED_OUT ->
+                finishWithError("Auth Tab HTTPS redirect verification timed out.")
+            else -> finishWithError("Auth Tab returned an unexpected result code: ${result.resultCode}.")
+        }
+    }
+
     // This override gets called first when the CustomTabs close button or the back button is pressed.
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+
+        // Auth Tab owns completion via its result callback, not window focus.
+        if (isAuthTabFlow) return
+
+        AuthenticationDiagnostics.info(
+            "Custom Tab window focus: hasFocus=$hasFocus, lifecycle=${lifecycle.currentState}"
+        )
 
         // We only want to respond to focus changed events when this activity is in "resumed" state.
         // On some devices we get unexpected focus changed events with hasFocus true which cause this Activity
@@ -156,6 +292,7 @@ public class AuthenticationActivity internal constructor() : ComponentActivity()
         //   we do not want to finish this activity -> at this point the activity is in paused state (isResumed == false) so
         //   we can use this to ignore this "rogue" focus changed event.
         if (hasFocus && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            AuthenticationDiagnostics.info("Completing Custom Tab flow on regained window focus")
             if (intent.getStringExtra(KEY_INTENT_EXTRA_PROMPT_TYPE) == VALUE_INTENT_EXTRA_PROMPT_TYPE_SIGN_OUT) {
                 // As of now, we don't have a way to get the sign-out response from the browser so we assume if the user
                 // returns to this activity by pressing the back button or the "x" button, the sign out was successful.
@@ -174,6 +311,11 @@ public class AuthenticationActivity internal constructor() : ComponentActivity()
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (isAuthTabFlow) {
+            AuthenticationDiagnostics.warn("Ignoring redirect intent while awaiting the Auth Tab result callback.")
+            return
+        }
+        AuthenticationDiagnostics.info("Custom Tab redirect intent received: uriPresent=${intent.data != null}")
         // if we enter onNewIntent, that means that we have redirected from the custom tab (or an
         // intermediary activity) with the response uri.
         handleRedirectIntent(intent)
@@ -187,6 +329,7 @@ public class AuthenticationActivity internal constructor() : ComponentActivity()
      */
     private fun handleRedirectIntent(intent: Intent?) {
         val uri = intent?.data
+        AuthenticationDiagnostics.info("Completing browser redirect: uriPresent=${uri != null}")
         if (uri != null) {
             val uriString = uri.toString()
             val newIntent = Intent().apply {
@@ -205,6 +348,7 @@ public class AuthenticationActivity internal constructor() : ComponentActivity()
      * @since 300.0.0
      */
     private fun finishWithError(errorMessage: String) {
+        AuthenticationDiagnostics.error(errorMessage)
         val newIntent = Intent().apply {
             putExtra(KEY_INTENT_EXTRA_EXCEPTION_MESSAGE, errorMessage)
         }
@@ -219,11 +363,16 @@ public class AuthenticationActivity internal constructor() : ComponentActivity()
      *
      * @since 200.8.0
      */
-    internal class OAuthUserSignInContract : ActivityResultContract<OAuthUserSignIn, OAuthUserSignInResult>() {
+    internal class OAuthUserSignInContract(
+        private val useAuthTab: Boolean = false
+    ) : ActivityResultContract<OAuthUserSignIn, OAuthUserSignInResult>() {
         override fun createIntent(context: Context, input: OAuthUserSignIn): Intent =
             Intent(context, AuthenticationActivity::class.java).apply {
                 putExtra(KEY_INTENT_EXTRA_URL, input.authorizeUrl)
                 putExtra(KEY_INTENT_EXTRA_PRIVATE_BROWSING, input.oAuthUserConfiguration.preferPrivateWebBrowserSession)
+                if (useAuthTab) {
+                    putExtra(KEY_INTENT_EXTRA_AUTH_TAB_REDIRECT_URI, input.oAuthUserConfiguration.redirectUrl)
+                }
             }
 
         override fun parseResult(resultCode: Int, intent: Intent?): OAuthUserSignInResult {
@@ -233,6 +382,7 @@ public class AuthenticationActivity internal constructor() : ComponentActivity()
                 resultCode == RESULT_CODE_SUCCESS && redirectUrl != null -> OAuthUserSignInResult.Success(redirectUrl)
                 exceptionMessage == VALUE_INTENT_EXTRA_EXCEPTION_MESSAGE_NO_CUSTOM_TAB ->
                     OAuthUserSignInResult.Failure(CustomTabsNotFoundException())
+                exceptionMessage != null -> OAuthUserSignInResult.Failure(IllegalStateException(exceptionMessage))
                 else -> OAuthUserSignInResult.Canceled
             }
         }

@@ -30,7 +30,7 @@ import com.arcgismaps.httpcore.authentication.OAuthUserSignIn
 private const val DEFAULT_REDIRECT_URI = "urn:ietf:wg:oauth:2.0:oob"
 
 /**
- * Launches a Custom Tab using the url in [oAuthPendingSignIn] and processes the result on completion.
+ * Launches the configured browser flow and processes the result.
  *
  * @see AuthenticationActivity
  * @param oAuthPendingSignIn the [OAuthUserSignIn] pending completion.
@@ -49,42 +49,43 @@ internal fun OAuthAuthenticator(
     if (oAuthPendingSignIn.oAuthUserConfiguration.redirectUrl == DEFAULT_REDIRECT_URI) {
         OAuthWebView(oAuthPendingSignIn, authenticatorState)
     } else {
-        // `didLaunch` prevents the OAuth activity from being launched again if a configuration change happens while
-        // the OAuth activity is active. This could occur when the activity returns and this composable gets recomposed.
-        //
-        // The key for `rememberSaveable` is set to `oAuthPendingSignIn.hashCode().toString()` because
-        // it will be unique for each `OAuthUserSignIn` instance, ensuring that the state is correctly remembered
-        // for each individual sign-in process.
-        //
-        // Note that this flag does not need to be reset to false. After the OAuth prompt completes, the OAuthAuthenticator
-        // will leave the composition. On a subsequent OAuth challenge, the OAuthAuthenticator will re-enter the
-        // composition and a new `didLaunch` state variable will be initialized again to `false`.
+        // Avoid relaunching the browser after recomposition or activity recreation.
         var didLaunch by rememberSaveable(oAuthPendingSignIn.hashCode().toString()) { mutableStateOf(false) }
         val launcher =
-            rememberLauncherForActivityResult(contract = AuthenticationActivity.OAuthUserSignInContract()) { signInResult ->
+            rememberLauncherForActivityResult(
+                contract = AuthenticationActivity.OAuthUserSignInContract(authenticatorState.useAuthTabForOAuth)
+            ) { signInResult ->
                 when (signInResult) {
                     is AuthenticationActivity.OAuthUserSignInResult.Success -> {
+                        AuthenticationDiagnostics.info("OAuth browser -> SDK: redirect received; handing to SDK, not yet authenticated")
                         oAuthPendingSignIn.complete(signInResult.redirectUri)
                     }
                     is AuthenticationActivity.OAuthUserSignInResult.Failure -> {
+                        AuthenticationDiagnostics.error(
+                            "OAuth browser -> SDK: failure; canceling sign-in, errorType=${signInResult.exception.javaClass.simpleName}"
+                        )
                         oAuthPendingSignIn.cancel(signInResult.exception)
                     }
                     is AuthenticationActivity.OAuthUserSignInResult.Canceled -> {
+                        AuthenticationDiagnostics.info("OAuth browser -> SDK: canceled; canceling sign-in")
                         oAuthPendingSignIn.cancel()
                     }
                 }
             }
-        // Launching an activity is a side effect. We don't need `LaunchedEffect` because this is not suspending
-        // and there's nothing that needs to keep running if it gets recomposed. In reality, we also don't
-        // expect `oAuthPendingSignIn` to change while this composable is displayed.
         if (!didLaunch) {
             didLaunch = true
             if (onPendingOAuthUserSignIn != null) {
                 SideEffect {
+                    AuthenticationDiagnostics.info("OAuth handoff: Toolkit -> app browser challenge callback")
                     onPendingOAuthUserSignIn.invoke(oAuthPendingSignIn)
                 }
             } else {
                 SideEffect {
+                    AuthenticationDiagnostics.info(
+                        "OAuth handoff: Toolkit -> AuthenticationActivity, " +
+                            "browser=${if (authenticatorState.useAuthTabForOAuth) "Auth Tab" else "Custom Tab"}, " +
+                            "ephemeral=${oAuthPendingSignIn.oAuthUserConfiguration.preferPrivateWebBrowserSession}"
+                    )
                     launcher.launch(oAuthPendingSignIn)
                 }
             }

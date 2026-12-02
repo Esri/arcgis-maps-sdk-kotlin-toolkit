@@ -4,6 +4,16 @@ public final class com/arcgismaps/toolkit/authentication/AuthenticationActivity 
 	public fun onWindowFocusChanged (Z)V
 }
 
+public final class com/arcgismaps/toolkit/authentication/AuthenticationDiagnostics {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/arcgismaps/toolkit/authentication/AuthenticationDiagnostics;
+	public final fun clear ()V
+	public final fun error (Ljava/lang/String;)V
+	public final fun getMessages ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun info (Ljava/lang/String;)V
+	public final fun warn (Ljava/lang/String;)V
+}
+
 public final class com/arcgismaps/toolkit/authentication/AuthenticatorKt {
 	public static final fun Authenticator (Lcom/arcgismaps/toolkit/authentication/AuthenticatorState;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun AuthenticatorWithBrowserAuthenticationChallenge (Lcom/arcgismaps/toolkit/authentication/AuthenticatorState;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
@@ -21,9 +31,11 @@ public abstract interface class com/arcgismaps/toolkit/authentication/Authentica
 	public abstract fun getPendingOAuthUserSignIn ()Lkotlinx/coroutines/flow/StateFlow;
 	public abstract fun getPendingServerTrustChallenge ()Lkotlinx/coroutines/flow/StateFlow;
 	public abstract fun getPendingUsernamePasswordChallenge ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getUseAuthTabForOAuth ()Z
 	public abstract fun isDisplayed ()Lkotlinx/coroutines/flow/Flow;
 	public abstract fun setIapConfigurations (Ljava/util/List;)V
 	public abstract fun setOAuthUserConfigurations (Ljava/util/List;)V
+	public abstract fun setUseAuthTabForOAuth (Z)V
 	public abstract fun signOut-IoAF18A (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 

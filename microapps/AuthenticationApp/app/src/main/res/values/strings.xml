@@ -24,4 +24,11 @@
         \"Use OAuth\" will set an OAuth configuration on the Authenticator and force OAuth challenges to be issued where available.
     </string>
     <string name="no_portal_info">Portal loaded successfully but no portal info was found.</string>
+    <string name="missing_portal_url">Enter a portal URL before loading.</string>
+    <string name="missing_oauth_configuration">Set the OAuth client ID and redirect URI in AuthenticationAppViewModel before loading.</string>
+    <string name="use_auth_tab">Auth Tab (off = Custom Tab)</string>
+    <string name="private_browsing">Private browsing</string>
+    <string name="diagnostic_logs">Diagnostic logs</string>
+    <string name="clear_logs">Clear logs</string>
+    <string name="no_diagnostic_logs">No events yet. Tap Load to begin.</string>
 </resources>

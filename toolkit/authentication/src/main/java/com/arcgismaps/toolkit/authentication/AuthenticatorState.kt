@@ -72,6 +72,12 @@ public sealed interface AuthenticatorState : NetworkAuthenticationChallengeHandl
     public var oAuthUserConfigurations: List<OAuthUserConfiguration>
 
     /**
+     * Branch-local OAuth browser switch. Auth Tab requires browser support and has no fallback.
+     * Set before a challenge; does not affect IAP, the web view, or custom handlers.
+     */
+    public var useAuthTabForOAuth: Boolean
+
+    /**
      * The current [OAuthUserSignIn] awaiting completion. Use this to complete or cancel the OAuth authentication challenge.
      *
      * @since 200.2.0
@@ -162,6 +168,8 @@ private class AuthenticatorStateImpl(
 ) : AuthenticatorState {
 
     override var oAuthUserConfigurations: List<OAuthUserConfiguration> = emptyList()
+
+    override var useAuthTabForOAuth: Boolean = false
 
     private val _pendingIapSignIn = MutableStateFlow<IapSignIn?>(null)
     override val pendingIapSignIn = _pendingIapSignIn.asStateFlow()

@@ -53,10 +53,9 @@
 
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-
                 <data
-                    android:host="auth"
-                    android:scheme="kotlin-toolkit-authenticator-microapp" />
+                    android:host="your-redirect-host"
+                    android:scheme="your-redirect-scheme" />
             </intent-filter>
         </activity>
     </application>

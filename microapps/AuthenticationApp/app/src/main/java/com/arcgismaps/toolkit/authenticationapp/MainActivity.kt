@@ -30,28 +30,40 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.arcgismaps.ArcGISEnvironment
+import com.arcgismaps.toolkit.authentication.AuthenticationDiagnostics
 import com.arcgismaps.toolkit.authentication.DialogAuthenticator
 import com.esri.microappslib.theme.MicroAppTheme
 
@@ -76,7 +88,7 @@ private fun AuthenticationApp(authenticationAppViewModel: AuthenticationAppViewM
     Scaffold(
         topBar = { TopAppBar(title = { Text("Authentication App") }) }
     ) {
-        Column(Modifier.padding(it)) {
+        Column(Modifier.padding(it).fillMaxSize()) {
             val infoText = authenticationAppViewModel.infoText.collectAsState().value
             val isLoading = authenticationAppViewModel.isLoading.collectAsState().value
             PortalDetails(
@@ -84,32 +96,36 @@ private fun AuthenticationApp(authenticationAppViewModel: AuthenticationAppViewM
                 onSetUrl = authenticationAppViewModel::setUrl,
                 useOAuth = authenticationAppViewModel.useOAuth.collectAsState().value,
                 onSetUseOAuth = authenticationAppViewModel::setUseOAuth,
+                useAuthTab = authenticationAppViewModel.useAuthTab.collectAsState().value,
+                onSetUseAuthTab = authenticationAppViewModel::setUseAuthTab,
+                preferPrivateBrowsing = authenticationAppViewModel.preferPrivateBrowsing.collectAsState().value,
+                onSetPreferPrivateBrowsing = authenticationAppViewModel::setPreferPrivateBrowsing,
+                isLoading = isLoading,
                 onSignOut = authenticationAppViewModel::signOut,
                 onLoadPortal = authenticationAppViewModel::loadPortal
             )
-            InfoScreen(text = infoText, isLoading = isLoading)
+            InfoScreen(text = infoText, isLoading = isLoading, modifier = Modifier.weight(1f))
+            HorizontalDivider()
+            DiagnosticLogs(
+                messages = AuthenticationDiagnostics.messages.collectAsState().value,
+                onClear = AuthenticationDiagnostics::clear,
+                modifier = Modifier.weight(2f)
+            )
         }
     }
 }
 
-/**
- * Allows the user to enter a url and load a portal.
- * Also displays a checkbox for using OAuth, and a button to clear credentials.
- *
- * @param url the string url to display in the text field
- * @param onSetUrl called when the url should be changed
- * @param useOAuth whether oAuth should be used to load the portal
- * @param onSetUseOAuth called when [useOAuth] should be changed
- * @param onSignOut called when any stored credentials should be cleared
- * @param onLoadPortal called when the [url] should be loaded
- * @since 200.2.0
- */
 @Composable
 private fun PortalDetails(
     url: String,
     onSetUrl: (String) -> Unit,
     useOAuth: Boolean,
     onSetUseOAuth: (Boolean) -> Unit,
+    useAuthTab: Boolean,
+    onSetUseAuthTab: (Boolean) -> Unit,
+    preferPrivateBrowsing: Boolean,
+    onSetPreferPrivateBrowsing: (Boolean) -> Unit,
+    isLoading: Boolean,
     onSignOut: () -> Unit,
     onLoadPortal: () -> Unit
 ) {
@@ -120,17 +136,17 @@ private fun PortalDetails(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // The Url text field
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
             value = url,
+            enabled = !isLoading,
             onValueChange = onSetUrl,
             label = { Text("Url") },
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Uri,
                 imeAction = ImeAction.Go
             ),
-            keyboardActions = KeyboardActions(onAny = { onLoadPortal() }),
+            keyboardActions = KeyboardActions(onAny = { if (!isLoading) onLoadPortal() }),
             singleLine = true
         )
         Row(
@@ -138,18 +154,17 @@ private fun PortalDetails(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // OAuth checkbox and label
             Row(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Checkbox(checked = useOAuth, onCheckedChange = onSetUseOAuth)
+                Checkbox(checked = useOAuth, onCheckedChange = onSetUseOAuth, enabled = !isLoading)
                 Text("Use OAuth", style = MaterialTheme.typography.labelMedium)
             }
             val keyboardController = LocalSoftwareKeyboardController.current
             val focusManager = LocalFocusManager.current
-            // Clear credential button
             Button(
+                enabled = !isLoading,
                 onClick = {
                     onSignOut()
                     keyboardController?.hide()
@@ -159,8 +174,8 @@ private fun PortalDetails(
             ) {
                 Text(text = "Sign out")
             }
-            // Load button
             Button(
+                enabled = !isLoading,
                 onClick = {
                     onLoadPortal()
                     keyboardController?.hide()
@@ -171,24 +186,49 @@ private fun PortalDetails(
                 Text(text = "Load")
             }
         }
+        BrowserTestSwitch(
+            label = stringResource(R.string.use_auth_tab),
+            checked = useAuthTab,
+            enabled = useOAuth && !isLoading,
+            onCheckedChange = onSetUseAuthTab
+        )
+        BrowserTestSwitch(
+            label = stringResource(R.string.private_browsing),
+            checked = preferPrivateBrowsing,
+            enabled = useOAuth && !isLoading,
+            onCheckedChange = onSetPreferPrivateBrowsing
+        )
     }
 }
 
-/**
- * Displays messages to the user. This may be used to display instructions, portal info, or error messages.
- *
- * @param text the text to display
- * @param isLoading whether a progress indicator should be displayed
- * @since 200.2.0
- */
+@Composable
+private fun BrowserTestSwitch(
+    label: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
 @Composable
 private fun InfoScreen(
     text: String,
-    isLoading: Boolean
+    isLoading: Boolean,
+    modifier: Modifier = Modifier
 ) {
     Box(
-        Modifier
-            .fillMaxSize()
+        modifier
+            .fillMaxWidth()
             .padding(8.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -198,5 +238,47 @@ private fun InfoScreen(
             }
         }
         if (isLoading) CircularProgressIndicator()
+    }
+}
+
+@Composable
+private fun DiagnosticLogs(
+    messages: List<String>,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(messages) {
+        if (messages.isNotEmpty()) {
+            listState.scrollToItem(messages.lastIndex)
+        }
+    }
+    Column(modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(stringResource(R.string.diagnostic_logs), style = MaterialTheme.typography.titleSmall)
+            TextButton(onClick = onClear, enabled = messages.isNotEmpty()) {
+                Text(stringResource(R.string.clear_logs))
+            }
+        }
+        SelectionContainer(modifier = Modifier.weight(1f)) {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                if (messages.isEmpty()) {
+                    item { Text(stringResource(R.string.no_diagnostic_logs)) }
+                } else {
+                    items(messages) { message ->
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.padding(vertical = 2.dp)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
