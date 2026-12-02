@@ -83,11 +83,8 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -102,7 +99,7 @@ import kotlinx.coroutines.launch
  * This class also provides a way to navigate between different [FeatureForm]s of different [ArcGISFeature]s
  * when viewing associations for an UtilityAssociationFormElement, if it is part of the provided
  * [FeatureForm]. Use the [activeFeatureForm] property to get the currently active form as it is
- * is updated when navigating from one form to another.
+ * updated when navigating from one form to another.
  *
  * [FeatureForm.evaluateExpressions] is called automatically when navigating to a new [FeatureForm]
  * or when navigating back to a previous [FeatureForm]. Expressions are also run when this class is
@@ -175,11 +172,21 @@ public class FeatureFormState private constructor(
      */
     public val activeFeatureForm: FeatureForm by _activeFeatureForm
 
+    /**
+     * A flow generated from the [_featureFormStates].
+     */
     private val featureFormsFlow = snapshotFlow {
         _featureFormStates.toList()
     }
 
+    /**
+     * Buffered channel to send and receive [FeatureFormEditingEvent]s.
+     */
     private val _editingEvent = Channel<FeatureFormEditingEvent>(Channel.BUFFERED)
+
+    /**
+     * Flow transformed from [_editingEvent] channel to receive [FeatureFormEditingEvent]s.
+     */
     internal val editingEvent : Flow<FeatureFormEditingEvent> = _editingEvent.receiveAsFlow()
 
     /**
@@ -195,7 +202,7 @@ public class FeatureFormState private constructor(
         get() = _showOverview.value
 
     /**
-     *
+     * Backing state for [isEvaluatingExpressions].
      */
     private val _isEvaluatingExpressions = mutableStateOf(false)
 
@@ -378,7 +385,7 @@ public class FeatureFormState private constructor(
      * the form is being closed.
      */
     internal fun discard() {
-        coroutineScope.launch {
+        coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
             discardEdits().onSuccess {
                 _editingEvent.send(
                     FeatureFormEditingEvent.DiscardedEdits(

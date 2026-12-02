@@ -577,7 +577,10 @@ public fun FeatureForm(
                         focusManager.clearFocus()
                         state.save()
                     },
-                    onDismiss = onDismiss,
+                    onDismiss = {
+                        state.discard()
+                        onDismiss()
+                    },
                     onShowOverview = {
                         state.showOverview(true)
                     },
@@ -615,9 +618,14 @@ public fun FeatureForm(
                 showFormActions = showFormActions,
                 onShowOnMapRequest = onShowOnMapRequest,
                 onDismiss = {
+                    // dismiss the overview page
                     state.showOverview(false)
                 },
-                onClose = onDismiss,
+                onClose = {
+                    // close the whole form
+                    state.discard()
+                    onDismiss()
+                },
                 onSave = {
                     state.save()
                 },
