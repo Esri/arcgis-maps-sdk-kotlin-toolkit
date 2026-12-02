@@ -31,7 +31,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,7 +55,6 @@ import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -143,11 +141,9 @@ fun MapScreen(
                 TopFormBar(
                     title = title,
                     isEditing = uiState is UIState.Editing,
-                    isNavigationEnabled = mapViewModel.navigationEnabled,
                     isOfflineMapAreasEnabled = uiState is UIState.NotEditing,
                     isConnected = mapViewModel.isConnected,
                     isSyncEnabled = uiState is UIState.NotEditing || uiState is UIState.Editing,
-                    onToggleNavigation = mapViewModel::toggleNavigationEnabled,
                     onViewOfflineMapAreas = mapViewModel::viewOfflineMapAreas,
                     onGoOnline = mapViewModel::goOnline,
                     onSync = mapViewModel::commitEdits,
@@ -215,7 +211,6 @@ fun MapScreen(
                 }
                 FeatureFormSheet(
                     state = rememberedForm,
-                    isNavigationEnabled = mapViewModel.navigationEnabled,
                     onShowOnMapRequest = { feature ->
                         scope.launch {
                             mapViewModel.highlightFeature(feature)
@@ -302,7 +297,6 @@ fun MapScreen(
 @Composable
 fun FeatureFormSheet(
     state: FeatureFormState,
-    isNavigationEnabled: Boolean,
     onShowOnMapRequest: (ArcGISFeature) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -338,7 +332,6 @@ fun FeatureFormSheet(
             FeatureForm(
                 featureFormState = state,
                 modifier = Modifier.fillMaxSize(),
-                isNavigationEnabled = isNavigationEnabled,
                 onShowOnMapRequest = { feature ->
                     scope.launch {
                         if (isCompact) {
@@ -361,11 +354,9 @@ fun FeatureFormSheet(
 fun TopFormBar(
     title: String,
     isEditing: Boolean,
-    isNavigationEnabled: Boolean,
     isOfflineMapAreasEnabled: Boolean,
     isConnected: Boolean,
     isSyncEnabled: Boolean,
-    onToggleNavigation: () -> Unit = {},
     onViewOfflineMapAreas: () -> Unit = {},
     onGoOnline: () -> Unit = {},
     onSync: () -> Unit = {},
@@ -400,17 +391,6 @@ fun TopFormBar(
                 onDismissRequest = { expanded = false },
                 shape = RoundedCornerShape(15.dp)
             ) {
-                DropdownMenuItem(
-                    text = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.navigation))
-                            Checkbox(checked = isNavigationEnabled, onCheckedChange = {
-                                onToggleNavigation()
-                            })
-                        }
-                    },
-                    onClick = onToggleNavigation
-                )
                 DropdownMenuItem(
                     text = {
                         Text(text = stringResource(R.string.view_offline_map_areas))
@@ -627,5 +607,5 @@ val ArcGISFeature.sublayer: ArcGISSublayer?
 @Preview
 @Composable
 private fun TopFormBarPreview() {
-    TopFormBar("Map", false, true, true, true, true)
+    TopFormBar("Map", false, true, true, true)
 }

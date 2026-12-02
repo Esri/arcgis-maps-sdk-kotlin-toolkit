@@ -106,6 +106,8 @@ import com.arcgismaps.toolkit.featureforms.internal.utils.SharedImageLoader
 internal fun ManagerOverview(
     state: FeatureFormState,
     editable: Boolean,
+    showCloseIcon: Boolean,
+    showFormActions: Boolean,
     onShowOnMapRequest: (ArcGISFeature) -> Unit,
     onDismiss: () -> Unit,
     onClose: () -> Unit,
@@ -127,6 +129,8 @@ internal fun ManagerOverview(
             ManagerOverviewHeader(
                 formCount = state.featureFormStates.size,
                 hasEdits = hasEdits,
+                showCloseIcon = showCloseIcon,
+                showFormActions = showFormActions,
                 onSave = onSave,
                 onClose = {
                     if (hasEdits) {
@@ -199,6 +203,8 @@ internal fun ManagerOverview(
 @Composable
 private fun ManagerOverviewHeader(
     formCount: Int,
+    showCloseIcon: Boolean,
+    showFormActions: Boolean,
     hasEdits: Boolean,
     onSave: () -> Unit,
     onClose: () -> Unit,
@@ -218,13 +224,13 @@ private fun ManagerOverviewHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             AnimatedVisibility(
-                visible = hasEdits,
+                visible = hasEdits && showFormActions,
                 enter = fadeIn(),
                 exit = fadeOut()
             ) {
                 FilledIconButton(
                     onClick = onSave,
-                    modifier = Modifier.width(52.dp)
+                    modifier = Modifier.padding(end = 12.dp).width(52.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Check,
@@ -232,15 +238,17 @@ private fun ManagerOverviewHeader(
                     )
                 }
             }
+            if (showCloseIcon) {
             FilledTonalIconButton(
                 onClick = onClose,
-                modifier = Modifier.padding(12.dp)
+                modifier = Modifier.padding(end = 12.dp)
             ) {
                 Icon(
                     imageVector = Icons.Filled.Close,
                     contentDescription = "Close Overview"
                 )
             }
+                }
         }
     }
 }
@@ -451,6 +459,21 @@ private fun FeatureFormRowPreview() {
             selected = true,
             hasEdits = true,
             errorCount = 2
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ManagerOverviewHeaderPreview() {
+    MaterialTheme() {
+        ManagerOverviewHeader(
+            formCount = 3,
+            showFormActions = true,
+            showCloseIcon = true,
+            hasEdits = true,
+            onSave = {},
+            onClose = {}
         )
     }
 }

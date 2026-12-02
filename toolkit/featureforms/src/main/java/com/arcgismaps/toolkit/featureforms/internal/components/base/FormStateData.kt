@@ -119,7 +119,9 @@ internal data class FormStateData(
                 // validate any fields that are within a group
                 is GroupFormElement -> {
                     entry.getState<BaseGroupState>().fieldStates.forEach { childEntry ->
-                        childEntry.getState<BaseFieldState<*>>().forceValidation()
+                        if (childEntry.formElement is FieldFormElement) {
+                            childEntry.getState<BaseFieldState<*>>().forceValidation()
+                        }
                     }
                 }
 

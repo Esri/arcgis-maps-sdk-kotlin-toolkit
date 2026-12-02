@@ -39,8 +39,7 @@ internal fun NavGraphBuilder.associationGroupResultDestination(
     onNavigateToFeature: (NavBackStackEntry, ArcGISFeature) -> Unit,
     onNavigationEvent: (FeatureFormNavigationRoute) -> Unit,
     onAssociatedFeatureLocateRequest: (ArcGISFeature) -> Unit,
-    onBack: (NavBackStackEntry) -> Unit,
-    isNavigationEnabled: Boolean
+    onBack: (NavBackStackEntry) -> Unit
 ) {
     composable<NavigationRoute.UNAssociationGroupResult>(
         exitTransition = {
@@ -59,7 +58,6 @@ internal fun NavGraphBuilder.associationGroupResultDestination(
             UNAssociationGroupResultScreen(
                 state = utilityAssociationsElementState,
                 featureForm = formData.featureForm,
-                isNavigationEnabled = isNavigationEnabled,
                 onNavigateToAssociation = {
                     onNavigateToAssociation(backStackEntry, utilityAssociationsElementState.id)
                 },

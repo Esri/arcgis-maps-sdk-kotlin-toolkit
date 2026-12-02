@@ -37,7 +37,6 @@ import com.arcgismaps.toolkit.featureforms.ValidationErrorVisibility
 internal fun FeatureFormNavHost(
     navController: NavHostController,
     state: FeatureFormState,
-    isNavigationEnabled: Boolean,
     validationErrorVisibility: ValidationErrorVisibility,
     onBarcodeButtonClick: ((FieldFormElement) -> Unit)?,
     onShowOnMapRequest: (ArcGISFeature) -> Unit,
@@ -74,7 +73,6 @@ internal fun FeatureFormNavHost(
 
         associationGroupResultDestination(
             state = state,
-            isNavigationEnabled = isNavigationEnabled,
             onNavigateToAssociation = navController::navigateToUNAssociationDetails,
             onNavigateToFeature = state::navigateTo,
             onNavigationEvent = onNavigationEvent,

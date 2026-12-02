@@ -72,15 +72,17 @@ import com.arcgismaps.toolkit.featureforms.internal.editor.id
 import com.arcgismaps.toolkit.featureforms.internal.navigation.FormNavigationDirection
 import com.arcgismaps.toolkit.featureforms.internal.navigation.NavigationRoute
 import com.arcgismaps.toolkit.featureforms.internal.navigation.lifecycleIsResumed
-import com.arcgismaps.toolkit.featureforms.internal.utils.FinishEditingException
 import com.arcgismaps.toolkit.featureforms.internal.utils.FormExpressionEvaluationException
 import com.arcgismaps.toolkit.featureforms.internal.utils.InvalidFormGroupStateException
 import com.arcgismaps.toolkit.featureforms.internal.utils.InvalidFormStateException
 import com.arcgismaps.toolkit.featureforms.internal.utils.fieldIsNullable
 import com.arcgismaps.toolkit.featureforms.internal.utils.toMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -88,6 +90,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -176,8 +179,8 @@ public class FeatureFormState private constructor(
         _featureFormStates.toList()
     }
 
-    private val _editingEvent = MutableSharedFlow<FeatureFormEditingEvent>()
-    internal val editingEvent: SharedFlow<FeatureFormEditingEvent> = _editingEvent.asSharedFlow()
+    private val _editingEvent = Channel<FeatureFormEditingEvent>(Channel.BUFFERED)
+    internal val editingEvent : Flow<FeatureFormEditingEvent> = _editingEvent.receiveAsFlow()
 
     /**
      * Backing state for [showOverview].
@@ -231,11 +234,10 @@ public class FeatureFormState private constructor(
         coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
             _isEvaluatingExpressions.value = true
             // Evaluate expressions on the group.
-            _featureFormGroup.evaluateExpressions().onSuccess {
-                _featureFormStates.forEach {
-                    // Set evaluated to true after the group has evaluated expressions.
-                    it.setEvaluated()
-                }
+            _featureFormGroup.evaluateExpressions()
+            _featureFormStates.forEach {
+                // Set evaluated to true after the group has evaluated expressions.
+                it.setEvaluated()
             }
             _isEvaluatingExpressions.value = false
         }
@@ -378,11 +380,15 @@ public class FeatureFormState private constructor(
     internal fun discard() {
         coroutineScope.launch {
             discardEdits().onSuccess {
-                _editingEvent.emit(
+                _editingEvent.send(
                     FeatureFormEditingEvent.DiscardedEdits(
                         activeFeatureForm,
                         false
                     )
+                )
+            }.onFailure {
+                _editingEvent.send(
+                    FeatureFormEditingEvent.FailedEdits(it)
                 )
             }
         }
@@ -394,21 +400,49 @@ public class FeatureFormState private constructor(
      * validation errors, an [IllegalStateException] is set on the returned result.
      *
      * @return A [Result] indicating success or failure.
-     * @since 300.2.0
+     * @since 300.3.0
      */
     public suspend fun finishEditing(): Result<Unit> = runCatching {
-        _featureFormStates.forEach { it.validateAllFields() }
-        require(formsWithErrors.value == 0) {
-            "Cannot finish editing because there are validation errors in one or more forms."
+        val evaluationErrors = try {
+            _isEvaluatingExpressions.value = true
+            _featureFormGroup.evaluateExpressions().getOrThrow()
+        } finally {
+            _isEvaluatingExpressions.value = false
         }
-        return _featureFormGroup.finishEditing().onSuccess {
-            _featureFormStates.forEach {
-                it.refreshUtilityAssociations()
-            }
-            if (willApplyEdits) {
-                TODO("Apply edits to service feature table if applicable")
-            }
+
+        if (evaluationErrors.isNotEmpty()) {
+            throw FormExpressionEvaluationException(evaluationErrors)
         }
+
+        validateAllFields()
+
+        val invalidForms = featureFormStates.filter {
+            it.featureForm.elementValidationErrors.value.isNotEmpty()
+        }
+
+        if (invalidForms.isNotEmpty()) {
+            // If there is more than 1 form being edited
+            if (featureFormStates.size > 1) {
+                throw InvalidFormGroupStateException(invalidForms.size)
+            }
+            // For a single form being edited
+            throw InvalidFormStateException(
+                invalidForms.single().featureForm.elementValidationErrors.value.size
+            )
+        }
+
+        // Finally finish editing
+        _featureFormGroup.finishEditing().getOrThrow()
+
+        _featureFormStates.forEach {
+            it.refreshUtilityAssociations()
+        }
+
+        if (willApplyEdits) {
+            TODO("Apply edits to service feature table if applicable")
+        }
+    }.onFailure {
+        if (it is CancellationException) throw it
     }
 
     /**
@@ -419,68 +453,21 @@ public class FeatureFormState private constructor(
         // If already saving, return early to avoid duplicate saves.
         if (_savedEditsState.value == SavedEditsState.Saving) return
         _savedEditsState.value = SavedEditsState.Saving
+
         coroutineScope.launch {
-            _isEvaluatingExpressions.value = true
-            val evaluationResult = _featureFormGroup.evaluateExpressions()
-            val evaluationErrors = evaluationResult.getOrNull()
-            _isEvaluatingExpressions.value = false
-            // If task failed or there are evaluation errors, set error state and return.
-            if (evaluationResult.isFailure || evaluationErrors?.isNotEmpty() == true) {
-                _savedEditsState.value = SavedEditsState.Error(
-                    FormExpressionEvaluationException(
-                        evaluationErrors ?: emptyList()
+            finishEditing().onSuccess {
+                _savedEditsState.value = SavedEditsState.Saved
+                _editingEvent.send(
+                    FeatureFormEditingEvent.SavedEdits(
+                        activeFeatureForm,
+                        false
                     )
                 )
-                _editingEvent.emit(
-                    FeatureFormEditingEvent.FailedEdits(
-                        evaluationResult.exceptionOrNull() ?: Exception(
-                            evaluationErrors?.joinToString { it.error.toString() }
-                                ?: "Unknown error"
-                        )
-                    )
+            }.onFailure {
+                _savedEditsState.value = SavedEditsState.Error(it)
+                _editingEvent.send(
+                    FeatureFormEditingEvent.FailedEdits(it)
                 )
-                return@launch
-            }
-            // Validate all fields in the UI before finishing editing the form(s).
-            validateAllFields()
-            when {
-                // If there are errors with more than 1 form
-                formsWithErrors.value > 0 && featureFormStates.size > 1 -> {
-                    _savedEditsState.value = SavedEditsState.Error(
-                        InvalidFormGroupStateException(formsWithErrors.value)
-                    )
-                }
-
-                // If there is a single form with errors
-                formsWithErrors.value > 0 && featureFormStates.size == 1 -> {
-                    val errorCount =
-                        featureFormStates.first().featureForm.elementValidationErrors.value.size
-                    _savedEditsState.value = SavedEditsState.Error(
-                        InvalidFormStateException(errorCount)
-                    )
-                }
-
-                // No errors, proceed to finish editing the form
-                formsWithErrors.value == 0 -> {
-                    finishEditing().onSuccess {
-                        _savedEditsState.value = SavedEditsState.Saved
-                        _editingEvent.emit(
-                            FeatureFormEditingEvent.SavedEdits(
-                                activeFeatureForm,
-                                false
-                            )
-                        )
-                    }.onFailure {
-                        // set error state with the exception message
-                        _savedEditsState.value = SavedEditsState.Error(
-                            FinishEditingException(it.message ?: "Unknown error")
-                        )
-                        // emit the error event
-                        _editingEvent.emit(
-                            FeatureFormEditingEvent.FailedEdits(it)
-                        )
-                    }
-                }
             }
         }
     }

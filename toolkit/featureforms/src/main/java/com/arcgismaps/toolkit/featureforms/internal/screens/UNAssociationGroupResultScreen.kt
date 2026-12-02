@@ -35,7 +35,6 @@ import com.arcgismaps.toolkit.featureforms.internal.components.utilitynetwork.Ut
  *
  * @param state The state of the utility association element.
  * @param featureForm The feature form associated with the current feature.
- * @param isNavigationEnabled Flag indicating whether navigation to associated features is enabled.
  * @param onNavigateToAssociation The callback to be invoked when the user selects to view association details.
  * @param onNavigateToFeature The callback to be invoked when the user selects a feature to navigate to.
  * @param onAssociatedFeatureLocateRequest The callback to be invoked when a locate request is made for an associated feature.
@@ -46,7 +45,6 @@ import com.arcgismaps.toolkit.featureforms.internal.components.utilitynetwork.Ut
 internal fun UNAssociationGroupResultScreen(
     state: UtilityAssociationsElementState,
     featureForm: FeatureForm,
-    isNavigationEnabled: Boolean,
     onNavigateToAssociation: () -> Unit,
     onNavigateToFeature: (ArcGISFeature) -> Unit,
     onAssociatedFeatureLocateRequest: (ArcGISFeature) -> Unit,
@@ -76,7 +74,6 @@ internal fun UNAssociationGroupResultScreen(
         UtilityAssociationGroupResult(
             groupResult = groupResult,
             isEditable = isEditable,
-            isNavigationEnabled = isNavigationEnabled,
             onAssociatedFeatureLocateRequest = onAssociatedFeatureLocateRequest,
             onItemClick = { index ->
                 val feature = groupResult.associationResults[index].associatedFeature

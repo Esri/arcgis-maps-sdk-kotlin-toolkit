@@ -120,11 +120,11 @@ The `FeatureForm` composable, introduced in version 200.8.0, leverages the `Feat
 
 When a `UtilityAssociationsFormElement` is present in the form definition, the toolkit displays the element based on its configuration. The behavior of this element is detailed [here](#utilityassociationsformelement).
 
-If the user taps on an association and there are no edits in the current `FeatureForm`, the component navigates to a new `FeatureForm` created for the associated feature. The Android system's back action, along with the provided back button, allows navigation back to the previous `FeatureForm` screen.
+If the user taps on an association, the component navigates to the `FeatureForm` for the associated feature, even if the current form has unsaved edits. The Android system's back action, along with the provided back button, allows navigation back to the previous `FeatureForm` screen.
 
 During navigation, the `FeatureFormState.activeFeatureForm` observable property is updated with the new `FeatureForm` instance as the user moves forward or backward through associations.
 
-If edits exist in the current `FeatureForm`, a dialog prompts the user to save or discard changes before proceeding to the next or previous `FeatureForm`. Navigation can be disabled using the `isNavigationEnabled: Boolean` parameter.
+With the introduction of `FeatureFormGroup`, edits are retained across forms without prompting the user to save or discard them during navigation. The `FeatureForm` overload with the `isNavigationEnabled: Boolean` parameter is deprecated as of 300.3.0, and the parameter is ignored. Use the overload without this parameter; navigation remains enabled even if an existing caller passes `false`.
 
 When viewing or adding utility associations, the `onShowOnMapRequest` event can be used to highlight the feature on the map. The callback fires on the user’s action and passes the spatial `ArcGISFeature` for the selected association or the candidate feature in the add-association workflow.
 
