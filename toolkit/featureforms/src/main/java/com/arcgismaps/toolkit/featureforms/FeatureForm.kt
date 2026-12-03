@@ -308,10 +308,9 @@ public sealed class FeatureFormNavigationRoute {
  * - [UtilityAssociationsFormElement]
  *
  * If there are any edits on the current [FeatureForm] as indicated by [FeatureForm.hasEdits] and
- * the [showFormActions] is true, an action bar is displayed at the top of the form with save and
- * discard buttons. The save button will save the edits using [FeatureForm.finishEditing] and the
- * discard button will discard the edits using [FeatureForm.discardEdits]. The save or discard
- * actions will also trigger the [onEditingEvent] callback with the appropriate event type.
+ * the [showFormActions] is true, an action bar is displayed at the top of the form with a save
+ * action. The save button will save the edits using [FeatureForm.finishEditing]. The actions will
+ * also trigger the [onEditingEvent] callback with the appropriate event type.
  *
  * If you are providing your own save and discard buttons, be sure to use the [FeatureFormState.discardEdits]
  * to discard the edits. This will ensure the data and attachments in the form are updated correctly.
@@ -319,8 +318,8 @@ public sealed class FeatureFormNavigationRoute {
  * The Form is visible as long as it is part of the composition hierarchy. In order to let the user
  * dismiss the Form, the implementation of [onDismiss] should contain a way to remove the form from
  * the composition hierarchy. If the form has edits when the close icon is clicked, the user will be
- * prompted to save or discard the edits before the callback is invoked. The callback is also not
- * invoked if there are validation errors in the form.
+ * prompted to save or close before the callback is invoked. The callback is also not invoked if
+ * there are validation errors in the form.
  *
  * For any elements of input type [BarcodeScannerFormInput], a default barcode scanner based on MLKit
  * is provided. The scanner requires the [Manifest.permission.CAMERA] permission to be granted.
@@ -449,10 +448,9 @@ public fun FeatureForm(
  * - [UtilityAssociationsFormElement]
  *
  * If there are any edits on the current [FeatureForm] as indicated by [FeatureForm.hasEdits] and
- * the [showFormActions] is true, an action bar is displayed at the top of the form with save and
- * discard buttons. The save button will save the edits using [FeatureForm.finishEditing] and the
- * discard button will discard the edits using [FeatureForm.discardEdits]. The save or discard
- * actions will also trigger the [onEditingEvent] callback with the appropriate event type.
+ * the [showFormActions] is true, an action bar is displayed at the top of the form with a save
+ * action. The save button will save the edits using [FeatureForm.finishEditing]. The actions will
+ * also trigger the [onEditingEvent] callback with the appropriate event type.
  *
  * If you are providing your own save and discard buttons, be sure to use the [FeatureFormState.discardEdits]
  * to discard the edits. This will ensure the data and attachments in the form are updated correctly.
@@ -460,8 +458,8 @@ public fun FeatureForm(
  * The Form is visible as long as it is part of the composition hierarchy. In order to let the user
  * dismiss the Form, the implementation of [onDismiss] should contain a way to remove the form from
  * the composition hierarchy. If the form has edits when the close icon is clicked, the user will be
- * prompted to save or discard the edits before the callback is invoked. The callback is also not
- * invoked if there are validation errors in the form.
+ * prompted to save or close before the callback is invoked. The callback is also not invoked if
+ * there are validation errors in the form.
  *
  * For any elements of input type [BarcodeScannerFormInput], a default barcode scanner based on MLKit
  * is provided. The scanner requires the [Manifest.permission.CAMERA] permission to be granted.

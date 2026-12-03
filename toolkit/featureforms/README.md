@@ -108,9 +108,9 @@ Beginning with version 200.8.0, a close icon is now displayed in the bottom righ
 
 ### Action Bar
 
-Beginning with version 200.8.0, when edits are present in the `FeatureForm`, an action bar is displayed at the top of the form with “Save” and “Discard” buttons. This can be hidden by setting `showFormActions: Boolean` to `false`.  When providing custom save/discard controls, use `FeatureFormState.discardEdits()` to keep form data and attachments in sync.
+Beginning with version 200.8.0, when edits are present in the `FeatureForm`, an action bar is displayed at the top of the form with a “Save” button. This can be hidden by setting `showFormActions: Boolean` to `false`.  When providing custom save/discard controls, use `FeatureFormState.discardEdits()` to keep form data and attachments in sync.
 
-A new `onEditingEvent` callback of type `FeatureFormEditingEvent` is introduced which is invoked when the user performs the "Save" or "Discard" action. This event can be used to perform any additional tasks such as rolling back changes on "Discard" or applying edits to the service on "Save". The [microapp](../../microapps/FeatureFormsApp) uses this mechanism.
+A new `onEditingEvent` callback of type `FeatureFormEditingEvent` is introduced which is invoked when the user performs the "Save" action. This event can be used to perform any additional tasks such as rolling back changes on "Discard" or applying edits to the service on "Save". The [microapp](../../microapps/FeatureFormsApp) uses this mechanism.
 
 The form displays an error if saving (internally `finishEditing()`) fails.
 
