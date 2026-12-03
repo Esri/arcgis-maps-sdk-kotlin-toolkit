@@ -17,7 +17,6 @@
  */
 
 import com.android.build.api.dsl.LibraryExtension
-import com.arcgismaps.kotlin.toolkit.build_logic.convention.VaultTokenProvider
 import com.arcgismaps.kotlin.toolkit.build_logic.convention.libs
 import kotlinx.validation.ApiValidationExtension
 import kotlinx.validation.KotlinApiBuildTask
@@ -29,8 +28,6 @@ import org.gradle.api.tasks.Copy
 import org.gradle.internal.Actions.with
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.extra
-import org.gradle.kotlin.dsl.of
-import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 /**
@@ -114,11 +111,6 @@ class ComponentConventions : Plugin<Project> {
 
             }
 
-            val finalBuild: Boolean = run {
-                val propVal = providers.gradleProperty("finalBuild").orNull ?: "false"
-                propVal.toBoolean()
-            }
-
             extensions.configure<LibraryExtension> {
                 compileSdk = project.libs.findVersion("compileSdk").get().toString().toInt()
 
@@ -157,21 +149,6 @@ class ComponentConventions : Plugin<Project> {
                     reportDir = "$connectedTestReportsPath/${project.name}"
                 }
 
-                val vaultTokenProvider = providers.of(VaultTokenProvider::class) {}
-                val vaultToken = vaultTokenProvider.get().trim()
-                if (vaultToken.isEmpty()) {
-                    // dont change the build config object's structure even if the token isn't
-                    // available
-                    logger.warn("vault token not provided")
-                }
-                if (!finalBuild) {
-                    defaultConfig.buildConfigField("String", "vaultToken", "\"${vaultToken}\"")
-                } else {
-                    defaultConfig.buildConfigField("String", "vaultToken", "\"redacted\"")
-                    logger.info("vault token redacted for final build")
-                }
-                defaultConfig.testInstrumentationRunnerArguments["openbaoToken"] =
-                    vaultToken
             }
 
         }

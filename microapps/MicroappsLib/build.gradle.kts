@@ -1,5 +1,3 @@
-import com.arcgismaps.kotlin.toolkit.build_logic.convention.VaultTokenProvider
-
 /*
  *
  *  Copyright 2024 Esri
@@ -24,23 +22,12 @@ plugins {
     alias(libs.plugins.kotlin.convention.plugin)
 }
 
-val vaultTokenProvider = providers.of(VaultTokenProvider::class) {}
-
 android {
     namespace = "com.esri.microappslib"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
-
-        val vaultToken = vaultTokenProvider.get().trim()
-        if (vaultToken.isEmpty()) {
-            // do not change the structure of the build config object
-            // even if the vault token is unusable
-            logger.warn("vault token not provided")
-        }
-
-        buildConfigField("String", "vaultToken", "\"${vaultToken}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
@@ -56,7 +43,6 @@ android {
         }
     }
     buildFeatures {
-        buildConfig = true
         compose = true
     }
 
