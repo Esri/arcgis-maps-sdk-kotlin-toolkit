@@ -18,13 +18,8 @@
 
 
 plugins {
-    alias(libs.plugins.component.convention.plugin)
+    alias(libs.plugins.arcgismaps.kotlin.toolkit)
 }
-/**
- * Include this if any internal-only tests are required
- */
-val toolkitTests = project.findProperty("toolkitTestDir") as String
-
 kotlin {
     jvmToolchain(17)
 }
@@ -32,31 +27,6 @@ kotlin {
 android {
     namespace = "com.arcgismaps.toolkit.bookmarks"
 
-    sourceSets {
-        var file = file("$toolkitTests/${project.name}/androidTest")
-        if (file.exists()) {
-            named("androidTest") {
-                kotlin {
-                    directories += "$toolkitTests/${project.name}/androidTest"
-                }
-                java {
-                    directories += "$toolkitTests/${project.name}/androidTest"
-                }
-            }
-        }
-
-        file = file("$toolkitTests/${project.name}/test")
-        if (file.exists()) {
-            named("test") {
-                kotlin {
-                    directories += "$toolkitTests/${project.name}/test"
-                }
-                java {
-                    directories += "$toolkitTests/${project.name}/test"
-                }
-            }
-        }
-    }
 }
 
 
@@ -65,7 +35,6 @@ apiValidation {
 }
 
 dependencies {
-    api(arcgis.mapsSdk)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.bundles.composeCore)
     implementation(libs.bundles.core)
@@ -76,10 +45,4 @@ dependencies {
     debugImplementation(libs.bundles.debug)
     api(project(":geoview-compose"))
 
-    /**
-     * Include this if any internal-only test dependencies are required
-     */
-    if (toolkitTests.isNotEmpty() && file(toolkitTests).exists()) {
-        androidTestImplementation(libs.mockingjay)
-    }
 }

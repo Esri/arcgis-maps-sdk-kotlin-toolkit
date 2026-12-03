@@ -23,10 +23,12 @@ arcgis-maps-sdk-kotlin-toolkit
 ├── doc
 ├── gradle
 ├── microapps
+├── template
 └── toolkit
 </pre>
 
-The actual toolkit components are releasable libraries whose modules can be found in the `toolkit` folder.
+Toolkit component libraries are the modules under `toolkit`; all modules in that directory are
+published and included in the BOM by convention.
 
 <pre>
 toolkit
@@ -43,11 +45,11 @@ toolkit
 ├── offline
 ├── popup
 ├── scalebar
-├── utilitynetworks
-└── template
+└── utilitynetworks
 </pre>
 
-These libraries have package names like `com.arcgismaps.toolkit.authentication`. Note that the `template` module is used internally and is not released.
+These libraries have package names like `com.arcgismaps.toolkit.authentication`. The root `template`
+project is a starter scaffold and is not published.
 
 The `microapps` folder contains example apps for the toolkit components and composable GeoViews:
 
@@ -100,8 +102,8 @@ Description: generates a new toolkit component and microapp with the given name
 ================================================================================
 </pre>
 
-This script will 
-* copy the `template` toolkit component module, and the `TemplateApp` microapp into new modules with the name provided to the script.
+This script will
+* copy the root `template` project and the `TemplateApp` microapp into new modules with the name provided to the script.
 * update `settings.gradle.kts` to add these two new modules.
 
 This script requires bash 4.0.

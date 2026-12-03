@@ -20,15 +20,14 @@ plugins {
     alias(libs.plugins.microapp.convention.plugin)
 }
 
+microapp {
+    toolkitComponents.addAll("indoors", "geoview-compose")
+}
+
 android {
     namespace = "com.arcgismaps.toolkit.floorfilterapp"
 
     defaultConfig {
         applicationId ="com.arcgismaps.toolkit.floorfilterapp"
     }
-}
-
-dependencies {
-    "buildWithSourceCodeImplementation"(project(":indoors"))
-    "buildWithMavenArtifactsImplementation"(arcgis.indoors)
 }

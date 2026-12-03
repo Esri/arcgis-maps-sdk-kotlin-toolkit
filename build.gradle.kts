@@ -31,13 +31,6 @@ plugins {
 }
 
 buildscript {
-    dependencies {
-        // there doesn't appear to be a better way to provide this to subprojects.
-        // this is what lets us put the version number dropdown list in the generated dokka.
-        // it is a "dokka plugin" which is not a gradle plugin, it needs to be on the classpath
-        // before any dependent subproject uses its symbols to configure a dokka task.
-        classpath(libs.dokka.versioning)
-    }
     val localProperties = java.util.Properties().apply {
         val localPropertiesFile = file("local.properties")
         if (localPropertiesFile.exists()) {
@@ -46,19 +39,30 @@ buildscript {
     }
     // Find these in properties passed through command line or read from local.properties and
     // set them as project properties
-    val artifactoryUrl: String? = project.findProperty("artifactoryUrl") as String?
+    val artifactoryUrl = providers.gradleProperty("artifactoryUrl").orNull
         ?: localProperties.getProperty("artifactoryUrl")
         ?: "https://esri.jfrog.io/artifactory/arcgis"
-    val artifactoryUsername: String? = project.findProperty("artifactoryUsername") as String?
+    val artifactoryUsername = providers.gradleProperty("artifactoryUsername").orNull
         ?: localProperties.getProperty("artifactoryUsername")
         ?: ""
-    val artifactoryPassword: String? = project.findProperty("artifactoryPassword") as String?
+    val artifactoryPassword = providers.gradleProperty("artifactoryPassword").orNull
         ?: localProperties.getProperty("artifactoryPassword")
+        ?: ""
+
+    val sdkVersionNumber = providers.gradleProperty("versionNumber").orNull
+        ?: providers.gradleProperty("sdkVersionNumber").orNull
+        ?: localProperties.getProperty("sdkVersionNumber")
+        ?: error("Set versionNumber or sdkVersionNumber for the ArcGIS Maps SDK dependency")
+
+    val sdkBuildNumber = providers.gradleProperty("buildNumber").orNull
+        ?: localProperties.getProperty("sdkBuildNumber")
         ?: ""
 
     project.extra.set("artifactoryUrl", artifactoryUrl)
     project.extra.set("artifactoryUsername", artifactoryUsername)
     project.extra.set("artifactoryPassword", artifactoryPassword)
+    project.extra.set("sdkVersionNumber", sdkVersionNumber)
+    project.extra.set("sdkBuildNumber", sdkBuildNumber)
 
     val finalBuild: Boolean = (project.findProperty("finalBuild") as String?)
         ?.toBoolean()
@@ -102,36 +106,20 @@ buildscript {
 extra.set("connectedTestReportsPath", "${rootDir}/connectedTestReports")
 
 /**
- * Configures the [gmazzo test aggregation plugin](https://github.com/gmazzo/gradle-android-test-aggregation-plugin)
- * with all local tests to be aggregated into a single test report.
- * Note: This works only for local tests, not for connected tests.
- * To run aggregated local tests, run the following at the root folder of the project:
- * ```
- * ./gradlew testAggregatedReport --continue
- * ```
- * Test report to be found under `arcgis-maps-sdk-kotlin-toolkit/build/reports`.
+ * Aggregates local tests from Toolkit components and microapps.
+ *
+ * The template, BOM, KDoc, and shared microapps library are not test-bearing consumers.
  */
-testAggregation {
-    getModulesExcept(
-        "bom",
-        "kdoc",
-        "template",
-        "microapps-lib",
-    ).forEach {
-        this.modules.include(project(":$it"))
-    }
+val toolkitRoot = rootDir.toPath().resolve("toolkit").normalize()
+val microappsRoot = rootDir.toPath().resolve("microapps").normalize()
+val testableProjects = subprojects.filter { project ->
+    val projectDirectory = project.projectDir.toPath().normalize()
+    val isToolkitComponent = projectDirectory.startsWith(toolkitRoot)
+    val isMicroapp = projectDirectory.startsWith(microappsRoot) &&
+        project.name != "microapps-lib"
+    (isToolkitComponent || isMicroapp) && project.name != "template"
 }
 
-/**
- * Returns all modules in this project, except the ones specified by [modulesToExclude].
- */
-fun getModulesExcept(vararg modulesToExclude: String): List<String> =
-    with(File("$rootDir/settings.gradle.kts")) {
-        readLines()
-            .filter { it.startsWith("include") }
-            .map {
-                it.removePrefix("include(\":").removeSuffix("\")")
-            }
-            .filter { !modulesToExclude.contains(it) } // exclude specified modules
-    }
-
+testAggregation {
+    testableProjects.forEach { modules.include(it) }
+}

@@ -20,15 +20,14 @@ plugins {
     alias(libs.plugins.microapp.convention.plugin)
 }
 
+microapp {
+    toolkitComponents.addAll("geoview-compose", "legend")
+}
+
 android {
     namespace = "com.arcgismaps.toolkit.legendapp"
 
     defaultConfig {
         applicationId ="com.arcgismaps.toolkit.legendapp"
     }
-}
-
-dependencies {
-    "buildWithSourceCodeImplementation"(project(":legend"))
-    "buildWithMavenArtifactsImplementation"(arcgis.legend)
 }

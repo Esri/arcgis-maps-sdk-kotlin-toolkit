@@ -45,7 +45,6 @@ playServicesLocation = "21.4.0"
 gmazzo = "2.5.1"
 gradleSecrets = "2.0.1"
 workVersion = "2.11.2"
-arcgismapsTestdataSync = "1.0"
 
 [libraries]
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose"}
@@ -104,13 +103,13 @@ room-compiler = { group = "androidx.room", name = "room-compiler", version.ref =
 room-ext = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 truth = { group = "com.google.truth", name = "truth", version.ref = "truth" }
 dokka-versioning = { group = "org.jetbrains.dokka", name = "versioning-plugin", version.ref = "dokka" }
+dokka-gradle-plugin = { module = "org.jetbrains.dokka:dokka-gradle-plugin", version.ref = "dokka" }
 arcore = { group = "com.google.ar", name = "core", version.ref = "arcore" }
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 androidx-espresso-intents = { group = "androidx.test.espresso", name = "espresso-intents", version.ref = "androidxEspresso" }
 # Dependencies of the included build-logic and build-logic--internal
 android-gradle-plugin = { group = "com.android.tools.build", name = "gradle", version.ref = "androidGradlePlugin" }
 bcv-implementation = { group = "org.jetbrains.kotlinx", name = "binary-compatibility-validator", version.ref = "binaryCompatibilityValidator" }
-arcgismaps-testdata-sync-gradle-plugin = { group = "com.esri.gradle-plugins.testdata.sync", name = "com.esri.gradle-plugins.testdata.sync.gradle.plugin", version.ref = "arcgismapsTestdataSync" }
 kotlin-gradle = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin"}
 secrets-gradle-plugin = { group = "com.google.android.libraries.mapsplatform.secrets-gradle-plugin", name = "secrets-gradle-plugin", version.ref = "gradleSecrets"}
 [plugins]
@@ -124,10 +123,16 @@ gradle-secrets = { id = "com.google.android.libraries.mapsplatform.secrets-gradl
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 gmazzo-test-aggregation = { id = "io.github.gmazzo.test.aggregation.results", version.ref = "gmazzo" }
-arcgismaps-testdata-sync = { id = "com.esri.gradle-plugins.testdata.sync", version.ref = "arcgismapsTestdataSync" }
 
 # Plugins defined by the project build-logic
-android-integration-testing = { id = "android-integration-testing" }
+arcgismaps-android-application = { id = "arcgismaps.android.application" }
+arcgismaps-android-application-compose = { id = "arcgismaps.android.application.compose" }
+arcgismaps-android-library-compose = { id = "arcgismaps.android.library.compose" }
+arcgismaps-android-library = { id = "arcgismaps.android.library" }
+arcgismaps-kotlin-kdoc-convention = { id = "arcgismaps.kotlin.kdoc.convention" }
+arcgismaps-kotlin-bom-convention = { id = "arcgismaps.kotlin.bom.convention" }
+arcgismaps-kotlin-sdk = { id = "arcgismaps.kotlin.sdk" }
+arcgismaps-kotlin-toolkit = { id = "arcgismaps.kotlin.toolkit" }
 component-convention-plugin = { id = "component-convention-plugin" }
 kotlin-convention-plugin = { id = "kotlin-convention-plugin" }
 #noinspection UnusedVersionCatalogEntry

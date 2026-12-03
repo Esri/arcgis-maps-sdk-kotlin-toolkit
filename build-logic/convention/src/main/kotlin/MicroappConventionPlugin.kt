@@ -17,7 +17,6 @@
  */
 
 import com.android.build.api.dsl.ApplicationExtension
-import com.arcgismaps.kotlin.toolkit.build_logic.convention.VaultTokenProvider
 import com.arcgismaps.kotlin.toolkit.build_logic.convention.arcgis
 import com.arcgismaps.kotlin.toolkit.build_logic.convention.implementation
 import com.arcgismaps.kotlin.toolkit.build_logic.convention.libs
@@ -25,14 +24,16 @@ import com.google.android.libraries.mapsplatform.secrets_gradle_plugin.SecretsPl
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.model.ObjectFactory
+import org.gradle.api.provider.ListProperty
 import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.dependencies
-import org.gradle.kotlin.dsl.of
 import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
+import javax.inject.Inject
 
-@Suppress("UNUSED")
 class MicroappConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
@@ -42,6 +43,7 @@ class MicroappConventionPlugin : Plugin<Project> {
                 apply("kotlin-convention-plugin")
                 apply("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
             }
+            val microapp = extensions.create<MicroappExtension>("microapp")
             configure<KotlinAndroidProjectExtension> {
                 jvmToolchain(17)
             }
@@ -69,17 +71,6 @@ class MicroappConventionPlugin : Plugin<Project> {
                     versionCode = 1
                     versionName = "1.0"
 
-                    val vaultTokenProvider = providers.of(VaultTokenProvider::class) {}
-                    val vaultToken = vaultTokenProvider.get().trim()
-                    if (vaultToken.isEmpty()) {
-                        // do not change the structure of the build config object
-                        // even if the vault token is unusable
-                        logger.warn("vault token not provided")
-                    }
-
-                    buildConfigField("String", "vaultToken", "\"${vaultToken}\"")
-                    testInstrumentationRunnerArguments["openbaoToken"] =
-                        vaultToken
                 }
 
                 buildTypes {
@@ -125,9 +116,11 @@ class MicroappConventionPlugin : Plugin<Project> {
             dependencies {
                 implementation(project(":microapps-lib"))
 
-                "buildWithSourceCodeImplementation"(project(":geoview-compose"))
-                "buildWithMavenArtifactsImplementation"(arcgis.findLibrary("geoview-compose").get())
                 implementation(arcgis.findLibrary("mapsSdk").get())
+                add(
+                    "buildWithMavenArtifactsImplementation",
+                    platform(arcgis.findLibrary("toolkitBom").get())
+                )
                 val composeBom = libs.findLibrary("androidx-compose-bom").get()
                 implementation(platform(composeBom))
                 implementation(libs.findLibrary("androidx-material-icons-core").get())
@@ -136,6 +129,31 @@ class MicroappConventionPlugin : Plugin<Project> {
                 implementation(libs.findLibrary("androidx-activity-compose").get())
                 implementation(libs.findLibrary("androidx-lifecycle-viewmodel-compose").get())
             }
+
+            val sourceComponentDependencies = microapp.toolkitComponents.map { components ->
+                components.map { component ->
+                    dependencies.project(mapOf("path" to ":$component"))
+                }
+            }
+            val artifactComponentDependencies = microapp.toolkitComponents.map { components ->
+                components.map { component ->
+                    dependencies.create("com.esri:arcgis-maps-kotlin-toolkit-$component")
+                }
+            }
+            configurations.matching {
+                it.name == "buildWithSourceCodeImplementation"
+            }.configureEach {
+                dependencies.addAllLater(sourceComponentDependencies)
+            }
+            configurations.matching {
+                it.name == "buildWithMavenArtifactsImplementation"
+            }.configureEach {
+                dependencies.addAllLater(artifactComponentDependencies)
+            }
         }
     }
+}
+
+abstract class MicroappExtension @Inject constructor(objects: ObjectFactory) {
+    val toolkitComponents: ListProperty<String> = objects.listProperty(String::class.java).convention(emptyList())
 }

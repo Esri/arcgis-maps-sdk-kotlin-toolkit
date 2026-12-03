@@ -18,41 +18,10 @@
 
 
 plugins {
-    alias(libs.plugins.component.convention.plugin)
+    alias(libs.plugins.arcgismaps.kotlin.toolkit)
 }
-/**
- * Include this if any internal-only tests are required
- */
-val toolkitTests = project.findProperty("toolkitTestDir") as String
-
 android {
     namespace = "com.arcgismaps.toolkit.buildingexplorer"
-
-    sourceSets {
-        var file = file("$toolkitTests/${project.name}/androidTest")
-        if (file.exists()) {
-            named("androidTest") {
-                kotlin {
-                    directories += "$toolkitTests/${project.name}/androidTest"
-                }
-                java {
-                    directories += "$toolkitTests/${project.name}/androidTest"
-                }
-            }
-        }
-
-        file = file("$toolkitTests/${project.name}/test")
-        if (file.exists()) {
-            named("test") {
-                kotlin {
-                    directories += "$toolkitTests/${project.name}/test"
-                }
-                java {
-                    directories += "$toolkitTests/${project.name}/test"
-                }
-            }
-        }
-    }
 
 }
 
@@ -79,10 +48,4 @@ dependencies {
     androidTestImplementation(libs.bundles.composeTest)
     debugImplementation(libs.bundles.debug)
 
-    /**
-     * Include this if any internal-only test dependencies are required
-     */
-    if (toolkitTests.isNotEmpty() && file(toolkitTests).exists()) {
-        androidTestImplementation(libs.mockingjay)
-    }
 }

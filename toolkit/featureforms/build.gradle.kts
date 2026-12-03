@@ -17,14 +17,11 @@
  */
 
 plugins {
-    alias(libs.plugins.android.integration.testing)
-    alias(libs.plugins.component.convention.plugin)
+    alias(libs.plugins.arcgismaps.kotlin.toolkit)
     id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
     alias(libs.plugins.kotlin.serialization)
     id("kotlin-parcelize")
 }
-
-val toolkitTests = project.findProperty("toolkitTestDir") as String
 
 secrets {
     defaultPropertiesFileName = "secrets.defaults.properties"
@@ -52,31 +49,6 @@ android {
         testApplicationId = "com.arcgismaps.toolkit.featureforms.test"
     }
 
-    sourceSets {
-        var file = file("$toolkitTests/${project.name}/androidTest")
-        if (file.exists()) {
-            named("androidTest") {
-                kotlin {
-                    directories += "$toolkitTests/${project.name}/androidTest"
-                }
-                java {
-                    directories += "$toolkitTests/${project.name}/androidTest"
-                }
-            }
-        }
-
-        file = file("$toolkitTests/${project.name}/test")
-        if (file.exists()) {
-            named("test") {
-                kotlin {
-                    directories += "$toolkitTests/${project.name}/test"
-                }
-                java {
-                    directories += "$toolkitTests/${project.name}/test"
-                }
-            }
-        }
-    }
 }
 
 apiValidation {
@@ -131,7 +103,6 @@ apiValidation {
 
 
 dependencies {
-    api(arcgis.mapsSdk)
     implementation(libs.bundles.commonmark)
     implementation(libs.coil3.compose)
     implementation(platform(libs.androidx.compose.bom))
@@ -158,9 +129,4 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.intents)
     debugImplementation(libs.bundles.debug)
 
-    // Include only if internal tests are required
-    if (file(project.findProperty("toolkitTestDir") as String).exists()) {
-        androidTestImplementation(libs.mockingjay)
-        androidTestImplementation(arcgis.mapsSdkTestFixtures)
-    }
 }

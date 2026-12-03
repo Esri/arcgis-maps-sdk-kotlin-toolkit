@@ -20,15 +20,14 @@ plugins {
     alias(libs.plugins.microapp.convention.plugin)
 }
 
+microapp {
+    toolkitComponents.addAll("geoview-compose", "offline")
+}
+
 android {
     namespace = "com.arcgismaps.toolkit.offlinemapareasapp"
 
     defaultConfig {
         applicationId ="com.arcgismaps.toolkit.offlinemapareasapp"
     }
-}
-
-dependencies {
-    "buildWithSourceCodeImplementation"(project(":offline"))
-    "buildWithMavenArtifactsImplementation"(arcgis.offline)
 }

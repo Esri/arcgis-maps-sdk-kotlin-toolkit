@@ -20,15 +20,14 @@ plugins {
     alias(libs.plugins.microapp.convention.plugin)
 }
 
+microapp {
+    toolkitComponents.add("authentication")
+}
+
 android {
     namespace = "com.arcgismaps.toolkit.authenticationapp"
 
     defaultConfig {
         applicationId ="com.arcgismaps.toolkit.authenticationapp"
     }
-}
-
-dependencies {
-    "buildWithSourceCodeImplementation"(project(":authentication"))
-    "buildWithMavenArtifactsImplementation"(arcgis.authentication)
 }

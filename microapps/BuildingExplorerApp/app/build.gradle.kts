@@ -20,15 +20,14 @@ plugins {
     alias(libs.plugins.microapp.convention.plugin)
 }
 
+microapp {
+    toolkitComponents.addAll("buildingexplorer", "geoview-compose")
+}
+
 android {
     namespace = "com.arcgismaps.toolkit.buildingexplorerapp"
 
     defaultConfig {
         applicationId = "com.arcgismaps.toolkit.buildingexplorerapp"
     }
-}
-
-dependencies {
-    "buildWithSourceCodeImplementation"(project(":buildingexplorer"))
-    "buildWithMavenArtifactsImplementation"(arcgis.buildingexplorer)
 }

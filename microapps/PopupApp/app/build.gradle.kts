@@ -20,15 +20,14 @@ plugins {
     alias(libs.plugins.microapp.convention.plugin)
 }
 
+microapp {
+    toolkitComponents.addAll("geoview-compose", "popup")
+}
+
 android {
     namespace = "com.arcgismaps.toolkit.popupapp"
 
     defaultConfig {
         applicationId ="com.arcgismaps.toolkit.popupapp"
     }
-}
-
-dependencies {
-    "buildWithSourceCodeImplementation"(project(":popup"))
-    "buildWithMavenArtifactsImplementation"(arcgis.popup)
 }

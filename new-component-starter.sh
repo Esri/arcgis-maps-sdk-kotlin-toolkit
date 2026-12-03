@@ -25,7 +25,6 @@
 	echo
 	echo "Description: generates a new toolkit component and optionally a new microapp. The script"
 	echo "will prompt for the name of the new component and whether to create a microapp."
-	echo " -d        do not make the new component publishable. optional. defaults to publishable."
 	echo " -h        this help message"	
 	echo " ./new-component-starter.sh"
 	echo "================================================================================"
@@ -38,7 +37,6 @@
 
     toolkitDir="$(dirname ${BASH_SOURCE})"
     name=
-    publish="yes"
     #lowercase name (the library dir name and project name)
     componentName=
     #first letter uppercased
@@ -67,7 +65,7 @@ fi
 	    echo toolkit/${componentName} directory already exists
 	    exit -1
 	else
-	    cp -R template "$componentName"	    
+	    rsync -a --exclude='/build/' --exclude='/.gradle/' ../template/ "$componentName/"
 	fi
 	popd > /dev/null
     }
@@ -97,6 +95,7 @@ fi
 	# replace the CURRENT_YEAR placeholder with the actual current year in the contents of any file
 	current_year=$(date +%Y)
 	find "${componentName}" -type f -exec perl -i -pe s/CURRENT_YEAR/$current_year/g {} \; > /dev/null 2>&1
+	perl -0pi -e 's/alias\(libs\.plugins\.component\.convention\.plugin\)/alias(libs.plugins.arcgismaps.kotlin.toolkit)/' "${componentName}/build.gradle.kts"
 	
 	popd > /dev/null
     }
@@ -108,46 +107,13 @@ fi
 	echo "project(\":${componentName}\").projectDir = File(rootDir, \"toolkit/${componentName}\")" >>  settings.gradle.kts
     }
 
-    # removes the default plugin block from the toolkit component's build.gradle.kts
-    # and adds one back that has no publishing capabilities.
-    function makeProjectNonPublishable {
-	pushd toolkit > /dev/null
-	local gradleFile="${componentName}/build.gradle.kts"
-	read -r -d '' pluginsBlock <<-EOM
-plugins {
-    alias(libs.plugins.binary.compatibility.validator) apply true
-    id("com.android.library")
-    id("org.jetbrains.kotlin.plugin.compose")
-    alias(libs.plugins.kotlin.convention.plugin)
-}
-EOM
-
-    # Find the line number of the old plugin block start
-    local startLine=$(awk '/plugins {/{ print NR; exit }' "${gradleFile}")
-    # Find the line number of the old plugin block end
-    local endLine=$(awk '/}/{ print NR; exit }' "${gradleFile}")
-    # Remove the old plugin block
-    sed -i '' "${startLine},${endLine}d" "${gradleFile}"
-    # Write the new plugin block to a temporary file
-    echo "${pluginsBlock}" > temp.txt
-    # Insert the new plugin block at the same position
-    sed -i '' "${startLine}r temp.txt" "${gradleFile}"
-    # Remove the temporary file
-    rm temp.txt
-    popd > /dev/null
-}
-
-    
     # ---------------------------------------------
     # start script
     # ---------------------------------------------
     
     # parse options
-    while getopts :dh opt; do
+    while getopts :h opt; do
 	case ${opt} in
-	    d)
-		publish=
-		;;
 	    h)
 		_display_help_dialog
 		;;
@@ -179,7 +145,6 @@ EOM
 
     echo copying and converting files, estimated time 1 minute.
     cd "${toolkitDir}"
-    rm -rf "./toolkit/template/build" > /dev/null 2>&1
     copyTemplate
     convertTemplate
     # Call the create-microapp-starter.sh script if the user answered "yes"
@@ -187,8 +152,5 @@ EOM
         ./new-microapp-starter.sh || exit $?
     fi
     addToSettings
-    if [ -z $publish ]; then
-	makeProjectNonPublishable
-    fi
     echo "Done"
 }
