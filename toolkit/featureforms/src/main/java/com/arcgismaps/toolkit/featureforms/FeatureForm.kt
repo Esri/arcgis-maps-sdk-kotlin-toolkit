@@ -506,7 +506,10 @@ public fun FeatureForm(
  * [UtilityAssociationsFormElement] during new association candidate selection. This can be used to
  * highlight the feature in the map view, helping visually confirm the correct feature to associate.
  * Note that this in only invoked for spatial features that have a geometry.
- * @param onDismiss A callback that is invoked when the close icon is visible and is clicked.
+ * @param onDismiss A callback that is invoked when the close icon is visible and is clicked. The form
+ * can be removed from the composition using this. Note that no edits are discarded on the
+ * [FeatureFormState] as part of this callback. Use [FeatureFormState.discardEdits] to discard edits,
+ * if required.
  * @param onEditingEvent A callback that is invoked when an editing event occurs in the form. This
  * is triggered when the edits are saved or discarded using the save or discard buttons, respectively.
  * @param onNavigationEvent A callback that is invoked when a navigation event occurs in the form.
@@ -577,10 +580,7 @@ public fun FeatureForm(
                         focusManager.clearFocus()
                         state.save()
                     },
-                    onDismiss = {
-                        state.discard()
-                        onDismiss()
-                    },
+                    onDismiss = onDismiss,
                     onShowOverview = {
                         state.showOverview(true)
                     },
@@ -621,11 +621,7 @@ public fun FeatureForm(
                     // dismiss the overview page
                     state.showOverview(false)
                 },
-                onClose = {
-                    // close the whole form
-                    state.discard()
-                    onDismiss()
-                },
+                onClose = onDismiss,
                 onSave = {
                     state.save()
                 },

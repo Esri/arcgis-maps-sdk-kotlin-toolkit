@@ -16,10 +16,14 @@
 
 package com.arcgismaps.toolkit.featureforms.internal.components.dialogs
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.window.DialogProperties
 import com.arcgismaps.toolkit.featureforms.R
 import com.arcgismaps.toolkit.featureforms.SavedEditsState
 import com.arcgismaps.toolkit.featureforms.internal.utils.ApplyEditsException
@@ -55,6 +59,41 @@ internal fun SavingEditsDialog(
 
         else -> {}
     }
+}
+
+@Composable
+internal fun ErrorDialog(
+    onDismissRequest: () -> Unit,
+    onAction: (() -> Unit)?,
+    title : String,
+    body : String,
+    actionText: String
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = {
+            Text(text = title)
+        },
+        text = {
+            Text(text = body)
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(stringResource(R.string.ok))
+            }
+        },
+        confirmButton = {
+            if (onAction != null) {
+                TextButton(onClick = onAction) {
+                    Text(actionText)
+                }
+            }
+        },
+        properties = DialogProperties(
+            dismissOnClickOutside = false,
+            dismissOnBackPress = false
+        )
+    )
 }
 
 @Composable

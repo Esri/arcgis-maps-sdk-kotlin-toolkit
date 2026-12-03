@@ -85,6 +85,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.window.core.layout.WindowSizeClass
 import androidx.window.core.layout.computeWindowSizeClass
@@ -247,13 +248,16 @@ fun MapScreen(
                 enter = fadeIn(),
                 exit = fadeOut(animationSpec = tween(durationMillis = 10)),
             ) {
+                val dialogOwner = rememberViewModelStoreOwner()
                 val rememberedState = remember(this) {
                     uiState as UIState.SelectFeature
                 }
                 SelectFeaturesDialog(
                     viewModel = viewModel(
+                        viewModelStoreOwner = dialogOwner,
                         key = rememberedState.toString(),
-                        factory = SelectFeaturesViewModel.factory(rememberedState)),
+                        factory = SelectFeaturesViewModel.factory(rememberedState)
+                    ),
                     onFeaturesSelected = mapViewModel::selectFeatures,
                     onDismissRequest = mapViewModel::setDefaultState
                 )

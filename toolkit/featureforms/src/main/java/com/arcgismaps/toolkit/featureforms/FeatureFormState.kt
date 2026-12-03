@@ -19,6 +19,7 @@ package com.arcgismaps.toolkit.featureforms
 import androidx.annotation.MainThread
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
@@ -116,6 +117,9 @@ public class FeatureFormState private constructor(
     public val willApplyEdits: Boolean,
     initialForms: List<FeatureForm>
 ) {
+    /**
+     * A Back Stack of states that tracks the current navigation graph.
+     */
     private val store: ArrayDeque<FormStateData> = ArrayDeque()
 
     /**
@@ -139,8 +143,6 @@ public class FeatureFormState private constructor(
      */
     internal val featureFormStates: List<FormStateData> = _featureFormStates
 
-    private val _activeFeatureForm: MutableState<FeatureForm> = mutableStateOf(featureForm)
-
     /**
      * A navigation callback that is called when navigating to a new [FeatureForm]. This should
      * be set by the composition that uses the NavController to the correct [NavigationRoute].
@@ -160,6 +162,11 @@ public class FeatureFormState private constructor(
     private var navigateBack: (() -> Boolean)? = null
 
     /**
+     * Backing state for [activeFeatureForm].
+     */
+    private val _activeFeatureForm: MutableState<FeatureForm> = mutableStateOf(featureForm)
+
+    /**
      * The currently active [FeatureForm]. This property is updated when navigating between forms.
      *
      * Note that this property is observable and if you use it in the composable function it will be
@@ -171,6 +178,16 @@ public class FeatureFormState private constructor(
      * ```
      */
     public val activeFeatureForm: FeatureForm by _activeFeatureForm
+
+    /**
+     * The list of [FeatureForm]s being edited & managed by this state.
+     *
+     * Note that this property is observable and if you use it in the composable function it will be
+     * recomposed on every change.
+     */
+    public val featureForms: List<FeatureForm> by derivedStateOf {
+        _featureFormStates.map { it.featureForm }
+    }
 
     /**
      * A flow generated from the [_featureFormStates].

@@ -179,6 +179,7 @@ public final class com/arcgismaps/toolkit/featureforms/FeatureFormState {
 	public final fun discardEdits-IoAF18A (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun finishEditing-IoAF18A (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getActiveFeatureForm ()Lcom/arcgismaps/mapping/featureforms/FeatureForm;
+	public final fun getFeatureForms ()Ljava/util/List;
 	public final fun getWillApplyEdits ()Z
 }
 

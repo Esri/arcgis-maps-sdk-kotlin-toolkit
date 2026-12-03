@@ -241,12 +241,12 @@ internal fun DismissConfirmationDialog(
             }
         },
         text = {
-            Text("Do you want to discard your changes?")
+            Text("Do you want to close the form?")
         },
         confirmButton = {
             TextButton(onClick = onDiscard) {
                 Text(
-                    text = "Discard",
+                    text = "Close",
                     color = MaterialTheme.colorScheme.error
                 )
             }

@@ -365,7 +365,7 @@ private fun FeatureFormRow(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.MoreVert,
-                        contentDescription = null,
+                        contentDescription = "More options",
                         modifier = Modifier.size(24.dp)
                     )
                 }
