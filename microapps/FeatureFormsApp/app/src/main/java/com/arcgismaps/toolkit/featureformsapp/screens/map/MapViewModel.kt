@@ -246,18 +246,6 @@ class MapViewModel @Inject constructor(
         get() = _identifyTaskLocation
 
     /**
-     * Backing state for [navigationEnabled].
-     */
-    private val _isNavigationEnabled: MutableState<Boolean> = mutableStateOf(true)
-
-    /**
-     * Indicates if navigation is enabled. This is used to control the navigation between features
-     * through the feature form.
-     */
-    val navigationEnabled: Boolean
-        get() = _isNavigationEnabled.value
-
-    /**
      * A flow that emits the active feature form in the editing state, or null if not editing.
      */
     private var activeFeatureFormFlow = snapshotFlow {
@@ -430,12 +418,27 @@ class MapViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Toggles the navigation enabled state. When navigation is enabled, the user can navigate between
-     * features in the feature form.
-     */
-    fun toggleNavigationEnabled() {
-        _isNavigationEnabled.value = !_isNavigationEnabled.value
+    fun selectFeatures(features: List<ArcGISFeature>) {
+        when (_uiState.value) {
+            is UIState.SelectFeature, UIState.NotEditing -> {
+                val forms = features.map(::FeatureForm)
+                // if the current state is selecting a feature or not editing then select the feature
+                val featureFormState = FeatureFormState(
+                    featureForms = forms,
+                    coroutineScope = scope
+                )
+                // set the UI to an editing state with the FeatureForm
+                _uiState.value = UIState.Editing(featureFormState)
+                scope.launch {
+                    // set the viewpoint to the first feature extent
+                    features.first().geometry?.let {
+                        proxy.setViewpointGeometry(it.extent, 50.0)
+                    }
+                }
+            }
+
+            else -> return
+        }
     }
 
     /**
@@ -574,6 +577,11 @@ class MapViewModel @Inject constructor(
                 // flash the feature to highlight it
                 feature.flashFeature()
             }
+        }
+        // If the highlighted feature was also the active feature in the feature form, then
+        // re-select the feature on the map.
+        if ((_uiState.value as? UIState.Editing)?.featureFormState?.activeFeatureForm?.feature == feature) {
+            feature.selectFeature()
         }
     }
 
