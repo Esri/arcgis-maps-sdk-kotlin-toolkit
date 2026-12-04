@@ -1,0 +1,57 @@
+appId: com.arcgismaps.toolkit.viewpointpersistencetestsapp
+name: "TC 1.1: No Viewpoint Persistence"
+env:
+  PERSISTENCE: "${typeof TEST_PERSISTENCE === 'undefined' ? 'None' : TEST_PERSISTENCE}"
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+# Capture the initial viewpoint at the same size as the final comparison.
+- setOrientation: LANDSCAPE_LEFT
+- launchApp:
+    stopApp: true
+- tapOn: "TC 1: Single MapView"
+- tapOn: "Viewpoint Persistence Options"
+- tapOn: ${PERSISTENCE}
+- assertVisible: ${PERSISTENCE}
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot:
+    path: initial-landscape
+    cropOn:
+      text: MapView
+
+- setOrientation: PORTRAIT
+- assertVisible: ${PERSISTENCE}
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot:
+    path: initial-portrait
+    cropOn:
+      text: MapView
+# Pan within the initial world view, without crossing the dateline.
+- swipe:
+    start: 50%, 56%
+    end: 70%, 56%
+    duration: 1000
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot:
+    path: navigated-portrait
+    cropOn:
+      text: MapView
+
+- setOrientation: LANDSCAPE_LEFT
+- assertVisible: ${PERSISTENCE}
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot:
+    path: restored-landscape
+    cropOn:
+      text: MapView
+- assertScreenshot:
+    path: initial-landscape.png
+    cropOn:
+      text: MapView
+    # The developer-license watermark moves independently of the viewpoint.
+    thresholdPercentage: 90
+    label: Rotation restores the initial viewpoint, not the panned viewpoint
