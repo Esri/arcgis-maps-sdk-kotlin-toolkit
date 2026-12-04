@@ -99,6 +99,11 @@ class OrientedImageryToolbarTests {
         assertTrue("$label ends inside the viewport", chip.right <= viewport.right)
     }
 
+    /**
+     * Given a 411 dp viewport with the default font scale.
+     * When the toolbar is displayed.
+     * Then all chips are fully visible without scrolling.
+     */
     @Test
     fun allChipsFitPixel7WidthWithoutScrolling() {
         showToolbar()
@@ -106,6 +111,11 @@ class OrientedImageryToolbarTests {
         compose.runOnIdle { assertEquals(0, scrollState.maxValue) }
     }
 
+    /**
+     * Given a toolbar with the font scale doubled.
+     * When the Explore chip is scrolled into view.
+     * Then the toolbar supports scrolling and Explore is fully visible.
+     */
     @Test
     fun enlargedTextCanScrollToExplore() {
         showToolbar(fontScale = 2f)
@@ -114,6 +124,11 @@ class OrientedImageryToolbarTests {
         assertChipFullyVisible("Explore")
     }
 
+    /**
+     * Given a toolbar in a narrow 280 dp viewport.
+     * When the Explore chip is scrolled into view.
+     * Then the toolbar supports scrolling and Explore is fully visible.
+     */
     @Test
     fun narrowViewportCanScrollToExplore() {
         showToolbar(width = 280.dp)

@@ -150,6 +150,11 @@ class ImagePopupTests {
         compose.onNodeWithText("Image details").assertDoesNotExist()
     }
 
+    /**
+     * Given a viewer without an active image.
+     * When image popup creation is requested.
+     * Then creation fails with an illegal state error and the viewer has no popup action button.
+     */
     @Test
     fun noActiveImageHasNoFabAndCannotCreatePopup() {
         showViewer(useTestPopup = false, activateImage = false)
@@ -162,6 +167,11 @@ class ImagePopupTests {
         compose.onNodeWithText("Viewer title").assertIsDisplayed()
     }
 
+    /**
+     * Given an active image whose popup creation fails.
+     * When the image popup action button is tapped.
+     * Then an error snackbar is displayed and the viewer remains visible.
+     */
     @Test
     fun popupCreationFailureShowsSnackbarAndKeepsViewerVisible() {
         showViewer(createPopup = { Result.failure(IllegalStateException("Test failure")) })
@@ -170,6 +180,11 @@ class ImagePopupTests {
         assertViewerVisible()
     }
 
+    /**
+     * Given a viewer with an active image.
+     * When its popup is opened and then closed using the popup header.
+     * Then the popup header is laid out without overlap and closing restores rather than dismisses the viewer.
+     */
     @Test
     fun fabCreatesActiveImagePopupAndHeaderCloseRestoresViewer() {
         showViewer(useTestPopup = false)
@@ -185,6 +200,11 @@ class ImagePopupTests {
         compose.runOnIdle { assertFalse(viewerDismissed) }
     }
 
+    /**
+     * Given an open image popup.
+     * When the active image is cleared and the same image metadata is loaded again.
+     * Then the image revision advances, the popup closes, and the viewer is restored without reopening it.
+     */
     @Test
     fun clearingActiveImageClosesPopupEvenWhenImageMetadataIsUnchanged() {
         showViewer()
@@ -207,6 +227,11 @@ class ImagePopupTests {
         }
     }
 
+    /**
+     * Given an active image with popup creation suspended.
+     * When the popup action button is tapped repeatedly before creation completes.
+     * Then only one creation request runs and its completion displays the popup.
+     */
     @Test
     fun repeatedTapsDoNotStartDuplicatePopupCreationRequests() {
         val pending = CompletableDeferred<Result<Popup>>()
@@ -225,6 +250,11 @@ class ImagePopupTests {
         assertPopupVisible()
     }
 
+    /**
+     * Given a pending popup creation request for the active image.
+     * When the viewer is reset before popup creation completes.
+     * Then the obsolete popup is discarded and the viewer remains visible without a popup action button.
+     */
     @Test
     fun imageChangeDiscardsPendingPopup() {
         val pending = CompletableDeferred<Result<Popup>>()
@@ -239,6 +269,11 @@ class ImagePopupTests {
         compose.onNodeWithContentDescription("Close image details").assertDoesNotExist()
     }
 
+    /**
+     * Given an open image popup.
+     * When marker placement is enabled and the popup is then closed.
+     * Then the toolbar state change does not close the popup and marker placement remains enabled afterward.
+     */
     @Test
     fun unrelatedToolbarStateDoesNotClosePopupAndSurvivesDismissal() {
         showViewer()

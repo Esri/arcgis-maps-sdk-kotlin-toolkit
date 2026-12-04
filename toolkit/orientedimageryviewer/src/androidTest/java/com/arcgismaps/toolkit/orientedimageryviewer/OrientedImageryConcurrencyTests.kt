@@ -121,6 +121,11 @@ class OrientedImageryConcurrencyTests {
         assertEquals(cameras, state.uiState.isAdditionalCameraLocationsVisible)
     }
 
+    /**
+     * Given a scene panorama whose camera location has no finite Z value.
+     * When it is activated and its footprint visibility is toggled.
+     * Then the default footprint can be shown and hidden without a viewport update.
+     */
     @Test
     fun scenePanoramaWithoutCameraZShowsDefaultFootprintWithoutViewportUpdate() {
         compose.runOnIdle {
@@ -142,6 +147,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given an active panorama with a pending first viewport update.
+     * When the update completes and footprint visibility is toggled.
+     * Then the default footprint stays visible while pending and can still be hidden and restored.
+     */
     @Test
     fun activePanoramaShowsDefaultFootprintWhileFirstViewportUpdateIsPending() {
         val completion = CompletableDeferred<Unit>()
@@ -171,6 +181,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given an active panorama whose footprint update fails.
+     * When visibility is toggled and a later viewport update succeeds.
+     * Then the default footprint remains available and the successful update is applied.
+     */
     @Test
     fun failedPanoramaUpdateRetainsDefaultFootprintUntilSuccessfulUpdate() {
         compose.runOnIdle {
@@ -196,6 +211,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given a panorama with a pending non-cancellable footprint update.
+     * When its footprint is hidden before the update completes.
+     * Then completion does not show the footprint, but explicitly showing it restores it.
+     */
     @Test
     fun panoramaUpdateCompletingAfterHideDoesNotPublishFootprint() {
         val completion = CompletableDeferred<Unit>()
@@ -222,6 +242,11 @@ class OrientedImageryConcurrencyTests {
         compose.runOnIdle { assertEquals(listOf(footprint), footprints) }
     }
 
+    /**
+     * Given a panorama with a pending non-cancellable footprint update.
+     * When a replacement panorama is activated before the old update completes.
+     * Then only the replacement footprint remains visible and responds to visibility changes.
+     */
     @Test
     fun stalePanoramaUpdateDoesNotReplaceVisibleReplacementFootprint() {
         val completion = CompletableDeferred<Unit>()
@@ -257,6 +282,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given search results containing active and additional panoramas and an additional raster image.
+     * When footprint visibility is toggled, the viewport changes, and a replacement search runs.
+     * Then only the active image receives viewport updates and obsolete additional footprints are removed.
+     */
     @Test
     fun additionalPanoramaVisibilityOnlyChangesCollectionAndUpdatesOnlyTargetActiveImage() {
         compose.runOnIdle {
@@ -297,6 +327,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given a default viewer appearance.
+     * When its footprint colors and marker symbols are inspected.
+     * Then their colors, styles, sizes, and outlines match the specified defaults.
+     */
     @Test
     fun appearanceDefaultsMatchSpecifiedColorsAndSymbols() {
         compose.runOnIdle {
@@ -328,6 +363,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given an active session with additional footprints and a user marker.
+     * When appearance changes are applied, followed by a reset and another search.
+     * Then existing overlays update without replacing session data or markers, and the appearance persists.
+     */
     @Test
     fun appearanceChangesUpdateExistingOverlaysWithoutResettingSessionOrMarkers() {
         compose.runOnIdle {
@@ -366,6 +406,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given search and feature-fetch requests with separately controlled retrieval and image loading.
+     * When retrieval completes and image loading subsequently succeeds or fails.
+     * Then loading stays active through both stages and ends with the image or the appropriate error.
+     */
     @Test
     fun directRequestsRemainLoadingThroughRetrievalAndImageLoad() {
         compose.runOnIdle {
@@ -413,6 +458,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given a search or feature-fetch request awaiting retrieval or image loading.
+     * When the request is cancelled at either stage.
+     * Then loading ends without publishing an active image or an error message.
+     */
     @Test
     fun cancellingDirectRequestsEndsLoadingAtEitherStage() {
         compose.runOnIdle {
@@ -445,6 +495,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given a pending search superseded by a pending feature fetch.
+     * When the obsolete search is cancelled or completes with a failure.
+     * Then replacement progress stays visible until the fetch publishes its image.
+     */
     @Test
     fun obsoleteRequestCleanupCannotHidePendingReplacementProgress() {
         compose.runOnIdle {
@@ -468,6 +523,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given image sessions with different search results and lazily created footprints.
+     * When searches, a feature fetch, a failed request, and a reset change the session.
+     * Then active and additional image availability follows the session rather than footprint count.
+     */
     @Test
     fun overlayAvailabilityFollowsImageSessionRatherThanCreatedFootprints() {
         compose.runOnIdle {
@@ -501,6 +561,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given a viewer with default overlay choices.
+     * When all choices are toggled and the viewer is reset.
+     * Then current footprints and camera locations default to visible, and additional footprints to hidden.
+     */
     @Test
     fun overlaysDefaultToCurrentFootprintAndCameraLocations() {
         compose.runOnIdle {
@@ -514,6 +579,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given each possible combination of overlay choices.
+     * When a successful search is followed by repeated empty searches and a successful feature fetch.
+     * Then empty results clear visible checks and the feature fetch restores the remembered choices.
+     */
     @Test
     fun allOverlayCombinationsSurviveEmptySearchAndFeatureFetch() {
         compose.runOnIdle {
@@ -540,6 +610,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given overlay preferences with additional camera locations hidden.
+     * When search and feature fetch fail before a later search succeeds.
+     * Then failures clear overlay checks without losing the preferences restored by the successful search.
+     */
     @Test
     fun searchAndFetchErrorsClearChecksWithoutLosingPreferences() {
         compose.runOnIdle {
@@ -555,6 +630,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given overlay preferences with additional footprints enabled.
+     * When a fetched image fails to load and a subsequent search succeeds.
+     * Then the failure clears overlay checks and the successful search restores the preferences.
+     */
     @Test
     fun imageLoadFailureClearsChecksAndSuccessfulSearchRestoresThem() {
         compose.runOnIdle {
@@ -569,6 +649,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given a pending image search.
+     * When overlay choices change before the search completes successfully.
+     * Then the loaded session uses the latest choices.
+     */
     @Test
     fun pendingSearchUsesLatestOverlayChoices() {
         compose.runOnIdle {
@@ -584,6 +669,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given an older pending search and a newer successful search.
+     * When the older result is completed after the newer image is active.
+     * Then the older job is cancelled and cannot load its image or publish additional results.
+     */
     @Test
     fun newerSearchWinsEvenWhenOlderSearchCompletesLast() {
         compose.runOnIdle {
@@ -603,6 +693,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given a pending search superseded by a successful feature fetch.
+     * When the obsolete search result is completed with a failure.
+     * Then the search job is cancelled and the fetched image and its input location remain active.
+     */
     @Test
     fun staleSearchFailureCannotClearNewerFeatureFetch() {
         compose.runOnIdle {
@@ -618,6 +713,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given a search awaiting image loading.
+     * When a feature fetch succeeds before the old load is completed.
+     * Then the search job is cancelled and the fetched image remains active.
+     */
     @Test
     fun featureFetchSupersedesSearchDuringImageLoad() {
         compose.runOnIdle {
@@ -634,6 +734,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given a pending feature fetch.
+     * When a search succeeds before the old fetch result is completed.
+     * Then the fetch job is cancelled and the search image remains active.
+     */
     @Test
     fun searchSupersedesPendingFeatureFetch() {
         compose.runOnIdle {
@@ -647,6 +752,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given a feature fetch awaiting image loading.
+     * When the viewer is reset before the load is completed.
+     * Then the fetch job is cancelled and no active image or input location is restored.
+     */
     @Test
     fun resetInvalidatesFeatureFetchDuringLoad() {
         compose.runOnIdle {
@@ -663,6 +773,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given an SDK search result containing a cancellation exception.
+     * When the viewer performs the search.
+     * Then cancellation is rethrown, cancelling the calling job instead of returning normally.
+     */
     @Test
     fun cancellationReturnedBySdkIsRethrown() {
         compose.runOnIdle {
@@ -677,6 +792,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given three search results with the second image waiting to load.
+     * When two next-image requests are queued and the pending load completes.
+     * Then each request uses the committed index, reaching the third image and then the boundary.
+     */
     @Test
     fun nextRequestsQueueAndResolveTheIndexAfterAcquiringTheLock() {
         compose.runOnIdle {
@@ -701,6 +821,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given two search results with next-image navigation waiting for the second image to load.
+     * When a previous-image request queues behind it and the load completes.
+     * Then the previous request uses the newly committed index and returns to the first image.
+     */
     @Test
     fun previousQueuesBehindNextAndUsesItsCommittedIndex() {
         compose.runOnIdle {
@@ -718,6 +843,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given running and queued navigation requests for an existing search session.
+     * When a replacement search succeeds before the pending navigation load is completed.
+     * Then both navigation jobs are cancelled and the replacement image remains active.
+     */
     @Test
     fun newSearchInvalidatesRunningAndQueuedNavigation() {
         compose.runOnIdle {
@@ -735,6 +865,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given running and queued navigation requests for an existing search session.
+     * When the viewer is reset before the pending navigation load is completed.
+     * Then both navigation jobs are cancelled and no image becomes active.
+     */
     @Test
     fun resetInvalidatesRunningAndQueuedNavigation() {
         compose.runOnIdle {
@@ -752,6 +887,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given sequential navigation with a pending adjacent-image fetch.
+     * When two next-image requests queue and the first fetch completes.
+     * Then the second request navigates from the image committed by the first request.
+     */
     @Test
     fun sequentialNavigationUsesThePreviouslyCommittedImage() {
         compose.runOnIdle {
@@ -772,6 +912,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given two search results whose second image initially fails to load.
+     * When next-image navigation fails and is retried after loading is fixed.
+     * Then failure preserves the first image and releases the lock so the retry can succeed.
+     */
     @Test
     fun navigationFailurePreservesImageAndReleasesQueue() {
         compose.runOnIdle {
@@ -790,6 +935,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given three search results with the first image selected.
+     * When first/last navigation reaches a boundary, succeeds, fails to load, and is retried.
+     * Then result counts and indices reflect committed selections and failed loads preserve the selection.
+     */
     @Test
     fun boundaryNavigationPublishesSearchResultIndicesAndPreservesFailedSelection() {
         compose.runOnIdle {
@@ -815,6 +965,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given a selected search result with other results and search overlays.
+     * When sequential mode is entered, an adjacent image is displayed, and sequential mode is exited.
+     * Then search context is cleared on entry and the displayed image is retained as the sole result on exit.
+     */
     @Test
     fun sequentialModeClearsSearchContextAndPreservesDisplayedImageOnExit() {
         compose.runOnIdle {
@@ -854,6 +1009,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given running and queued sequential navigation requests awaiting an adjacent image.
+     * When sequential mode is exited before the pending fetch is completed.
+     * Then both requests are cancelled and the previously committed image and selection are preserved.
+     */
     @Test
     fun leavingSequentialModeInvalidatesRunningAndQueuedAdjacentRequests() {
         compose.runOnIdle {
@@ -874,6 +1034,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given search-result navigation awaiting a new image load.
+     * When sequential mode is entered before the load is completed and then exited.
+     * Then pending navigation is cancelled and the previously committed image remains selected.
+     */
     @Test
     fun enteringSequentialModeInvalidatesPendingResultLoad() {
         compose.runOnIdle {
@@ -892,6 +1057,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given search results with sequential mode enabled.
+     * When the viewer is reset.
+     * Then sequential mode, result selection, result images, and navigation availability are cleared.
+     */
     @Test
     fun resetClearsSequentialModeAndResultSelection() {
         compose.runOnIdle {
@@ -907,6 +1077,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given independent pending previous- and next-image prefetches in sequential mode.
+     * When they resolve separately and next-image navigation is requested.
+     * Then availability updates independently, only the navigated image loads, and new prefetches begin.
+     */
     @Test
     fun adjacentPrefetchesResolveIndependentlyWithoutLoadingImages() {
         compose.runOnIdle {
@@ -941,6 +1116,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given a sequential image with no previous image and an unexpected next-image fetch failure.
+     * When adjacent images are prefetched and navigation is attempted in both directions.
+     * Then the expected boundary is silent, the unexpected error is published, and exiting clears it.
+     */
     @Test
     fun expectedBoundaryIsSilentButUnexpectedFetchErrorIsPublished() {
         compose.runOnIdle {
@@ -962,6 +1142,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given an adjacent-image fetch failure with boundary text but a different SDK error code.
+     * When sequential mode prefetches the next image.
+     * Then the failure is published as an unexpected error and next-image navigation is unavailable.
+     */
     @Test
     fun boundaryMessageWithoutSdkNoDataCodeIsAnUnexpectedError() {
         compose.runOnIdle {
@@ -977,6 +1162,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given a prefetched adjacent image that initially fails to load.
+     * When navigation fails and is retried after loading is fixed.
+     * Then the original image is preserved on failure and the retry succeeds without another fetch.
+     */
     @Test
     fun adjacentLoadFailurePreservesImageAndAllowsRetryWithoutRefetching() {
         compose.runOnIdle {
@@ -998,6 +1188,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given sequential navigation awaiting a prefetched adjacent image's load.
+     * When sequential mode is exited before the load is completed.
+     * Then navigation is cancelled and the committed image remains the sole search result.
+     */
     @Test
     fun exitingDuringAdjacentLoadKeepsCommittedImageAndCancelsNavigation() {
         compose.runOnIdle {
@@ -1017,6 +1212,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given a pending non-cancellable adjacent-image prefetch.
+     * When the viewer is reset, a replacement image is found, and the obsolete prefetch fails.
+     * Then the replacement remains active without obsolete navigation availability or errors.
+     */
     @Test
     fun obsoletePrefetchCannotPublishAvailabilityOrErrorsAfterReplacement() {
         compose.runOnIdle {
@@ -1036,6 +1236,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given sequential mode enabled before any search.
+     * When a search succeeds, navigation displays an adjacent image, and sequential mode is exited.
+     * Then additional results stay unavailable in sequential mode and the displayed image is retained on exit.
+     */
     @Test
     fun enteringSequentialModeBeforeSearchingStillPreservesDisplayedImageOnExit() {
         compose.runOnIdle {
@@ -1052,6 +1257,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given input and camera points with distinct vertical spatial references.
+     * When an image search succeeds.
+     * Then stored input and camera locations preserve their respective spatial references.
+     */
     @Test
     fun searchingPreservesInputAndCameraVerticalReferences() {
         compose.runOnIdle {
@@ -1066,6 +1276,11 @@ class OrientedImageryConcurrencyTests {
         }
     }
 
+    /**
+     * Given foreign graphics and footprints in the collections used by the viewer.
+     * When a user marker is added, the viewer is reset, and another search and reset occur.
+     * Then viewer-owned items are cleared without removing foreign graphics or footprints.
+     */
     @Test
     fun resetAndSearchPreserveForeignGraphicsAndFootprints() {
         compose.runOnIdle {

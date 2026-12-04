@@ -19,8 +19,9 @@
 package com.arcgismaps.toolkit.orientedimageryviewer.internal.ui.material3.gestures
 
 /**
- * This is a copy of androidx.compose.foundation.gestures.AnchoredDraggable until that API is
- * promoted to stable in foundation. Any changes there should be replicated here.
+ * This is a copy of androidx.compose.material3.internal.AnchoredDraggable from Material 3 1.3.2,
+ * which maintains an internal copy of androidx.compose.foundation.gestures.AnchoredDraggable until
+ * that API is promoted to stable in foundation. Any changes there should be replicated here.
  */
 import androidx.annotation.FloatRange
 import androidx.compose.animation.core.AnimationSpec

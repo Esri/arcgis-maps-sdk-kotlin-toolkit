@@ -112,6 +112,11 @@ class GeoViewInteractionTests {
         compose.runOnIdle { scope.cancel() }
     }
 
+    /**
+     * Given a newly constructed viewer state.
+     * When the GeoView is tapped at a map location.
+     * Then Find Images searches at that location without identifying and remains the selected mode.
+     */
     @Test
     fun defaultsToFindImagesAndSearchesAtTapLocation() {
         compose.runOnIdle {
@@ -123,6 +128,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given a viewer in None interaction mode.
+     * When the GeoView is tapped.
+     * Then no coordinates are read, no search or identify runs, and no graphics are added.
+     */
     @Test
     fun noneDoesNotReadCoordinatesOrPerformOperations() {
         compose.runOnIdle {
@@ -136,6 +146,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given Display Image mode and an identify result containing multiple features.
+     * When the GeoView is tapped without a map point.
+     * Then the first feature's image is fetched without searching and Display Image mode is preserved.
+     */
     @Test
     fun displayIdentifiesFirstFeatureWithoutRequiringMapPointAndPreservesMode() {
         compose.runOnIdle {
@@ -152,6 +167,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given a foreign graphic and Display Image taps that identify no features.
+     * When appearance changes, another miss occurs, the mode changes, and the viewer is reset.
+     * Then the no-image marker updates, is replaced, and is cleared without removing the foreign graphic.
+     */
     @Test
     fun noImageMarkerIsUpdatedReplacedAndClearedWithoutRemovingForeignGraphics() {
         compose.runOnIdle {
@@ -180,6 +200,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given Display Image mode with an empty identify result and no map location.
+     * When the GeoView is tapped.
+     * Then a no-images message is published without creating a marker.
+     */
     @Test
     fun emptyDisplayIdentifyWithoutLocationDoesNotCreateMarker() {
         compose.runOnIdle {
@@ -192,6 +217,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given Display Image mode with independently controlled identify, fetch, and image-load stages.
+     * When a tap request advances through those stages and completes successfully.
+     * Then only progress is shown while pending, followed by an active image without an error message.
+     */
     @Test
     fun progressRemainsVisibleThroughIdentifyFetchAndImageLoad() {
         val identifying = CompletableDeferred<Result<IdentifyLayerResult>>()
@@ -227,6 +257,11 @@ class GeoViewInteractionTests {
         compose.onNodeWithText("No Image to display").assertDoesNotExist()
     }
 
+    /**
+     * Given Display Image mode with a pending identify request that will return no features.
+     * When the request is started and then completed.
+     * Then only progress is shown while pending and a no-images message replaces it on completion.
+     */
     @Test
     fun pendingIdentifyShowsOnlyProgressUntilNoImagesMessage() {
         val pending = CompletableDeferred<Result<IdentifyLayerResult>>()
@@ -253,6 +288,11 @@ class GeoViewInteractionTests {
         compose.runOnIdle { assertTrue(state.uiState.isLoading) }
     }
 
+    /**
+     * Given an active image and Display Image mode.
+     * When a GeoView tap identifies no features.
+     * Then the image revision advances, image results are cleared, and a no-images message is published.
+     */
     @Test
     fun identifyMissClearsActiveImage() {
         compose.runOnIdle {
@@ -269,6 +309,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given Display Image mode with an empty identify result.
+     * When the GeoView is tapped and the viewer is displayed.
+     * Then a persistent message screen reports that no images were found for the tapped location.
+     */
     @Test
     fun identifyMissShowsPersistentMessageScreen() {
         compose.runOnIdle {
@@ -284,6 +329,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given Display Image mode with a pending identify request.
+     * When identify completes with a failure.
+     * Then the error is returned, progress ends, and a failure message appears without fetching an image.
+     */
     @Test
     fun identifyFailureIsReturned() {
         val pending = CompletableDeferred<Result<IdentifyLayerResult>>()
@@ -306,6 +356,11 @@ class GeoViewInteractionTests {
         compose.onNodeWithTag("MessageScreen").assertIsDisplayed()
     }
 
+    /**
+     * Given Display Image mode and an identify result containing an embedded layer error.
+     * When the GeoView is tapped.
+     * Then the error is returned and published without fetching an image.
+     */
     @Test
     fun embeddedIdentifyErrorNotifiesWithoutFetching() {
         compose.runOnIdle {
@@ -319,6 +374,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given Display Image mode with a non-feature identify result before a feature.
+     * When the GeoView is tapped.
+     * Then a no-images message is published without fetching the later feature's image.
+     */
     @Test
     fun nonFeatureFirstResultNotifiesWithoutFetchingLaterFeature() {
         compose.runOnIdle {
@@ -330,6 +390,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given Display Image mode with empty identify results.
+     * When repeated taps miss and the viewer is subsequently reset.
+     * Then the no-images message persists across misses and is cleared by reset.
+     */
     @Test
     fun repeatedMissesRemainVisibleUntilReset() {
         compose.runOnIdle {
@@ -344,6 +409,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given Display Image mode with identify returning a cancellation exception.
+     * When the GeoView is tapped.
+     * Then the calling job is cancelled and loading ends without publishing a message.
+     */
     @Test
     fun cancelledIdentifyDoesNotNotify() {
         compose.runOnIdle {
@@ -357,6 +427,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given Add Markers mode and a tap with a map location.
+     * When the GeoView is tapped.
+     * Then a marker is added with image modes unselected and no search or identify operation runs.
+     */
     @Test
     fun addMarkersAddsMapMarkerWithoutIdentifyingOrSearching() {
         compose.runOnIdle {
@@ -371,6 +446,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given either Find Images or Display Image mode.
+     * When marker placement is toggled on and off, followed by a GeoView tap.
+     * Then image modes are cleared, interaction returns to None, and the tap neither searches nor identifies.
+     */
     @Test
     fun markerToggleClearsImageModesAndReturnsToNone() {
         compose.runOnIdle {
@@ -393,6 +473,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given Find Images mode and a tap without a map location.
+     * When the tap is handled.
+     * Then the request fails without searching for images.
+     */
     @Test
     fun nullMapLocationReturnsFailureForFindImages() {
         compose.runOnIdle {
@@ -402,6 +487,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given a scene viewer whose proxy resolves a screen coordinate to a scene location.
+     * When the GeoView is tapped in Find Images mode.
+     * Then the image search uses the location resolved by the scene proxy.
+     */
     @Test
     fun sceneTapResolvesLocationThroughProxy() {
         compose.runOnIdle {
@@ -416,6 +506,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given a scene viewer with pending location resolution and image search stages.
+     * When a tap resolves to a location and the subsequent search returns no images.
+     * Then progress covers both stages and is replaced by the no-images message after completion.
+     */
     @Test
     fun progressCoversSceneLocationResolutionAndSearch() {
         val resolving = CompletableDeferred<Result<Point>>()
@@ -439,6 +534,11 @@ class GeoViewInteractionTests {
         compose.onNodeWithText("No images found for the tapped location").assertIsDisplayed()
     }
 
+    /**
+     * Given a pending search superseded by a Display Image identify request.
+     * When the obsolete search result completes with success or failure.
+     * Then the old job is cancelled and progress remains until identify completes with a no-images message.
+     */
     @Test
     fun staleSearchCannotHideNewerIdentifyProgress() {
         compose.runOnIdle {
@@ -463,6 +563,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given a pending Display Image identify request superseded by a search.
+     * When the obsolete identify result completes with a failure.
+     * Then the old job is cancelled and search progress remains visible without the obsolete error.
+     */
     @Test
     fun staleIdentifyCannotHideNewerSearchProgress() {
         compose.runOnIdle {
@@ -482,6 +587,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given a pending identify request in Display Image mode.
+     * When its calling job is cancelled.
+     * Then loading ends without publishing a message.
+     */
     @Test
     fun cancellingPendingIdentifyEndsProgressWithoutMessage() {
         compose.runOnIdle {
@@ -496,6 +606,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given a pending identify request in Display Image mode.
+     * When the viewer is reset before identify completes.
+     * Then loading ends, the request is cancelled without fetching, and Find Images mode is restored.
+     */
     @Test
     fun resetInvalidatesPendingIdentify() {
         compose.runOnIdle {
@@ -515,6 +630,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given a pending identify request in Display Image mode.
+     * When interaction mode changes to None before identify completes.
+     * Then the request is cancelled without fetching an image or publishing a message.
+     */
     @Test
     fun changingModeInvalidatesPendingIdentify() {
         compose.runOnIdle {
@@ -530,6 +650,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given a newly constructed viewer state without an active image.
+     * When the viewer is displayed.
+     * Then initial search guidance and the Mode toolbar are visible instead of the image pager.
+     */
     @Test
     fun constructedStateDisplaysInitialGuidanceAndToolbar() {
         compose.runOnIdle { showViewer = true }
@@ -540,6 +665,11 @@ class GeoViewInteractionTests {
         compose.onNodeWithTag("OrientedImagePager").assertDoesNotExist()
     }
 
+    /**
+     * Given an active image, a viewer-owned marker, and a foreign graphic.
+     * When a custom message is shown and the viewer is subsequently reset.
+     * Then image data and owned graphics are cleared, the foreign graphic survives, and reset restores guidance.
+     */
     @Test
     fun customMessageClearsImageAndOwnedGraphicsAndResetRestoresGuidance() {
         compose.runOnIdle {
@@ -559,6 +689,11 @@ class GeoViewInteractionTests {
         compose.onNodeWithText("No Image to display").assertIsDisplayed()
     }
 
+    /**
+     * Given image search and feature-fetch requests configured to fail.
+     * When both failures are followed by a successful feature fetch.
+     * Then each failure publishes its message and the successful image clears all error messages.
+     */
     @Test
     fun searchAndFetchFailuresDisplayMessagesAndSuccessClearsThem() {
         compose.runOnIdle {
@@ -583,6 +718,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given a pending image search.
+     * When a custom message is shown before the search result completes.
+     * Then loading ends, the search job is cancelled, and the custom message remains unchanged.
+     */
     @Test
     fun showingMessageInvalidatesPendingImageRequest() {
         compose.runOnIdle {
@@ -598,6 +738,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given an active image in Add Markers mode.
+     * When a tap without a map location fails and a later tap has a valid location.
+     * Then the active image and its revision survive the failure without a message or hidden viewer.
+     */
     @Test
     fun markerLocationFailureRetainsActiveImageAndDoesNotPublishMessage() {
         compose.runOnIdle {
@@ -619,6 +764,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given a visible viewer with an active image.
+     * When it is dismissed and then tapped in Find Images or Display Image mode.
+     * Then dismissal clears the active image and restores the default mode, and image-mode taps reopen it.
+     */
     @Test
     fun dismissalResetsStateAndImageModesReopenViewer() {
         compose.runOnIdle {
@@ -639,6 +789,11 @@ class GeoViewInteractionTests {
         }
     }
 
+    /**
+     * Given a dismissed viewer.
+     * When taps are ignored in None mode, marker placement fails without a location, and dismissal repeats.
+     * Then the viewer remains hidden without publishing a message.
+     */
     @Test
     fun ignoredAndMarkerTapsDoNotReopenDismissedViewer() {
         compose.runOnIdle {

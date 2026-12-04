@@ -79,10 +79,3 @@ public final class com/arcgismaps/toolkit/orientedimageryviewer/OrientedImageryV
 public final class com/arcgismaps/toolkit/orientedimageryviewer/OrientedimageryViewerKt {
 	public static final fun OrientedImageryViewer-whEyIGc (Lcom/arcgismaps/toolkit/orientedimageryviewer/OrientedImageryViewerState;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;ZIIIILcom/arcgismaps/mapping/symbology/Symbol;Lcom/arcgismaps/mapping/symbology/Symbol;Lcom/arcgismaps/mapping/symbology/Symbol;Lcom/arcgismaps/mapping/symbology/Symbol;Landroidx/compose/runtime/Composer;III)V
 }
-
-public final class com/arcgismaps/toolkit/orientedimageryviewer/internal/ui/ComposableSingletons$ImageInfoButtonKt {
-	public static final field INSTANCE Lcom/arcgismaps/toolkit/orientedimageryviewer/internal/ui/ComposableSingletons$ImageInfoButtonKt;
-	public fun <init> ()V
-	public final fun getLambda$-1917791888$orientedimageryviewer ()Lkotlin/jvm/functions/Function2;
-}
-

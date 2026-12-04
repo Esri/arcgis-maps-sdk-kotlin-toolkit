@@ -147,6 +147,7 @@ class GeoViewModel(application: Application) : AndroidViewModel(application) {
                 currentCoroutineContext().ensureActive()
                 _statusMessage.value = failureMessage
             } finally {
+                // A cancelled load must not clear the loading flag of its replacement.
                 if (currentCoroutineContext().isActive) {
                     _isLoading.value = false
                 }
@@ -166,6 +167,7 @@ class GeoViewModel(application: Application) : AndroidViewModel(application) {
             } catch (error: Exception) {
                 currentCoroutineContext().ensureActive()
             } finally {
+                // Cancellation callers reset this flag; a newer tap may already be running.
                 if (currentCoroutineContext().isActive) {
                     _isHandlingTap.value = false
                 }
