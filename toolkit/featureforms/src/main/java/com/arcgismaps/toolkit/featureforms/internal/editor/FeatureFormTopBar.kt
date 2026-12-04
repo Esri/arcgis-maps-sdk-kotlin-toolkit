@@ -204,7 +204,7 @@ private fun FeatureFormTopBar(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Check,
-                                contentDescription = "Save edits"
+                                contentDescription = "Save"
                             )
                         }
                     }
