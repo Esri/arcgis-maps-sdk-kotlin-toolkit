@@ -157,9 +157,6 @@ private fun Filters(
         Column {
             filterResults.forEachIndexed { i, filterResult ->
                 ListItem(
-                    headlineContent = {
-                        Text(text = filterResult.filter.title, modifier = Modifier.padding(start = 16.dp))
-                    },
                     modifier = Modifier.clickable {
                         onClick(filterResult)
                     },
@@ -187,8 +184,10 @@ private fun Filters(
                     colors = ListItemDefaults.colors(
                         containerColor = MaterialTheme.colorScheme.surfaceBright
                     ),
-                    tonalElevation = (-1).dp
-                )
+                    elevation = ListItemDefaults.elevation(elevation = (-1).dp)
+                ) {
+                    Text(text = filterResult.filter.title, modifier = Modifier.padding(start = 16.dp))
+                }
                 if (i < filterResults.size - 1) {
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),

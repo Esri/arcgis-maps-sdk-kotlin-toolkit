@@ -24,6 +24,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -64,6 +65,9 @@ internal fun PercentAlongControl(
         mutableDoubleStateOf(initialFraction)
     }
     val percent = (value * 100).toInt()
+    val sliderState = rememberSliderState(
+        value = value.toFloat()
+    )
     Card(
         modifier = modifier, colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceBright
@@ -80,7 +84,7 @@ internal fun PercentAlongControl(
                 modifier = Modifier.fillMaxWidth()
             )
             Slider(
-                value = value.toFloat(),
+                state = sliderState,
                 onValueChange = {
                     value = (it * 100).toInt() / 100.0
                 },

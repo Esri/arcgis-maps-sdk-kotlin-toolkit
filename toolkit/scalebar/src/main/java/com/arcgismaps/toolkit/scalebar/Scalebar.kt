@@ -34,7 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -291,7 +291,7 @@ internal fun ScalebarPreview() {
 
 @Composable
 private fun rememberDefaultUnitSystem(): UnitSystem {
-    val locale = Locale.current
+    val locale = LocalLocale.current
     val unitSystem = when (locale.platformLocale.country) {
         "US", "LR", "MM" -> UnitSystem.Imperial// United States, Liberia, Myanmar
         else -> UnitSystem.Metric
