@@ -125,18 +125,11 @@ compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "
 gmazzo-test-aggregation = { id = "io.github.gmazzo.test.aggregation.results", version.ref = "gmazzo" }
 
 # Plugins defined by the project build-logic
-arcgismaps-android-application = { id = "arcgismaps.android.application" }
-arcgismaps-android-application-compose = { id = "arcgismaps.android.application.compose" }
-arcgismaps-android-library-compose = { id = "arcgismaps.android.library.compose" }
-arcgismaps-android-library = { id = "arcgismaps.android.library" }
 arcgismaps-kotlin-kdoc-convention = { id = "arcgismaps.kotlin.kdoc.convention" }
 arcgismaps-kotlin-bom-convention = { id = "arcgismaps.kotlin.bom.convention" }
-arcgismaps-kotlin-sdk = { id = "arcgismaps.kotlin.sdk" }
 arcgismaps-kotlin-toolkit = { id = "arcgismaps.kotlin.toolkit" }
-component-convention-plugin = { id = "component-convention-plugin" }
-kotlin-convention-plugin = { id = "kotlin-convention-plugin" }
-#noinspection UnusedVersionCatalogEntry
-artifact-deploy-plugin = { id = "artifact-deploy" }
+arcgismaps-kotlin-toolkit-component = { id = "arcgismaps.kotlin.toolkit.component" }
+arcgismaps-kotlin-jvm = { id = "arcgismaps.kotlin.jvm" }
 microapp-convention-plugin = { id = "microapp-convention-plugin" }
 
 [bundles]

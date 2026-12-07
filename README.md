@@ -141,6 +141,9 @@ This script requires bash 4.0 or higher.
 The project is organized around `toolkit` component libraries, example apps under `microapps`,
 a root starter `template`, and the `bom` publication.
 
+Shared Gradle conventions and their ownership are documented in
+[build-logic/README.md](build-logic/README.md).
+
 ```
 arcgis-maps-sdk-kotlin-toolkit
 ├── bom

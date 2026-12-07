@@ -39,14 +39,6 @@ apiValidation {
 }
 
 dependencies {
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.bundles.composeCore)
-    implementation(libs.bundles.core)
-    implementation(libs.androidx.activity.compose)
-    testImplementation(libs.bundles.unitTest)
-    androidTestImplementation(libs.bundles.composeTest)
     androidTestImplementation(project(":microapps-lib"))
     androidTestImplementation(libs.androidx.uiautomator)
-    debugImplementation(libs.bundles.debug)
-
 }

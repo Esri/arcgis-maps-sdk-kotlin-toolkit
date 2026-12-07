@@ -17,7 +17,7 @@
  */
 
 plugins {
-    alias(libs.plugins.component.convention.plugin)
+    alias(libs.plugins.arcgismaps.kotlin.toolkit.component)
 }
 
 android {

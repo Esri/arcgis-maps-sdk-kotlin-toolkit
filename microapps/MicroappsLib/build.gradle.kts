@@ -19,7 +19,7 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.compose.compiler)
-    alias(libs.plugins.kotlin.convention.plugin)
+    alias(libs.plugins.arcgismaps.kotlin.jvm)
 }
 
 android {

@@ -16,30 +16,30 @@
  *
  */
 
+package com.esri.arcgismaps.kotlin.build_logic.convention
+
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-import org.gradle.internal.Actions.with
+import org.gradle.kotlin.dsl.configure
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.dsl.kotlinExtension
+import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 /**
- * A plugin to apply to all projects. It is applied by other convention plugins for microapps
- * and components.
+ * Shared Kotlin/JVM settings composed by the Toolkit component and microapp conventions.
  *
  * @since 300.2.0
  */
 @Suppress("UNUSED")
-class KotlinConventions : Plugin<Project> {
+class KotlinBaseConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
-        target.kotlinExtension.jvmToolchain(17)
-
-        with(target) {
-            tasks.withType(KotlinCompile::class.java).configureEach {
-                compilerOptions {
-                    allWarningsAsErrors.set(true)
-                    jvmTarget.set(JvmTarget.JVM_17)
-                }
+        target.extensions.configure<KotlinAndroidProjectExtension> {
+            jvmToolchain(17)
+        }
+        target.tasks.withType(KotlinCompile::class.java).configureEach {
+            compilerOptions {
+                allWarningsAsErrors.set(true)
+                jvmTarget.set(JvmTarget.JVM_17)
             }
         }
     }

@@ -16,14 +16,13 @@
  *
  */
 
+package com.esri.arcgismaps.kotlin.build_logic.convention
+
 import com.android.build.api.dsl.ApplicationExtension
-import com.arcgismaps.kotlin.toolkit.build_logic.convention.arcgis
-import com.arcgismaps.kotlin.toolkit.build_logic.convention.implementation
-import com.arcgismaps.kotlin.toolkit.build_logic.convention.libs
 import com.google.android.libraries.mapsplatform.secrets_gradle_plugin.SecretsPluginExtension
-import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.JavaVersion
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.tasks.testing.Test
@@ -31,7 +30,6 @@ import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.withType
-import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 import javax.inject.Inject
 
 class MicroappConventionPlugin : Plugin<Project> {
@@ -40,13 +38,10 @@ class MicroappConventionPlugin : Plugin<Project> {
             with(pluginManager) {
                 apply("com.android.application")
                 apply("org.jetbrains.kotlin.plugin.compose")
-                apply("kotlin-convention-plugin")
+                apply(KotlinBaseConventionPlugin::class.java)
                 apply("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
             }
             val microapp = extensions.create<MicroappExtension>("microapp")
-            configure<KotlinAndroidProjectExtension> {
-                jvmToolchain(17)
-            }
 
             configure<SecretsPluginExtension> {
                 // this file doesn't contain secrets, it just provides defaults which can be committed into git.
@@ -59,15 +54,15 @@ class MicroappConventionPlugin : Plugin<Project> {
                     targetCompatibility = JavaVersion.VERSION_17
                 }
 
-                compileSdk = libs.findVersion("targetSdk").get().toString().toInt()
+                compileSdk = libs.findVersion("compileSdk").get().requiredVersion.toInt()
 
                 defaultConfig {
                     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
                     vectorDrawables {
                         useSupportLibrary = true
                     }
-                    minSdk = libs.findVersion("minSdk").get().toString().toInt()
-                    targetSdk = libs.findVersion("targetSdk").get().toString().toInt()
+                    minSdk = libs.findVersion("minSdk").get().requiredVersion.toInt()
+                    targetSdk = libs.findVersion("targetSdk").get().requiredVersion.toInt()
                     versionCode = 1
                     versionName = "1.0"
 
@@ -113,21 +108,21 @@ class MicroappConventionPlugin : Plugin<Project> {
                 }
             }
 
+            val toolkitBom = dependencies.platform(arcgis.findLibrary("toolkitBom").get())
+            val composeBom = dependencies.platform(libs.findLibrary("androidx-compose-bom").get())
             dependencies {
-                implementation(project(":microapps-lib"))
-
-                implementation(arcgis.findLibrary("mapsSdk").get())
+                add("implementation", project(":microapps-lib"))
+                add("implementation", arcgis.findLibrary("mapsSdk").get())
                 add(
                     "buildWithMavenArtifactsImplementation",
-                    platform(arcgis.findLibrary("toolkitBom").get())
+                    toolkitBom
                 )
-                val composeBom = libs.findLibrary("androidx-compose-bom").get()
-                implementation(platform(composeBom))
-                implementation(libs.findLibrary("androidx-material-icons-core").get())
-                implementation(libs.findBundle("composeCore").get())
-                implementation(libs.findBundle("core").get())
-                implementation(libs.findLibrary("androidx-activity-compose").get())
-                implementation(libs.findLibrary("androidx-lifecycle-viewmodel-compose").get())
+                add("implementation", composeBom)
+                add("implementation", libs.findLibrary("androidx-material-icons-core").get())
+                add("implementation", libs.findBundle("composeCore").get())
+                add("implementation", libs.findBundle("core").get())
+                add("implementation", libs.findLibrary("androidx-activity-compose").get())
+                add("implementation", libs.findLibrary("androidx-lifecycle-viewmodel-compose").get())
             }
 
             val sourceComponentDependencies = microapp.toolkitComponents.map { components ->

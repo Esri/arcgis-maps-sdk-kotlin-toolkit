@@ -45,15 +45,8 @@ apiValidation {
 
 dependencies {
     implementation(project(":geoview-compose"))
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.bundles.composeCore)
-    implementation(libs.bundles.core)
     implementation(libs.bundles.icons)
-    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.kotlinx.serialization.json)
-    testImplementation(libs.bundles.unitTest)
-    androidTestImplementation(libs.bundles.composeTest)
     androidTestImplementation(project(":microapps-lib"))
-    debugImplementation(libs.bundles.debug)
 }

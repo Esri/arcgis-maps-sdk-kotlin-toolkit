@@ -16,8 +16,8 @@
  *
  */
 
-import com.esri.arcgismaps.kotlin.build_logic.convention.VersionProvider
-import com.esri.arcgismaps.kotlin.build_logic.convention.toolkitProjects
+package com.esri.arcgismaps.kotlin.build_logic.convention
+
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.publish.PublishingExtension

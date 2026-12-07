@@ -18,11 +18,8 @@
 
 package com.esri.arcgismaps.kotlin.build_logic.convention
 
-import com.esri.arcgismaps.kotlin.build_logic.extensions.getExtraProperty
 import org.gradle.api.Project
-import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.provider.Provider
-import org.gradle.kotlin.dsl.getByType
 
 /**
  * Centralized version provider that implements the toolkit's versioning strategy.
@@ -61,9 +58,7 @@ object VersionProvider {
         rootProject.getExtraProperty("sdkVersionNumber")
             ?.takeIf { it.toString().isNotBlank() }
             ?.let { return it.toString() }
-        return rootProject.extensions.getByType<VersionCatalogsExtension>()
-            .named("arcgis")
-            .findVersion("mapsSdk")
+        return rootProject.arcgis.findVersion("mapsSdk")
             .get()
             .requiredVersion
     }

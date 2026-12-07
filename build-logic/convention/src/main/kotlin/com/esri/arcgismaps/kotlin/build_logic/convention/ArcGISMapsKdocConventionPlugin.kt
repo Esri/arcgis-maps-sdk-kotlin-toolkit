@@ -16,10 +16,10 @@
  *
  */
 
-import com.esri.arcgismaps.kotlin.build_logic.convention.VersionProvider
-import com.esri.arcgismaps.kotlin.build_logic.convention.toolkitProjects
-import com.esri.arcgismaps.kotlin.build_logic.extensions.implementation
-import com.esri.arcgismaps.kotlin.build_logic.extensions.libs
+package com.esri.arcgismaps.kotlin.build_logic.convention
+
+import com.android.build.api.dsl.LibraryExtension
+import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
@@ -31,18 +31,28 @@ import org.jetbrains.dokka.gradle.engine.plugins.DokkaVersioningPluginParameters
 class ArcGISMapsKdocConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         with(pluginManager) {
-            apply(libs.findPlugin("arcgismaps-android-library").get().get().pluginId)
+            apply(libs.findPlugin("android-library").get().get().pluginId)
             apply(libs.findPlugin("dokka").get().get().pluginId)
-            // Put exposed dependencies in dokka's classpath
-            apply(libs.findPlugin("arcgismaps.kotlin.sdk").get().get().pluginId)
+            apply(KotlinBaseConventionPlugin::class.java)
         }
 
+        extensions.configure<LibraryExtension> {
+            compileSdk = libs.findVersion("compileSdk").get().requiredVersion.toInt()
+            compileOptions {
+                sourceCompatibility = JavaVersion.VERSION_17
+                targetCompatibility = JavaVersion.VERSION_17
+            }
+            defaultConfig {
+                minSdk = libs.findVersion("minSdk").get().requiredVersion.toInt()
+            }
+        }
+
+        val composeBom = dependencies.platform(libs.findLibrary("androidx-compose-bom").get())
         dependencies {
-            // Puts the version in the KDoc
             add("dokkaPlugin", libs.findLibrary("dokka.versioning").get())
-            // Put exposed dependencies in dokka's classpath
-            implementation(platform(libs.findLibrary("androidx-compose-bom").get()))
-            implementation(libs.findBundle("composeCore").get())
+            add("implementation", arcgis.findLibrary("mapsSdk").get())
+            add("implementation", composeBom)
+            add("implementation", libs.findBundle("composeCore").get())
         }
 
         //./gradlew :kdoc:dokkaGenerate
