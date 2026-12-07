@@ -102,10 +102,10 @@ public fun OrientedImageryViewer(
     selectedFootprintOutlineColor: Color = ImageDefaults.selectedFootprintOutlineColor,
     unselectedFootprintFillColor: Color = ImageDefaults.additionalFootprintColor,
     unselectedFootprintOutlineColor: Color = ImageDefaults.unselectedFootprintOutlineColor,
-    searchPointMarkerSymbol: Symbol = remember { ImageDefaults.inputLocationSymbol() },
-    noImageMarkerSymbol: Symbol = remember { ImageDefaults.noImageMarkerSymbol() },
-    selectedCameraMarkerSymbol: Symbol = remember { ImageDefaults.activeCameraLocationSymbol() },
-    allCamerasMarkerSymbol: Symbol = remember { ImageDefaults.additionalCameraLocationSymbol() },
+    searchPointMarkerSymbol: Symbol = ImageDefaults.inputLocationSymbol,
+    noImageMarkerSymbol: Symbol = ImageDefaults.noImageMarkerSymbol,
+    selectedCameraMarkerSymbol: Symbol = ImageDefaults.activeCameraLocationSymbol,
+    allCamerasMarkerSymbol: Symbol = ImageDefaults.additionalCameraLocationSymbol,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val viewerUiState = orientedImageryViewerState.uiState

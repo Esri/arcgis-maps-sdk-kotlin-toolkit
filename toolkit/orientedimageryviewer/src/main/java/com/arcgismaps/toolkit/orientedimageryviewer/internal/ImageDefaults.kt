@@ -34,25 +34,25 @@ internal object ImageDefaults {
 
     private fun symbolOutline() = SimpleLineSymbol(SimpleLineSymbolStyle.Solid, Color.white, 1f)
 
-    fun activeCameraLocationSymbol(): SimpleMarkerSymbol = SimpleMarkerSymbol(
+    val activeCameraLocationSymbol: SimpleMarkerSymbol = SimpleMarkerSymbol(
         SimpleMarkerSymbolStyle.Circle,
         Color.red,
         CAMERA_LOCATION_SYMBOL_SIZE
     ).apply { outline = symbolOutline() }
 
-    fun additionalCameraLocationSymbol(): SimpleMarkerSymbol = SimpleMarkerSymbol(
+    val additionalCameraLocationSymbol: SimpleMarkerSymbol = SimpleMarkerSymbol(
         SimpleMarkerSymbolStyle.Circle,
         Color.fromRgba(0, 0, 255, 200),
         CAMERA_LOCATION_SYMBOL_SIZE
     ).apply { outline = symbolOutline() }
 
-    fun inputLocationSymbol(): SimpleMarkerSymbol = SimpleMarkerSymbol(
+    val inputLocationSymbol: SimpleMarkerSymbol = SimpleMarkerSymbol(
         SimpleMarkerSymbolStyle.X,
         Color.red,
         CAMERA_LOCATION_SYMBOL_SIZE
     ).apply { outline = symbolOutline() }
 
-    fun noImageMarkerSymbol(): SimpleMarkerSymbol = SimpleMarkerSymbol(
+    val noImageMarkerSymbol: SimpleMarkerSymbol = SimpleMarkerSymbol(
         SimpleMarkerSymbolStyle.Circle,
         Color.fromRgba(211, 211, 211, 255),
         12f
@@ -64,8 +64,8 @@ internal data class ViewerAppearance(
     val selectedFootprintOutlineColor: Color = ImageDefaults.selectedFootprintOutlineColor,
     val unselectedFootprintFillColor: Color = ImageDefaults.additionalFootprintColor,
     val unselectedFootprintOutlineColor: Color = ImageDefaults.unselectedFootprintOutlineColor,
-    val searchPointMarkerSymbol: Symbol = ImageDefaults.inputLocationSymbol(),
-    val noImageMarkerSymbol: Symbol = ImageDefaults.noImageMarkerSymbol(),
-    val selectedCameraMarkerSymbol: Symbol = ImageDefaults.activeCameraLocationSymbol(),
-    val allCamerasMarkerSymbol: Symbol = ImageDefaults.additionalCameraLocationSymbol()
+    val searchPointMarkerSymbol: Symbol = ImageDefaults.inputLocationSymbol,
+    val noImageMarkerSymbol: Symbol = ImageDefaults.noImageMarkerSymbol,
+    val selectedCameraMarkerSymbol: Symbol = ImageDefaults.activeCameraLocationSymbol,
+    val allCamerasMarkerSymbol: Symbol = ImageDefaults.additionalCameraLocationSymbol
 )

@@ -53,6 +53,7 @@ import com.arcgismaps.toolkit.orientedimageryviewer.OrientedImageryViewerState
 import com.arcgismaps.toolkit.orientedimageryviewer.R
 import com.arcgismaps.toolkit.geoviewcompose.MapView
 import com.arcgismaps.toolkit.geoviewcompose.MapViewProxy
+import com.arcgismaps.toolkit.geoviewcompose.ViewpointPersistence
 import com.arcgismaps.toolkit.orientedimageryviewer.internal.ui.ImageInfoButton
 import com.arcgismaps.toolkit.orientedimageryviewer.internal.ui.MessageScreen
 import kotlinx.coroutines.launch
@@ -131,6 +132,20 @@ internal fun RasterImage(
     }
     var isLoaded by remember(rasterLayer) { mutableStateOf(false) }
     var loadFailed by remember(rasterLayer) { mutableStateOf(false) }
+    var isFramed by remember(rasterLayer) { mutableStateOf(false) }
+
+    val footprintUpdater = remember(viewerState, rasterLayer, imageRevision) {
+        RasterFootprintUpdater(
+            canUpdate = {
+                val state = viewerState.uiState
+                isCurrent() && state.activeImageInfo != null && state.isActiveFootprintVisible
+            },
+            pixelCorners = { computePixelCorners(it, rasterLayer) },
+            updateFootprint = viewerState::updateFootprints
+        )
+    }
+    val backgroundGrid = remember { BackgroundGrid().apply { isVisible = false } }
+    val interactionOptions = remember { MapViewInteractionOptions(isEnabled = true) }
 
     val arcGISMap = remember(rasterLayer) {
         ArcGISMap(Basemap(rasterLayer))
@@ -153,8 +168,10 @@ internal fun RasterImage(
             mapViewProxy = proxy,
             graphicsOverlays = graphicOverlays,
             isAttributionBarVisible = false,
-            backgroundGrid = BackgroundGrid().apply { isVisible = false },
-            mapViewInteractionOptions = MapViewInteractionOptions(isEnabled = true),
+            // Each raster is framed explicitly; persisting every SDK viewpoint event is unnecessary.
+            viewpointPersistence = ViewpointPersistence.None,
+            backgroundGrid = backgroundGrid,
+            mapViewInteractionOptions = interactionOptions,
             onSingleTapConfirmed = onTap@{ event ->
                 if (!viewerState.isMarkingLocation || !isCurrent()) return@onTap
                 val rasterPoint = event.mapPoint ?: return@onTap
@@ -168,17 +185,7 @@ internal fun RasterImage(
                     )
                 }
             },
-            onViewpointChangedForBoundingGeometry = { viewpoint ->
-                val currentUiState = viewerState.uiState
-                if (isCurrent() &&
-                    currentUiState.activeImageInfo != null && currentUiState.isActiveFootprintVisible
-                ) {
-                    val imageCoordinates = computePixelCorners(viewpoint, rasterLayer)
-                    if (imageCoordinates != null) {
-                        viewerState.updateFootprints(imageCoordinates)
-                    }
-                }
-            }
+            onViewpointChangedForBoundingGeometry = footprintUpdater::onViewpointChanged
         )
         if (loadFailed) {
             MessageScreen(modifier = Modifier.fillMaxSize(), message = loadFailedMessage)
@@ -211,12 +218,24 @@ internal fun RasterImage(
         }
         try {
             rasterLayer.fullExtent?.let { proxy.setViewpointGeometry(it).getOrThrow() }
+            ensureActive()
+            isFramed = true
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
             ensureActive()
             if (isCurrent()) reportError(framingFailedMessage)
         }
+    }
+    LaunchedEffect(footprintUpdater, isFramed, isActive, viewerUiState.isActiveFootprintVisible) {
+        if (!isFramed) return@LaunchedEffect
+        // The SDK footprint initially represents the whole image. Do not regenerate it when
+        // framing only adds padding around the raster. Replay the latest viewport on activation
+        // or when visibility is restored, even if MapView emits no new viewpoint event.
+        val fullImageCorners = rasterLayer.fullExtent?.let {
+            computePixelCorners(Viewpoint(it), rasterLayer)
+        }
+        footprintUpdater.onImageFramed(fullImageCorners)
     }
     LaunchedEffect(viewerState, rasterLayer, imageRevision, isActive, isLoaded, sequentialNavigation, inputLocationData, searchPointMarkerSymbol) {
         if (!isCurrent() || !isLoaded || sequentialNavigation) return@LaunchedEffect

@@ -44,7 +44,9 @@ internal fun panoramicImageDirection(imageX: Double, imageY: Double, imageWidth:
     if (imageWidth <= 0 || imageHeight <= 0 || !imageX.isFinite() || !imageY.isFinite() ||
         imageY < 0.0 || imageY > imageHeight
     ) return null
-    val yaw = Math.toRadians(360.0 * (imageX / imageWidth - 0.5))
+    // The panorama wraps horizontally at the seam, unlike Y which is bounded by the poles.
+    val wrappedX = ((imageX % imageWidth) + imageWidth) % imageWidth
+    val yaw = Math.toRadians(360.0 * (wrappedX / imageWidth - 0.5))
     // Avoid a singular orbit look-at at the exact poles while keeping the selected pixel visible.
     val pitch = Math.toRadians(180.0 * (1.0 - imageY / imageHeight)).coerceIn(0.0001, Math.PI - 0.0001)
     return Float3((sin(pitch) * cos(yaw)).toFloat(), (-cos(pitch)).toFloat(), (sin(pitch) * sin(yaw)).toFloat())
