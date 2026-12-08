@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import com.arcgismaps.toolkit.featureforms.theme.EditableTextFieldColors
 import com.arcgismaps.toolkit.featureforms.theme.LocalColorScheme
 import com.arcgismaps.toolkit.featureforms.theme.LocalTypography
+import kotlinx.coroutines.flow.drop
 import kotlin.math.abs
 
 
@@ -114,9 +115,9 @@ internal fun BaseTextField(
     isError: Boolean,
     isRequired: Boolean,
     singleLine: Boolean,
+    hasValueExpression: Boolean,
     modifier: Modifier = Modifier,
     readOnly: Boolean = !isEditable,
-    hasValueExpression: Boolean,
     showCharacterCount: Boolean = false,
     keyboardType: KeyboardType = KeyboardType.Ascii,
     trailingIcon: ImageVector? = null,
@@ -141,16 +142,17 @@ internal fun BaseTextField(
         placeHolderIsEmpty = placeholder.isEmpty()
     )
     val typography = LocalTypography.current.editableTextFieldTypography
-    Column(modifier = modifier
-        .onFocusChanged {
-            isFocused = it.hasFocus
-            onFocusChange?.invoke(it.hasFocus)
-        }
-        .pointerInput(Unit) {
-            // any tap on a blank space will also dismiss the keyboard and clear focus
-            detectTapGestures { focusManager.clearFocus() }
-        }
-        .padding(15.dp)
+    Column(
+        modifier = modifier
+            .onFocusChanged {
+                isFocused = it.hasFocus
+                onFocusChange?.invoke(it.hasFocus)
+            }
+            .pointerInput(Unit) {
+                // any tap on a blank space will also dismiss the keyboard and clear focus
+                detectTapGestures { focusManager.clearFocus() }
+            }
+            .padding(15.dp)
     ) {
         if (isEditable) {
             OutlinedTextField(
@@ -241,8 +243,18 @@ internal fun BaseTextField(
     LaunchedEffect(textFieldState) {
         snapshotFlow {
             textFieldState.text
-        }.collect { newText ->
-            onValueChange(newText.toString())
+        } // drop the initial composed value
+            .drop(1)
+            .collect { newText ->
+                onValueChange(newText.toString())
+            }
+    }
+    LaunchedEffect(text) {
+        //
+        if (text != textFieldState.text.toString()) {
+            textFieldState.edit {
+                replace(0, textFieldState.text.length, text)
+            }
         }
     }
 }

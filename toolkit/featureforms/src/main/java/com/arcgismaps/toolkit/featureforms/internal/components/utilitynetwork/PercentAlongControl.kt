@@ -19,7 +19,10 @@ package com.arcgismaps.toolkit.featureforms.internal.components.utilitynetwork
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +31,7 @@ import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.arcgismaps.toolkit.featureforms.R
 import com.arcgismaps.utilitynetworks.UtilityAssociation
 import com.arcgismaps.utilitynetworks.UtilityElement
+import kotlin.math.roundToInt
 
 /**
  * A composable that represents a percent along control of a [UtilityAssociation]. This can
@@ -61,12 +66,9 @@ internal fun PercentAlongControl(
     onValueChanged: (Double) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var value by remember {
-        mutableDoubleStateOf(initialFraction)
-    }
-    val percent = (value * 100).toInt()
+    var percent by remember { mutableIntStateOf((initialFraction * 100).roundToInt()) }
     val sliderState = rememberSliderState(
-        value = value.toFloat()
+        value = initialFraction.toFloat(),
     )
     Card(
         modifier = modifier, colors = CardDefaults.cardColors(
@@ -86,7 +88,8 @@ internal fun PercentAlongControl(
             Slider(
                 state = sliderState,
                 onValueChange = {
-                    value = (it * 100).toInt() / 100.0
+                    percent = (it * 100).roundToInt()
+                    sliderState.value = it
                 },
                 enabled = enabled,
                 modifier = Modifier
@@ -95,7 +98,7 @@ internal fun PercentAlongControl(
                         this.contentDescription = "percent along slider"
                     },
                 onValueChangeFinished = {
-                    onValueChanged(value)
+                    onValueChanged(sliderState.value.toDouble())
                 }
             )
         }
@@ -109,6 +112,6 @@ private fun PercentAlongControlPreview() {
         initialFraction = 0.5,
         onValueChanged = {},
         enabled = true,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().safeDrawingPadding()
     )
 }
