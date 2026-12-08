@@ -18,11 +18,4 @@
 
 <resources>
     <string name="app_name">MapViewLocationDisplayApp</string>
-    <string name="location_permission_title">Location access is off</string>
-    <string name="location_permission_description">Allow approximate or precise location to show your location on the map. You can continue using the map without it. If the permission prompt no longer appears, enable location in app settings.</string>
-    <string name="location_permission_retry">Request location access</string>
-    <string name="location_permission_settings">Open app settings</string>
-    <string name="location_unavailable">Location unavailable</string>
-    <string name="location_settings">Open device location settings</string>
-    <string name="location_retry">Retry location</string>
 </resources>
