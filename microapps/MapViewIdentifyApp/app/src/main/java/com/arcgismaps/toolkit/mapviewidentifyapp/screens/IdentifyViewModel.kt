@@ -13,6 +13,7 @@ import com.arcgismaps.mapping.PortalItem
 import com.arcgismaps.mapping.Viewpoint
 import com.arcgismaps.mapping.layers.FeatureLayer
 import com.arcgismaps.mapping.view.SingleTapConfirmedEvent
+import com.arcgismaps.portal.Portal
 import com.arcgismaps.toolkit.geoviewcompose.MapViewProxy
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -53,20 +54,26 @@ class IdentifyViewModel : ViewModel() {
      *
      * @since 200.4.0
      */
-    private val featureLayer =
-        FeatureLayer.createWithItem(PortalItem("https://www.arcgis.com/home/item.html?id=9e2f2b544c954fda9cd13b7f3e6eebce"))
-
+    val portalItem = PortalItem(
+        Portal.arcGISOnline(Portal.Connection.Anonymous),
+        "9f3a674e998f461580006e626611f9ad"
+    )
     /**
      * A map containing the [featureLayer] with recent earthquake data.
      *
      * @since 200.4.0
      */
-    val arcGISMap = ArcGISMap(BasemapStyle.ArcGISDarkGray).apply {
-        operationalLayers.add(featureLayer)
-        // centers on Southeast Asia where there is a high frequency of earthquakes
-        initialViewpoint = Viewpoint(0.8, 130.0, 10e7)
-    }
+    val arcGISMap = ArcGISMap(portalItem)
 
+    private lateinit var featureLayer : FeatureLayer
+
+    init {
+        viewModelScope.launch {
+            arcGISMap.load()
+            arcGISMap.initialViewpoint = Viewpoint(40.559691, -111.869001, 150000.0)
+            featureLayer = arcGISMap.operationalLayers.filterIsInstance<FeatureLayer>().first()
+        }
+    }
     private var currentIdentifyJob: Job? = null
 
     /**
