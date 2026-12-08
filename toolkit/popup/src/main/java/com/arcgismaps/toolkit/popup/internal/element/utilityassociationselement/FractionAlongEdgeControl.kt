@@ -56,7 +56,7 @@ internal fun FractionAlongEdgeControl(
     modifier: Modifier = Modifier
 ) {
     val sliderState = remember(fraction) { SliderState(value = fraction) }
-    val percent = (sliderState.value * 100).roundToInt()
+    val percent = (sliderState.value * 100).toInt()
     Card(modifier = modifier) {
         Column(
             modifier = Modifier.padding(20.dp),
