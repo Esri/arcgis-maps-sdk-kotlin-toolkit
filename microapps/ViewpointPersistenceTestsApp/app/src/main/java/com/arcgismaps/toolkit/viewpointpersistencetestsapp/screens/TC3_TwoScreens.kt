@@ -1,11 +1,13 @@
 package com.arcgismaps.toolkit.viewpointpersistencetestsapp.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -19,9 +21,21 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -35,7 +49,11 @@ import com.arcgismaps.geometry.SpatialReference
 import com.arcgismaps.mapping.ArcGISMap
 import com.arcgismaps.mapping.BasemapStyle
 import com.arcgismaps.mapping.Viewpoint
+import com.arcgismaps.mapping.view.ScreenCoordinate
 import com.arcgismaps.toolkit.geoviewcompose.MapView
+import com.arcgismaps.toolkit.geoviewcompose.MapViewProxy
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -70,7 +88,7 @@ fun ChooseMapScreen(viewModel: TC3ViewModel, navController: NavController) {
                     .padding(it)
             ) {
                 items(viewModel.maps.size) {
-                    ChooseMapRow(map = viewModel.maps[it]) {
+                    ChooseMapRow(map = viewModel.maps[it], index = it) {
                         viewModel.selectMap(it)
                         navController.navigate("displayMap")
                     }
@@ -84,10 +102,12 @@ fun ChooseMapScreen(viewModel: TC3ViewModel, navController: NavController) {
 }
 
 @Composable
-fun ChooseMapRow(map: ArcGISMap, onClick: () -> Unit) {
+fun ChooseMapRow(map: ArcGISMap, index: Int, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
+            .semantics { testTagsAsResourceId = true }
+            .testTag("choose-map-$index")
             .clickable { onClick() },
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -103,6 +123,28 @@ fun ChooseMapRow(map: ArcGISMap, onClick: () -> Unit) {
 @Composable
 fun DisplayMapScreen(viewModel: TC3ViewModel, navController: NavController) {
     val map = viewModel.selectedMap.collectAsState().value
+    val mapViewProxy = remember { MapViewProxy() }
+    val density = LocalDensity.current.density
+    var mapSize by remember { mutableStateOf(IntSize.Zero) }
+    var mapPosition by remember { mutableStateOf("position:pending") }
+    LaunchedEffect(mapViewProxy, mapSize, density) {
+        mapPosition = "position:pending"
+        while (isActive) {
+            if (mapSize.width > 200 && mapSize.height > 0) {
+                val x = mapSize.width / 2.0
+                val y = mapSize.height / 2.0
+                val center = mapViewProxy.screenToLocationOrNull(ScreenCoordinate(x, y))
+                val right = mapViewProxy.screenToLocationOrNull(ScreenCoordinate(x + 100.0, y))
+                if (center != null && right != null && center.spatialReference == right.spatialReference) {
+                    val resolution = (right.x - center.x) / 100.0
+                    mapPosition = "position:${center.x},${center.y},$resolution,$density,${center.spatialReference?.wkid}"
+                } else {
+                    mapPosition = "position:pending"
+                }
+            }
+            delay(250)
+        }
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -116,12 +158,29 @@ fun DisplayMapScreen(viewModel: TC3ViewModel, navController: NavController) {
             )
         }
     ) { paddingValues ->
-        MapView(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
-            arcGISMap = map
-        )
+                .padding(paddingValues)
+                .onSizeChanged { mapSize = it }
+        ) {
+            MapView(
+                modifier = Modifier.matchParentSize(),
+                arcGISMap = map,
+                mapViewProxy = mapViewProxy
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .sizeIn(maxWidth = 160.dp, maxHeight = 160.dp)
+                    .fillMaxSize()
+                    .semantics {
+                        testTagsAsResourceId = true
+                        contentDescription = mapPosition
+                    }
+                    .testTag("map-center-comparison")
+            )
+        }
     }
 }
 

@@ -1,0 +1,57 @@
+appId: com.arcgismaps.toolkit.viewpointpersistencetestsapp
+name: "TC 3.1: Select the Same Map Twice"
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- setOrientation: PORTRAIT
+- launchApp:
+    stopApp: true
+- tapOn: "TC 3: Two Screens"
+- tapOn:
+    id: choose-map-0
+- waitForAnimationToEnd:
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: map-center-comparison
+      text: "position:.*,.*,.*,.*,.*"
+    timeout: 30000
+- copyTextFrom:
+    id: map-center-comparison
+- runScript: scripts/read-map-position.js
+- evalScript: ${output.targetLatitude = 33.8121}
+- evalScript: ${output.targetLongitude = -117.9190}
+- runScript: scripts/check-initial-viewpoint.js
+- assertTrue:
+    condition: ${output.initialMatches}
+    label: First map starts at its configured initial viewpoint
+- evalScript: ${output.firstInitial = output.current}
+- swipe:
+    start: 50%, 55%
+    end: 70%, 55%
+    duration: 1000
+- waitForAnimationToEnd:
+    timeout: 15000
+- copyTextFrom:
+    id: map-center-comparison
+- runScript: scripts/read-map-position.js
+- assertTrue:
+    condition: ${Math.abs(output.current.x - output.firstInitial.x) > 1000}
+    label: First map moved away from its initial viewpoint
+- tapOn: "Back"
+- tapOn:
+    id: choose-map-0
+- waitForAnimationToEnd:
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: map-center-comparison
+      text: "position:.*,.*,.*,.*,.*"
+    timeout: 30000
+- copyTextFrom:
+    id: map-center-comparison
+- runScript: scripts/read-map-position.js
+- runScript: scripts/check-initial-viewpoint.js
+- assertTrue:
+    condition: ${output.initialMatches}
+    label: Reselecting the first map restores its configured initial viewpoint

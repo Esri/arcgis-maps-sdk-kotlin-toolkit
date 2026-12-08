@@ -51,6 +51,9 @@ import com.arcgismaps.toolkit.geoviewcompose.ViewpointPersistence
  * @param useSquareAspectRatio whether to use a square aspect ratio for the MapView
  * @param showComparisonRegion whether to expose the map center for visual tests
  * @param fixedSquareSize an optional fixed size for a square MapView
+ * @param comparisonTag the test tag for the comparison region
+ * @param onCenterAndScaleChanged callback for the current center-and-scale viewpoint
+ * @param onNavigationChanged callback for the map navigation state
  */
 @Composable
 fun MapViewWithConfigurablePersistence(
@@ -61,7 +64,10 @@ fun MapViewWithConfigurablePersistence(
     useSquareAspectRatio: Boolean = true,
     mapViewProxy: MapViewProxy? = null,
     showComparisonRegion: Boolean = false,
-    fixedSquareSize: Dp? = null
+    fixedSquareSize: Dp? = null,
+    comparisonTag: String = "map-center-comparison",
+    onCenterAndScaleChanged: ((Viewpoint) -> Unit)? = null,
+    onNavigationChanged: ((Boolean) -> Unit)? = null
 ) {
     var centerViewpoint by remember { mutableStateOf<Viewpoint?>(null) }
     var boundingViewpoint by remember { mutableStateOf<Viewpoint?>(null) }
@@ -85,39 +91,56 @@ fun MapViewWithConfigurablePersistence(
                     modifier = Modifier.matchParentSize(),
                     viewpointPersistence = viewpointPersistence,
                     mapViewProxy = mapViewProxy,
-                    onViewpointChangedForCenterAndScale = if (showComparisonRegion) {
-                        { centerViewpoint = it }
+                    onViewpointChangedForCenterAndScale = if (showComparisonRegion || onCenterAndScaleChanged != null) {
+                        {
+                            centerViewpoint = it
+                            onCenterAndScaleChanged?.invoke(it)
+                        }
                     } else null,
                     onViewpointChangedForBoundingGeometry = if (showComparisonRegion) {
                         { boundingViewpoint = it }
-                    } else null
+                    } else null,
+                    onNavigationChanged = onNavigationChanged
                 )
                 if (showComparisonRegion) {
-                    val centerAndScale = centerViewpoint
-                    val center = centerAndScale?.targetGeometry as? Point
-                    val bounds = boundingViewpoint?.targetGeometry?.extent
-                    val viewpointData = if (centerAndScale != null && center != null && bounds != null) {
-                        "viewpoint:${center.x},${center.y},${centerAndScale.targetScale}," +
-                            "${bounds.xMin},${bounds.yMin},${bounds.xMax},${bounds.yMax}," +
-                            "${center.spatialReference?.wkid}"
-                    } else {
-                        "viewpoint:pending"
-                    }
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .sizeIn(maxWidth = 160.dp, maxHeight = 160.dp)
-                            .fillMaxSize()
-                            .semantics {
-                                testTagsAsResourceId = true
-                                contentDescription = viewpointData
-                            }
-                            .testTag("map-center-comparison")
+                    MapViewComparisonRegion(
+                        centerViewpoint = centerViewpoint,
+                        boundingViewpoint = boundingViewpoint,
+                        tag = comparisonTag,
+                        modifier = Modifier.align(Alignment.Center)
                     )
                 }
             }
         }
     }
+}
+
+@Composable
+fun MapViewComparisonRegion(
+    centerViewpoint: Viewpoint?,
+    boundingViewpoint: Viewpoint?,
+    tag: String,
+    modifier: Modifier = Modifier
+) {
+    val center = centerViewpoint?.targetGeometry as? Point
+    val bounds = boundingViewpoint?.targetGeometry?.extent
+    val viewpointData = if (centerViewpoint != null && center != null && bounds != null) {
+        "viewpoint:${center.x},${center.y},${centerViewpoint.targetScale}," +
+            "${bounds.xMin},${bounds.yMin},${bounds.xMax},${bounds.yMax}," +
+            "${center.spatialReference?.wkid}"
+    } else {
+        "viewpoint:pending"
+    }
+    Box(
+        modifier = modifier
+            .sizeIn(maxWidth = 160.dp, maxHeight = 160.dp)
+            .fillMaxSize()
+            .semantics {
+                testTagsAsResourceId = true
+                contentDescription = viewpointData
+            }
+            .testTag(tag)
+    )
 }
 
 /**

@@ -1,0 +1,125 @@
+appId: com.arcgismaps.toolkit.viewpointpersistencetestsapp
+name: "TC 2.1: Individual MapView Persistence"
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- setOrientation: PORTRAIT
+- launchApp:
+    stopApp: true
+- tapOn: "TC 2: Two MapViews"
+- assertVisible: "ByCenterAndScale"
+- assertVisible: "ByBoundingGeometry"
+- waitForAnimationToEnd:
+    timeout: 15000
+- repeat:
+    times: 4
+    commands:
+      - doubleTapOn:
+          id: top-map-comparison
+      - doubleTapOn:
+          id: bottom-map-comparison
+      - waitForAnimationToEnd:
+          timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: top-map-comparison
+      text: "viewpoint:.*,.*,.*,.*,.*,.*,.*,.*"
+    timeout: 30000
+- copyTextFrom:
+    id: top-map-comparison
+- runScript: scripts/read-viewpoint.js
+- evalScript: ${output.topInitial = output.current}
+- extendedWaitUntil:
+    visible:
+      id: bottom-map-comparison
+      text: "viewpoint:.*,.*,.*,.*,.*,.*,.*,.*"
+    timeout: 30000
+- copyTextFrom:
+    id: bottom-map-comparison
+- runScript: scripts/read-viewpoint.js
+- evalScript: ${output.bottomInitial = output.current}
+- swipe:
+    start: 50%, 34%
+    end: 60%, 34%
+    duration: 1000
+- swipe:
+    start: 50%, 78%
+    end: 40%, 78%
+    duration: 1000
+- waitForAnimationToEnd:
+    timeout: 15000
+- copyTextFrom:
+    id: top-map-comparison
+- runScript: scripts/read-viewpoint.js
+- assertTrue:
+    condition: ${Math.abs(output.current.x - output.topInitial.x) > 100000 && output.current.xMin > -20037508 && output.current.xMax < 20037508}
+    label: Upper map moved without crossing the antimeridian
+- evalScript: ${output.topExpected = output.current}
+- copyTextFrom:
+    id: bottom-map-comparison
+- runScript: scripts/read-viewpoint.js
+- assertTrue:
+    condition: ${Math.abs(output.current.x - output.bottomInitial.x) > 100000 && output.current.xMin > -20037508 && output.current.xMax < 20037508 && Math.abs(output.current.x - output.topExpected.x) > 100000}
+    label: Lower map moved to a different viewpoint without crossing the antimeridian
+- evalScript: ${output.bottomExpected = output.current}
+
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: top-map-comparison
+      text: "viewpoint:.*,.*,.*,.*,.*,.*,.*,.*"
+    timeout: 30000
+- copyTextFrom:
+    id: top-map-comparison
+- runScript: scripts/read-viewpoint.js
+- evalScript: ${output.expected = output.topExpected}
+- runScript: scripts/compare-viewpoints.js
+- assertTrue:
+    condition: ${output.centerMatches}
+    label: Upper map retains its center and scale in landscape
+- extendedWaitUntil:
+    visible:
+      id: bottom-map-comparison
+      text: "viewpoint:.*,.*,.*,.*,.*,.*,.*,.*"
+    timeout: 30000
+- copyTextFrom:
+    id: bottom-map-comparison
+- runScript: scripts/read-viewpoint.js
+- evalScript: ${output.expected = output.bottomExpected}
+- runScript: scripts/compare-viewpoints.js
+- assertTrue:
+    condition: ${output.verticalBoundsMatch}
+    label: Lower map retains its center and vertical boundaries in landscape
+- evalScript: ${output.bottomLandscape = output.current}
+
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: top-map-comparison
+      text: "viewpoint:.*,.*,.*,.*,.*,.*,.*,.*"
+    timeout: 30000
+- copyTextFrom:
+    id: top-map-comparison
+- runScript: scripts/read-viewpoint.js
+- evalScript: ${output.expected = output.topExpected}
+- runScript: scripts/compare-viewpoints.js
+- assertTrue:
+    condition: ${output.centerMatches}
+    label: Upper map retains its center and scale in portrait
+- extendedWaitUntil:
+    visible:
+      id: bottom-map-comparison
+      text: "viewpoint:.*,.*,.*,.*,.*,.*,.*,.*"
+    timeout: 30000
+- copyTextFrom:
+    id: bottom-map-comparison
+- runScript: scripts/read-viewpoint.js
+- evalScript: ${output.expected = output.bottomLandscape}
+- runScript: scripts/compare-viewpoints.js
+- assertTrue:
+    condition: ${output.horizontalBoundsMatch}
+    label: Lower map retains its center and landscape horizontal boundaries in portrait

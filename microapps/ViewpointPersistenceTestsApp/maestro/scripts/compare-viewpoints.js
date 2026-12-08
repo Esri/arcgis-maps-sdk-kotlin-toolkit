@@ -22,6 +22,12 @@ const heightDifference = Math.abs((actual.yMax - actual.yMin) - height);
 output.boundsMatch = Math.abs(boundingCenterX - expectedBoundingCenterX) <= positionTolerance &&
   Math.abs(boundingCenterY - expectedBoundingCenterY) <= positionTolerance &&
   widthDifference <= positionTolerance && heightDifference <= positionTolerance;
+output.verticalBoundsMatch = Math.abs(boundingCenterX - expectedBoundingCenterX) <= positionTolerance &&
+  Math.abs(actual.yMin - expected.yMin) <= positionTolerance &&
+  Math.abs(actual.yMax - expected.yMax) <= positionTolerance;
+output.horizontalBoundsMatch = Math.abs(boundingCenterY - expectedBoundingCenterY) <= positionTolerance &&
+  Math.abs(actual.xMin - expected.xMin) <= positionTolerance &&
+  Math.abs(actual.xMax - expected.xMax) <= positionTolerance;
 
 console.log("Center deltas: " + centerDifferenceX + ", " + centerDifferenceY +
   "; relative scale delta: " + scaleDifference);

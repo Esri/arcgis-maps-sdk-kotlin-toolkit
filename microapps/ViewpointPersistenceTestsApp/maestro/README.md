@@ -1,6 +1,7 @@
 # Maestro viewpoint persistence test
 
-Implements TC 1.1 through TC 1.7 from the
+Implements TC 1.1 through TC 1.7, TC 2.1, TC 3.1–3.2, TC 4.1, TC 5.1,
+and TC 6.1 from the
 [manual test steps](https://devtopia.esri.com/runtime/kotlin/blob/main/doc/testing/viewpoint_persistence_manual_test_steps.md).
 Uses local Maestro CLI 2.13.0; no cloud upload or AI assertions are needed.
 
@@ -8,7 +9,7 @@ Uses local Maestro CLI 2.13.0; no cloud upload or AI assertions are needed.
 
 Install `ViewpointPersistenceTestsApp` on an Android emulator with working
 basemap access. Confirm the map renders before running the tests. TC 1.2–1.7
-need the current test app, which exposes a center-region selector for Maestro.
+and TC 2.1–6.1 need the current test app, which exposes selectors for Maestro.
 From the repository root, build and install it with:
 
 ```bash
@@ -155,3 +156,62 @@ For a negative control, add `-e TEST_PERSISTENCE=None` to any of these flow
 commands. It should fail at the first **landscape persistence** assertion, not
 during setup or navigation. All five controls were checked on the prepared
 emulator.
+
+## TC 2.1: Two MapViews
+
+```bash
+maestro test --no-ansi --device emulator-5554 microapps/ViewpointPersistenceTestsApp/maestro/tc2-1-two-mapviews.yaml
+```
+
+The flow zooms both maps, pans them in opposite directions, and verifies that
+the upper map retains its center and scale across both rotations. For the
+lower map it checks the vertical bounds in landscape, then the landscape
+horizontal bounds on returning to portrait, as the map's aspect ratio changes.
+The screen-percentage swipes are calibrated for the prepared emulator.
+
+## TC 3.1–3.2: Map selection
+
+```bash
+maestro test --no-ansi --device emulator-5554 microapps/ViewpointPersistenceTestsApp/maestro/tc3-1-select-same-map.yaml
+maestro test --no-ansi --device emulator-5554 microapps/ViewpointPersistenceTestsApp/maestro/tc3-2-select-different-maps.yaml
+```
+
+These flows check each configured initial center and scale, pan the first map,
+then navigate back and reselect the same map or select the second and then
+the first. The display screen exposes its actual center and projected meters
+per pixel through `MapViewProxy`; this also works when the initial
+viewpoint-change event occurs before callbacks are collecting. The flows
+compare projected centers within 1,000 meters and resolution within 1% of the
+configured scale, using 96 logical pixels per inch and the device density.
+
+## TC 4.1 and 5.1: Scene camera persistence
+
+```bash
+maestro test --no-ansi --device emulator-5554 microapps/ViewpointPersistenceTestsApp/maestro/tc4-1-scene-camera-persistence.yaml
+maestro test --no-ansi --device emulator-5554 microapps/ViewpointPersistenceTestsApp/maestro/tc5-1-local-scene-camera-persistence.yaml
+```
+
+Each flow sets a camera with nonzero heading, pitch, and roll, pans the scene,
+then compares camera position and all three angles after each rotation. The
+test app's camera selector exposes actual camera callbacks; a missing camera
+is a setup failure, not a passing comparison.
+
+The prepared emulator's local scene reports a critical graphics-driver error:
+its API/shader version is 3.0, below the SDK's required 3.2. TC 5.1 therefore
+cannot reach the camera assertion on that emulator. Run it on a supported
+device. The manual steps also note that `LocalSceneView` currently persists
+center and scale rather than the camera; the flow deliberately checks the
+full camera and may expose that limitation.
+
+## TC 6.1: Persistence during animation
+
+```bash
+maestro test --no-ansi --device emulator-5554 microapps/ViewpointPersistenceTestsApp/maestro/tc6-1-animation-persistence.yaml
+```
+
+The flow starts the 30-second animation, checks that navigation is running,
+then rotates. The test app exposes the last observed center and scale captured
+when Compose saves state, including whether navigation was active. The flow
+checks that the restored center and scale match that snapshot after navigation
+has remained idle for three seconds. It also checks that the animation moved
+the map before rotation.
