@@ -1,0 +1,86 @@
+appId: com.arcgismaps.toolkit.viewpointpersistencetestsapp
+name: "TC 1.5: Non-zero Frame Bounding Geometry"
+env:
+  PERSISTENCE: "${typeof TEST_PERSISTENCE === 'undefined' ? 'ByBoundingGeometry' : TEST_PERSISTENCE}"
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- setOrientation: PORTRAIT
+- launchApp:
+    stopApp: true
+- tapOn: "TC 1: Single MapView"
+- tapOn: "Use fixed map size"
+- tapOn: "Viewpoint Persistence Options"
+- tapOn: ${PERSISTENCE}
+- assertVisible: ${PERSISTENCE}
+- waitForAnimationToEnd:
+    timeout: 15000
+- doubleTapOn:
+    id: map-center-comparison
+- waitForAnimationToEnd:
+    timeout: 15000
+- copyTextFrom:
+    id: map-center-comparison
+- runScript: scripts/read-viewpoint.js
+- assertTrue:
+    condition: ${Math.abs(output.current.x) < 20037508}
+    label: The map starts in frame zero
+
+- repeat:
+    times: 30
+    while:
+      true: ${output.current.x < 100187542}
+    commands:
+      - swipe:
+          start: 60%, 56%
+          end: 40%, 56%
+          duration: 1000
+      - waitForAnimationToEnd:
+          timeout: 15000
+      - copyTextFrom:
+          id: map-center-comparison
+      - runScript: scripts/read-viewpoint.js
+- assertTrue:
+    condition: ${output.current.x >= 100187542}
+    label: Panning east crossed the antimeridian three times
+- evalScript: ${output.expected = output.current}
+- takeScreenshot:
+    path: navigated-portrait
+    cropOn:
+      text: MapView
+
+- setOrientation: LANDSCAPE_LEFT
+- assertVisible: ${PERSISTENCE}
+- waitForAnimationToEnd:
+    timeout: 15000
+- copyTextFrom:
+    id: map-center-comparison
+- runScript: scripts/read-viewpoint.js
+- runScript: scripts/compare-viewpoints.js
+- assertTrue:
+    condition: ${output.boundsMatch}
+    label: Landscape retains the panned map boundaries
+- assertScreenshot:
+    path: navigated-portrait.png
+    cropOn:
+      text: MapView
+    thresholdPercentage: 85
+    label: Landscape visually retains the panned map
+
+- setOrientation: PORTRAIT
+- assertVisible: ${PERSISTENCE}
+- waitForAnimationToEnd:
+    timeout: 15000
+- copyTextFrom:
+    id: map-center-comparison
+- runScript: scripts/read-viewpoint.js
+- runScript: scripts/compare-viewpoints.js
+- assertTrue:
+    condition: ${output.boundsMatch}
+    label: Returning to portrait retains the panned map boundaries
+- assertScreenshot:
+    path: navigated-portrait.png
+    cropOn:
+      text: MapView
+    thresholdPercentage: 85
+    label: Portrait visually retains the panned map
