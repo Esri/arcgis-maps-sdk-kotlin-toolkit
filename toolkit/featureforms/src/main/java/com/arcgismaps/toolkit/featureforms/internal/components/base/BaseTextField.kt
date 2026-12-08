@@ -140,10 +140,7 @@ internal fun BaseTextField(
     }
     val contentLength = "${text.length}"
     val isSupportingTextAvailable = supportingText.isNotEmpty() || (showCharacterCount && isFocused)
-    val colors = LocalColorScheme.current.editableTextFieldColors.toTextFieldColors(
-        textIsEmpty = text.isEmpty(),
-        placeHolderIsEmpty = placeholder.isEmpty()
-    )
+    val colors = LocalColorScheme.current.editableTextFieldColors.toTextFieldColors()
     val typography = LocalTypography.current.editableTextFieldTypography
     Column(
         modifier = modifier
@@ -375,32 +372,14 @@ internal fun Modifier.preventParentScrollWhenAtBounds(): Modifier {
 }
 
 @Composable
-internal fun EditableTextFieldColors.toTextFieldColors(
-    textIsEmpty: Boolean,
-    placeHolderIsEmpty: Boolean
-): TextFieldColors {
-    // transform placeholder colors into text colors
-    val transformPlaceHolderColors = textIsEmpty && !placeHolderIsEmpty
-    val transformedFocusedTextColor = if (transformPlaceHolderColors) {
-        // if placeholder is visible, make it lighter than the actual input text color
-        focusedPlaceholderColor
-    } else {
-        focusedTextColor
-    }
-    val transformedUnFocusedTextColor = if (transformPlaceHolderColors) {
-        unfocusedPlaceholderColor
-    } else {
-        unfocusedTextColor
-    }
-    val transformedErrorTextColor = if (transformPlaceHolderColors) {
-        errorPlaceholderColor
-    } else {
-        errorTextColor
-    }
+internal fun EditableTextFieldColors.toTextFieldColors(): TextFieldColors {
     return TextFieldDefaults.colors(
-        focusedTextColor = transformedFocusedTextColor,
-        unfocusedTextColor = transformedUnFocusedTextColor,
-        errorTextColor = transformedErrorTextColor,
+        focusedTextColor = focusedTextColor,
+        unfocusedTextColor = unfocusedTextColor,
+        errorTextColor = errorTextColor,
+        focusedPlaceholderColor = focusedPlaceholderColor,
+        unfocusedPlaceholderColor = unfocusedPlaceholderColor,
+        errorPlaceholderColor = errorPlaceholderColor,
         focusedContainerColor = focusedContainerColor,
         unfocusedContainerColor = unfocusedContainerColor,
         errorContainerColor = errorContainerColor,

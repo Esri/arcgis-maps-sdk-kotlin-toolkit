@@ -114,7 +114,7 @@ class ComboBoxFieldTests : FeatureFormTestRunner(
         val formElement = featureForm.getFieldFormElementWithLabel("Combo Integer")
         assertThat(formElement).isNotNull()
         val input = formElement!!.input as ComboBoxFormInput
-        // find the field with the the label
+        // find the field with the label
         val comboBoxField = composeTestRule.onNodeWithText(formElement.label)
         // assert it is displayed and not focused
         comboBoxField.assertIsDisplayed()
@@ -131,7 +131,8 @@ class ComboBoxFieldTests : FeatureFormTestRunner(
         // due to the use of the PlaceHolderTransformation)
         comboBoxField.assertTextEquals(
             formElement.label,
-            input.noValueLabel.ifEmpty { context.getString(R.string.no_value) }
+            input.noValueLabel.ifEmpty { context.getString(R.string.no_value) },
+            includeEditableText = false
         )
         // validate that the options icon is visible
         val optionsIconNode =
@@ -226,7 +227,11 @@ class ComboBoxFieldTests : FeatureFormTestRunner(
             composeTestRule.onNodeWithContentDescription(comboBoxDialogDoneButtonSemanticLabel)
         doneButton.performClick()
         // validate the selection has changed
-        comboBoxField.assertTextEquals(formElement.label, noValueLabel)
+        comboBoxField.assertTextEquals(
+            formElement.label,
+            noValueLabel,
+            includeEditableText = false
+        )
     }
 
     /**
@@ -261,7 +266,11 @@ class ComboBoxFieldTests : FeatureFormTestRunner(
             composeTestRule.onNodeWithContentDescription(comboBoxDialogDoneButtonSemanticLabel)
                 .performClick()
         // assert "Enter Value" placeholder is visible
-        comboBoxField.assertTextEquals(requiredLabel, context.getString(R.string.enter_value))
+        comboBoxField.assertTextEquals(
+            requiredLabel,
+            context.getString(R.string.enter_value),
+            includeEditableText = false
+        )
         // validate required text is visible and is in error color
         comboBoxField.onChildWithText(context.getString(R.string.required))
             .assertTextColor(errorTextColor!!)
@@ -299,14 +308,18 @@ class ComboBoxFieldTests : FeatureFormTestRunner(
         val formElement = featureForm.getFieldFormElementWithLabel("Combo No Value False")
         assertThat(formElement).isNotNull()
         val input = formElement!!.input as ComboBoxFormInput
-        // find the field with the the label
+        // find the field with the label
         val comboBoxField = composeTestRule.onNodeWithText(formElement.label)
         // assert it is displayed and not focused
         comboBoxField.assertIsDisplayed()
         comboBoxField.assertIsNotFocused()
-        // validate that the pre-populated value shown shown in accurate and as expected and that
-        // no placeholder is visible. blank space is used here due to PlaceHolderTransformation
-        comboBoxField.assertTextEquals(formElement.label, " ")
+        // validate that the pre-populated value shown is accurate and as expected and that
+        // no placeholder is visible
+        comboBoxField.assertTextEquals(
+            formElement.label,
+            "",
+            includeEditableText = false
+        )
 
         // open the picker
         comboBoxField.performClick()
