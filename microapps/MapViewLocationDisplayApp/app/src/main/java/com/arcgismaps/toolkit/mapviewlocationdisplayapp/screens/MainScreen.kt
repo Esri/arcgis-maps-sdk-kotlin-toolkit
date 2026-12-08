@@ -18,16 +18,11 @@
 
 package com.arcgismaps.toolkit.mapviewlocationdisplayapp.screens
 
-import android.content.Intent
-import android.provider.Settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,20 +31,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.arcgismaps.location.LocationDataSourceStatus
 import com.arcgismaps.location.LocationDisplayAutoPanMode
 import com.arcgismaps.mapping.ArcGISMap
@@ -57,7 +46,6 @@ import com.arcgismaps.mapping.BasemapStyle
 import com.arcgismaps.mapping.view.LocationDisplay
 import com.arcgismaps.toolkit.geoviewcompose.MapView
 import com.arcgismaps.toolkit.geoviewcompose.rememberLocationDisplay
-import com.arcgismaps.toolkit.mapviewlocationdisplayapp.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -65,45 +53,23 @@ import kotlinx.coroutines.launch
  * Displays a composable [com.arcgismaps.toolkit.geoviewcompose.MapView] with a [LocationDisplay] obtained
  * with [rememberLocationDisplay].
  * The location display can be started/stopped using a [Switch].
- * If the location display fails to start, an error card is displayed above the map.
+ * If the location display fails to start, an error message is displayed below the switch.
  * An action button provides a choice of [LocationDisplayAutoPanMode] options. Upon selecting an
  * option, the auto pan mode of the location display is set.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(
-    hasLocationPermission: Boolean,
-    showPermissionDenied: Boolean,
-    onRequestPermission: () -> Unit,
-    onOpenSettings: () -> Unit
-) {
+fun MainScreen() {
     val scope = rememberCoroutineScope()
     val arcGISMap = remember { ArcGISMap(BasemapStyle.ArcGISImagery) }
     var checked by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
-    val locationDisplay = rememberLocationDisplay()
-    fun startLocationDisplay() {
-        errorMessage = ""
-        locationDisplay.start(scope) { result ->
-            checked = result.isSuccess
-            result.onFailure { error ->
+    val locationDisplay = rememberLocationDisplay {
+        start(scope) {
+            checked = it.isSuccess
+            it.onFailure { error ->
                 errorMessage = error.message ?: "Failed to start location display"
             }
-        }
-    }
-
-    LaunchedEffect(hasLocationPermission, locationDisplay) {
-        if (hasLocationPermission) {
-            errorMessage = ""
-            val result = locationDisplay.dataSource.start()
-            checked = result.isSuccess
-            result.onFailure { error ->
-                errorMessage = error.message ?: "Failed to start location display"
-            }
-        } else {
-            locationDisplay.dataSource.stop()
-            checked = false
-            errorMessage = ""
         }
     }
 
@@ -115,18 +81,27 @@ fun MainScreen(
                     Text("MapView Location Display App")
                 },
                 actions = {
-                    Switch(
-                        checked,
-                        enabled = hasLocationPermission,
-                        onCheckedChange = {
-                            if (locationDisplay.isStarted) {
-                                locationDisplay.stop(scope)
-                                checked = false
-                            } else {
-                                startLocationDisplay()
+                    Column {
+                        Switch(
+                            checked,
+                            onCheckedChange = {
+                                if (locationDisplay.isStarted) {
+                                    locationDisplay.stop(scope)
+                                    checked = false
+                                } else {
+                                    locationDisplay.start(scope) { result ->
+                                        checked = result.isSuccess
+                                        result.onFailure { error ->
+                                            errorMessage = error.message ?: "Failed to start location display"
+                                        }
+                                    }
+                                }
                             }
+                        )
+                        if (errorMessage.isNotEmpty()) {
+                            Text(errorMessage)
                         }
-                    )
+                    }
                     IconButton(
                         onClick = {
                             actionsExpanded = !actionsExpanded
@@ -144,69 +119,13 @@ fun MainScreen(
             )
         },
     ) { innerPadding ->
-        Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-            if (showPermissionDenied) {
-                LocationPermissionDenied(onRequestPermission, onOpenSettings)
-            } else if (hasLocationPermission && errorMessage.isNotEmpty()) {
-                val context = LocalContext.current
-                LocationDisplayError(
-                    errorMessage = errorMessage,
-                    onRetry = ::startLocationDisplay,
-                    onOpenLocationSettings = {
-                        context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-                    }
-                )
-            }
-            MapView(
-                arcGISMap,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                locationDisplay = locationDisplay
-            )
-        }
-    }
-}
-
-@Composable
-internal fun LocationDisplayError(
-    errorMessage: String,
-    onRetry: () -> Unit,
-    onOpenLocationSettings: () -> Unit
-) {
-    Card(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.location_unavailable))
-            Text(
-                errorMessage,
-                modifier = Modifier.padding(vertical = 8.dp),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            TextButton(onClick = onOpenLocationSettings) {
-                Text(stringResource(R.string.location_settings))
-            }
-            TextButton(onClick = onRetry) {
-                Text(stringResource(R.string.location_retry))
-            }
-        }
-    }
-}
-
-@Composable
-private fun LocationPermissionDenied(onRequestPermission: () -> Unit, onOpenSettings: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.location_permission_title))
-            Text(
-                stringResource(R.string.location_permission_description),
-                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
-            )
-            Button(onClick = onRequestPermission) {
-                Text(stringResource(R.string.location_permission_retry))
-            }
-            TextButton(onClick = onOpenSettings) {
-                Text(stringResource(R.string.location_permission_settings))
-            }
-        }
+        MapView(
+            arcGISMap,
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize(),
+            locationDisplay = locationDisplay
+        )
     }
 }
 

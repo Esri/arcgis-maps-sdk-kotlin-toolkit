@@ -52,7 +52,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.arcgismaps.toolkit.geoviewcompose.MapView
 import com.arcgismaps.toolkit.mapviewidentifyapp.R
 
-private val detailsHeight = 400.dp
+private val detailsHeight = 200.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,7 +128,8 @@ private fun IdentifyDetails(
         } else {
             LazyColumn {
                 items(identifiedAttributes.size) { i ->
-                    AttributeRow(identifiedAttributes.entries.elementAt(i))
+                    val entry = identifiedAttributes.entries.elementAt(i)
+                    AttributeRow(entry)
                 }
             }
         }

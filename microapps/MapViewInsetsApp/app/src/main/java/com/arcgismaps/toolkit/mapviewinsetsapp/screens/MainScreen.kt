@@ -33,7 +33,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -122,14 +121,11 @@ fun MainScreen(modifier: Modifier) {
             Text("Reset Insets")
         }
 
-        key(leftText,rightText,bottomText,topText) {
-            MapView(
-                arcGISMap,
-                modifier = Modifier.fillMaxSize(),
-                insets = insets
-            )
-        }
-
+        MapView(
+            arcGISMap,
+            modifier = Modifier.fillMaxSize(),
+            insets = insets
+        )
     }
 }
 
