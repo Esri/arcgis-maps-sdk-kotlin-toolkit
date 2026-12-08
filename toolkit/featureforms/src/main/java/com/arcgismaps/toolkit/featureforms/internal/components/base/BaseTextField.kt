@@ -45,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -126,6 +127,8 @@ internal fun BaseTextField(
     trailingContent: (@Composable () -> Unit)? = null
 ) {
     val textFieldState = rememberTextFieldState(initialText = text)
+    val latestText by rememberUpdatedState(text)
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
     val focusManager = LocalFocusManager.current
     var isFocused by remember { mutableStateOf(false) }
     val title = remember(isRequired, isEditable) {
@@ -245,12 +248,16 @@ internal fun BaseTextField(
             textFieldState.text
         } // drop the initial composed value
             .drop(1)
-            .collect { newText ->
-                onValueChange(newText.toString())
+            .collect { charSequence ->
+                val newText = charSequence.toString()
+                // Guard against duplicate events
+                if (newText != latestText) {
+                    currentOnValueChange(newText)
+                }
             }
     }
     LaunchedEffect(text) {
-        //
+        // Update the underlying textFieldState only when the internal value does not match
         if (text != textFieldState.text.toString()) {
             textFieldState.edit {
                 replace(0, textFieldState.text.length, text)
@@ -483,4 +490,3 @@ private fun MultiLineTextFieldPreview() {
         )
     }
 }
-
