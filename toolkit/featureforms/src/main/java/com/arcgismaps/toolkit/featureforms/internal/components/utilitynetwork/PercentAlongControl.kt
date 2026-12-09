@@ -62,6 +62,8 @@ internal fun PercentAlongControl(
     val sliderState = rememberSliderState(
         value = initialFraction.toFloat(),
     )
+    // Drive percent value from the stored double
+    var percent = (initialFraction * 100).roundToInt()
     Card(
         modifier = modifier, colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceBright
@@ -76,14 +78,14 @@ internal fun PercentAlongControl(
                 title = stringResource(R.string.percent_along),
                 value = stringResource(
                     R.string.percent_along_edge,
-                    // cast to double here because the summary page uses the raw double value
-                    (sliderState.value.toDouble() * 100).roundToInt()
+                    percent
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
             Slider(
                 state = sliderState,
                 onValueChange = {
+                    percent = (it.toDouble() * 100).roundToInt()
                     sliderState.value = it
                 },
                 enabled = enabled,
