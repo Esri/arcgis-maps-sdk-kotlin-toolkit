@@ -37,7 +37,7 @@ class ToolkitPublicationConventionPlugin : Plugin<Project> {
         val repositoryUrl = project.requiredProperty("artifactoryUrl")
         val username = project.requiredProperty("artifactoryUsername")
         val password = project.requiredProperty("artifactoryPassword")
-        val artifactVersion = VersionProvider.artifactVersionProvider(project, isInternal = true)
+        val artifactVersion = VersionProvider.toolkitPublicationVersionProvider(project)
 
         project.pluginManager.apply(MavenPublishPlugin::class.java)
         project.extensions.configure<PublishingExtension> {

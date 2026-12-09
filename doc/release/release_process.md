@@ -2,9 +2,8 @@
 
 #### Release of individual toolkit components
 
-Every Toolkit component module under `toolkit/` is published. The BOM and KDoc projects are build
-infrastructure, and the root `template` project is a starter scaffold; none is a component artifact.
-Each component has its own module and Maven publication.
+All toolkit components are releasable individually.
+Each toolkit component has its own module in the `toolkit` folder, with support for publishing to a Maven repo.
 
 In addition, a thin script to release all components at once will be implemented.
 

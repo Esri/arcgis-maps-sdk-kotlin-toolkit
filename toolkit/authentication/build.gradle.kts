@@ -45,7 +45,6 @@ dependencies {
     implementation(libs.bundles.icons)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.browser)
-    androidTestImplementation(project(":microapps-lib"))
 
     // uiautomator
     androidTestImplementation(libs.androidx.uiautomator)

@@ -41,7 +41,7 @@ class ArcGISMapsBomConventionPlugin : Plugin<Project> {
         val artifactoryPassword = property("artifactoryPassword").toString()
 
         // Use centralized version provider, publish using internal `buildnum.txt` as source
-        val artifactVersionProvider = VersionProvider.artifactVersionProvider(project, true)
+        val artifactVersion = VersionProvider.toolkitPublicationVersionProvider(project).get()
         val artifactoryArtifactId = "$artifactoryArtifactBaseId-${project.name}"
 
         /**
@@ -56,7 +56,7 @@ class ArcGISMapsBomConventionPlugin : Plugin<Project> {
                 create("bom", MavenPublication::class.java) {
                     groupId = artifactoryGroupId
                     artifactId = artifactoryArtifactId
-                    version = artifactVersionProvider.get()
+                    version = artifactVersion
 
                     from(components.getByName("javaPlatform"))
                 }
@@ -73,7 +73,7 @@ class ArcGISMapsBomConventionPlugin : Plugin<Project> {
         }
 
         val componentConstraints = toolkitProjects().map { component ->
-            "$artifactoryGroupId:$artifactoryArtifactBaseId-${component.name}:${artifactVersionProvider.get()}"
+            "$artifactoryGroupId:$artifactoryArtifactBaseId-${component.name}:$artifactVersion"
         }
         dependencies {
             constraints {

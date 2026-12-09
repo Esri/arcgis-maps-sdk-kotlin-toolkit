@@ -8,20 +8,21 @@ plugins {
 
 group = "com.esri.arcgismaps.kotlin.build_logic.convention"
 
+val targetJvm = libs.versions.jvmTarget.get()
 java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+    sourceCompatibility = JavaVersion.toVersion(targetJvm)
+    targetCompatibility = JavaVersion.toVersion(targetJvm)
 }
 
 tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
+        jvmTarget.set(JvmTarget.fromTarget(targetJvm))
     }
 }
 
 dependencies {
     compileOnly(gradleApi())
-    compileOnly(libs.android.gradle.plugin)
+    compileOnly(libs.android.gradle.api)
     compileOnly(libs.bcv.implementation)
     compileOnly(libs.kotlin.gradle)
     compileOnly(libs.secrets.gradle.plugin)
@@ -37,28 +38,24 @@ tasks {
 
 gradlePlugin {
     plugins {
-        register("toolkitComponent") {
-            id = "arcgismaps.kotlin.toolkit.component"
-            implementationClass = "com.esri.arcgismaps.kotlin.build_logic.convention.ToolkitComponentConventionPlugin"
+        register("toolkit") {
+            id = libs.plugins.arcgismaps.kotlin.toolkit.get().pluginId
+            implementationClass = "com.esri.arcgismaps.kotlin.build_logic.convention.ToolkitConventionPlugin"
         }
-        register("arcgismapsKotlinToolkit") {
-            id = "arcgismaps.kotlin.toolkit"
-            implementationClass = "com.esri.arcgismaps.kotlin.build_logic.convention.ToolkitLibraryConventionPlugin"
+        register("androidCompiler") {
+            id = libs.plugins.arcgismaps.kotlin.android.compiler.get().pluginId
+            implementationClass = "com.esri.arcgismaps.kotlin.build_logic.convention.KotlinAndroidConventionPlugin"
         }
-        register("kotlinBase") {
-            id = "arcgismaps.kotlin.jvm"
-            implementationClass = "com.esri.arcgismaps.kotlin.build_logic.convention.KotlinBaseConventionPlugin"
-        }
-        register("arcGISMapsKdoc") {
-            id = "arcgismaps.kotlin.kdoc.convention"
+        register("kdoc") {
+            id = libs.plugins.arcgismaps.kotlin.kdoc.get().pluginId
             implementationClass = "com.esri.arcgismaps.kotlin.build_logic.convention.ArcGISMapsKdocConventionPlugin"
         }
-        register("arcGISMapsBom") {
-            id = "arcgismaps.kotlin.bom.convention"
+        register("bom") {
+            id = libs.plugins.arcgismaps.kotlin.bom.get().pluginId
             implementationClass = "com.esri.arcgismaps.kotlin.build_logic.convention.ArcGISMapsBomConventionPlugin"
         }
-        register("microappConvention") {
-            id = "microapp-convention-plugin"
+        register("microapp") {
+            id = libs.plugins.arcgismaps.kotlin.microapp.get().pluginId
             implementationClass = "com.esri.arcgismaps.kotlin.build_logic.convention.MicroappConventionPlugin"
         }
     }

@@ -20,9 +20,6 @@
 plugins {
     alias(libs.plugins.arcgismaps.kotlin.toolkit)
 }
-kotlin {
-    jvmToolchain(17)
-}
 
 android {
     namespace = "com.arcgismaps.toolkit.bookmarks"
@@ -36,6 +33,6 @@ apiValidation {
 
 dependencies {
     implementation(libs.bundles.icons)
-    api(project(":geoview-compose"))
+    api(projects.geoviewCompose)
 
 }

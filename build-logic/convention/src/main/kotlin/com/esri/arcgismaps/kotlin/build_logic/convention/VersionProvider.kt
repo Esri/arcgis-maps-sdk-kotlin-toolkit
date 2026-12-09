@@ -22,8 +22,7 @@ import org.gradle.api.Project
 import org.gradle.api.provider.Provider
 
 /**
- * Centralized version provider that implements the toolkit's versioning strategy.
- * This provider ensures consistent versioning across Kotlin ArcGISMapsSDK, BOM, KDoc, and artifact publication.
+ * Provides the Toolkit's SDK, documentation, and publication versions.
  */
 object VersionProvider {
 
@@ -46,15 +45,7 @@ object VersionProvider {
             }
     }
 
-    private fun resolveVersionNumber(
-        rootProject: Project,
-        isInternal: Boolean
-    ): String {
-        if (isInternal) {
-            rootProject.getExtraProperty("versionNumber")
-                ?.takeIf { it.toString().isNotBlank() }
-                ?.let { return it.toString() }
-        }
+    private fun resolveSdkDependencyVersionNumber(rootProject: Project): String {
         rootProject.getExtraProperty("sdkVersionNumber")
             ?.takeIf { it.toString().isNotBlank() }
             ?.let { return it.toString() }
@@ -63,31 +54,32 @@ object VersionProvider {
             .requiredVersion
     }
 
-    private fun resolveBuildNumber(rootProject: Project, isInternal: Boolean): String? {
-        if (isInternal) {
-            rootProject.getExtraProperty("buildNumber")
-                ?.takeIf { it.toString().isNotBlank() }
-                ?.let { return it.toString() }
-        }
+    private fun resolvePublicationVersionNumber(rootProject: Project): String =
+        rootProject.getExtraProperty("versionNumber")
+            ?.takeIf { it.toString().isNotBlank() }
+            ?.toString()
+            ?: resolveSdkDependencyVersionNumber(rootProject)
+
+    private fun resolvePublicationBuildNumber(rootProject: Project): String? {
+        rootProject.getExtraProperty("buildNumber")
+            ?.takeIf { it.toString().isNotBlank() }
+            ?.let { return it.toString() }
         rootProject.getExtraProperty("sdkBuildNumber")
             ?.takeIf { it.toString().isNotBlank() }
             ?.let { return it.toString() }
         return null
     }
 
-    private fun createVersionConfig(
-        rootProject: Project,
-        isInternal: Boolean
-    ): VersionConfig {
+    private fun createPublicationVersionConfig(rootProject: Project): VersionConfig {
         // Check if this is a final build
         val finalBuild = rootProject.providers
             .gradleProperty("finalBuild")
             .orNull?.toBoolean() ?: false
 
         // Version resolution
-        val versionNumber = resolveVersionNumber(rootProject, isInternal)
-        val buildNumber = if (!finalBuild) resolveBuildNumber(rootProject, isInternal) else null
-        require(!isInternal || finalBuild || !buildNumber.isNullOrBlank()) {
+        val versionNumber = resolvePublicationVersionNumber(rootProject)
+        val buildNumber = if (!finalBuild) resolvePublicationBuildNumber(rootProject) else null
+        require(finalBuild || !buildNumber.isNullOrBlank()) {
             "A non-final Toolkit publication requires a non-blank build number."
         }
 
@@ -99,25 +91,39 @@ object VersionProvider {
     }
 
     /**
-     * Provides a version configuration provider for the given project.
+     * Provides the version used to resolve the ArcGIS Maps SDK dependency.
      */
-    private fun versionConfigProvider(
-        rootProject: Project,
-        isInternal: Boolean = false
-    ): Provider<VersionConfig> {
+    fun sdkDependencyVersionProvider(project: Project): Provider<String> {
+        val rootProject = project.rootProject
         return rootProject.providers.provider {
-            createVersionConfig(rootProject, isInternal)
+            resolveSdkDependencyVersionNumber(rootProject)
         }
     }
 
     /**
-     * Provides the artifact version string for the root project.
-     * This is a convenience method for simple version string access.
+     * Provides the version displayed by KDoc, preferring `versionNumber` and falling back to
+     * the ArcGIS Maps SDK dependency version.
      */
-    fun artifactVersionProvider(
-        project: Project,
-        isInternal: Boolean = false
-    ): Provider<String> {
-        return versionConfigProvider(project.rootProject, isInternal).map { it.artifactVersion }
+    fun kdocVersionProvider(project: Project): Provider<String> {
+        val rootProject = project.rootProject
+        val sdkDependencyVersion = sdkDependencyVersionProvider(project)
+        return rootProject.providers.provider {
+            rootProject.providers.gradleProperty("versionNumber").orNull
+                ?.takeIf(String::isNotBlank)
+                ?: rootProject.getExtraProperty("versionNumber")
+                    ?.toString()
+                    ?.takeIf(String::isNotBlank)
+                ?: sdkDependencyVersion.get()
+        }
+    }
+
+    /**
+     * Provides the publication version, including the internal build number for non-final builds.
+     */
+    fun toolkitPublicationVersionProvider(project: Project): Provider<String> {
+        val rootProject = project.rootProject
+        return rootProject.providers.provider {
+            createPublicationVersionConfig(rootProject).artifactVersion
+        }
     }
 }

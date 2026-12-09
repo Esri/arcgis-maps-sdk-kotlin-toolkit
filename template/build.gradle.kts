@@ -17,20 +17,9 @@
  */
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.toolkit.component)
+    alias(libs.plugins.arcgismaps.kotlin.toolkit)
 }
 
 android {
     namespace = "com.arcgismaps.toolkit.template"
-}
-
-dependencies {
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.bundles.composeCore)
-    implementation(libs.bundles.core)
-    implementation(libs.androidx.activity.compose)
-    testImplementation(libs.bundles.unitTest)
-    androidTestImplementation(libs.bundles.composeTest)
-    debugImplementation(libs.bundles.debug)
-
 }

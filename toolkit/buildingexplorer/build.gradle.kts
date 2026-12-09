@@ -38,7 +38,7 @@ apiValidation {
 }
 
 dependencies {
-    api(project(":geoview-compose"))
+    api(projects.geoviewCompose)
     implementation(libs.bundles.icons)
 
 }

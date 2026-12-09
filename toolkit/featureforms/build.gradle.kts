@@ -18,9 +18,9 @@
 
 plugins {
     alias(libs.plugins.arcgismaps.kotlin.toolkit)
-    id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
+    alias(libs.plugins.gradle.secrets)
     alias(libs.plugins.kotlin.serialization)
-    id("kotlin-parcelize")
+    alias(libs.plugins.kotlin.parcelize)
 }
 
 secrets {
@@ -116,7 +116,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.mockk.android)
     androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(project(":microapps-lib"))
     androidTestImplementation(libs.bundles.androidXTest)
     androidTestImplementation(libs.androidx.espresso.intents)
 }

@@ -22,6 +22,7 @@ datastorePreferences = "1.2.1"
 dokka = "2.2.0"
 hilt = "2.60.1"
 junit = "4.13.2"
+jvmTarget = "17"
 kotlin = "2.4.10"
 kotlinxGuava = "1.11.0"
 ksp = "2.3.11"
@@ -42,7 +43,6 @@ truth = "1.4.5"
 uiautomator = "2.4.0"
 arcore = "1.54.0"
 playServicesLocation = "21.4.0"
-gmazzo = "2.5.1"
 gradleSecrets = "2.0.1"
 workVersion = "2.11.2"
 
@@ -107,8 +107,8 @@ dokka-gradle-plugin = { module = "org.jetbrains.dokka:dokka-gradle-plugin", vers
 arcore = { group = "com.google.ar", name = "core", version.ref = "arcore" }
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 androidx-espresso-intents = { group = "androidx.test.espresso", name = "espresso-intents", version.ref = "androidxEspresso" }
-# Dependencies of the included build-logic and build-logic--internal
-android-gradle-plugin = { group = "com.android.tools.build", name = "gradle", version.ref = "androidGradlePlugin" }
+# Dependencies of the included build-logic
+android-gradle-api = { module = "com.android.tools.build:gradle-api", version.ref = "androidGradlePlugin" }
 bcv-implementation = { group = "org.jetbrains.kotlinx", name = "binary-compatibility-validator", version.ref = "binaryCompatibilityValidator" }
 kotlin-gradle = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin"}
 secrets-gradle-plugin = { group = "com.google.android.libraries.mapsplatform.secrets-gradle-plugin", name = "secrets-gradle-plugin", version.ref = "gradleSecrets"}
@@ -121,16 +121,15 @@ hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 gradle-secrets = { id = "com.google.android.libraries.mapsplatform.secrets-gradle-plugin", version.ref = "gradleSecrets"}
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+kotlin-parcelize = { id = "kotlin-parcelize" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-gmazzo-test-aggregation = { id = "io.github.gmazzo.test.aggregation.results", version.ref = "gmazzo" }
 
 # Plugins defined by the project build-logic
-arcgismaps-kotlin-kdoc-convention = { id = "arcgismaps.kotlin.kdoc.convention" }
-arcgismaps-kotlin-bom-convention = { id = "arcgismaps.kotlin.bom.convention" }
+arcgismaps-kotlin-kdoc = { id = "arcgismaps.kotlin.kdoc" }
+arcgismaps-kotlin-bom = { id = "arcgismaps.kotlin.bom" }
 arcgismaps-kotlin-toolkit = { id = "arcgismaps.kotlin.toolkit" }
-arcgismaps-kotlin-toolkit-component = { id = "arcgismaps.kotlin.toolkit.component" }
-arcgismaps-kotlin-jvm = { id = "arcgismaps.kotlin.jvm" }
-microapp-convention-plugin = { id = "microapp-convention-plugin" }
+arcgismaps-kotlin-android-compiler = { id = "arcgismaps.kotlin.android-compiler" }
+arcgismaps-kotlin-microapp = { id = "arcgismaps.kotlin.microapp" }
 
 [bundles]
 camerax = [
@@ -164,11 +163,6 @@ composeTest = [
     "androidx-compose-ui-test",
     "androidx-compose-ui-test-accessibility",
     "truth"
-]
-
-debug = [
-    "androidx-compose-ui-tooling",
-    "androidx-compose-ui-test-manifest"
 ]
 
 icons = [

@@ -17,7 +17,7 @@
  */
 
 plugins {
-    alias(libs.plugins.microapp.convention.plugin)
+    alias(libs.plugins.arcgismaps.kotlin.microapp)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)

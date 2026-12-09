@@ -35,7 +35,7 @@
 	fi
     }
 
-    toolkitDir="$(dirname ${BASH_SOURCE})"
+    toolkitDir="$(dirname "${BASH_SOURCE[0]}")"
     name=
     #lowercase name (the library dir name and project name)
     componentName=
@@ -50,10 +50,10 @@
 	    exit 1
 	fi
 	
-if ! (LC_ALL=C; [[ "$name" =~ ^[A-Za-z][A-Za-z0-9]*$ ]]); then
-    echo "error: the name must start with an ASCII letter and contain only ASCII letters and digits (no spaces)." >&2
-    exit 1
-fi
+	if ! (LC_ALL=C; [[ $name == [A-Za-z]* && $name != *[!A-Za-z0-9]* ]]); then
+	    echo "error: the name must start with an ASCII letter and contain only ASCII letters and digits (no spaces)." >&2
+	    exit 1
+	fi
 
 	componentName="${name,,}"
 	composableFunctionName="${name^}"
@@ -65,7 +65,13 @@ fi
 	    echo toolkit/${componentName} directory already exists
 	    exit -1
 	else
-	    rsync -a --exclude='/build/' --exclude='/.gradle/' ../template/ "$componentName/"
+	    mkdir "$componentName" || exit 1
+	    shopt -s dotglob
+	    for entry in ../template/*; do
+	        case "${entry##*/}" in build|.gradle) continue ;; esac
+	        cp -R "$entry" "$componentName/" || exit 1
+	    done
+	    shopt -u dotglob
 	fi
 	popd > /dev/null
     }
@@ -95,16 +101,8 @@ fi
 	# replace the CURRENT_YEAR placeholder with the actual current year in the contents of any file
 	current_year=$(date +%Y)
 	find "${componentName}" -type f -exec perl -i -pe s/CURRENT_YEAR/$current_year/g {} \; > /dev/null 2>&1
-	perl -0pi -e 's/alias\(libs\.plugins\.component\.convention\.plugin\)/alias(libs.plugins.arcgismaps.kotlin.toolkit)/' "${componentName}/build.gradle.kts"
 	
 	popd > /dev/null
-    }
-
-    # appends a new project to the list of projects in settings.gradle.kts.
-    # this is additive, and will add the same name each time it is run.
-    function addToSettings {
-	echo "include(\":${componentName}\")" >> settings.gradle.kts
-	echo "project(\":${componentName}\").projectDir = File(rootDir, \"toolkit/${componentName}\")" >>  settings.gradle.kts
     }
 
     # ---------------------------------------------
@@ -119,7 +117,7 @@ fi
 		;;
 	    \?)
 		echo "Invalid option: -${OPTARG}"
-		_display_help_dialog
+		_display_help_dialog 1
 		;;
 	esac
     done
@@ -151,6 +149,5 @@ fi
     if [ "$createMicroapp" = "yes" ]; then
         ./new-microapp-starter.sh || exit $?
     fi
-    addToSettings
     echo "Done"
 }

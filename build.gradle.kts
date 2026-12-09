@@ -26,7 +26,6 @@ plugins {
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.dokka) apply false
-    alias(libs.plugins.gmazzo.test.aggregation)
     alias(libs.plugins.compose.compiler) apply false
 }
 
@@ -104,22 +103,3 @@ buildscript {
 
 // Path to the centralized folder in root directory where test reports for connected tests end up
 extra.set("connectedTestReportsPath", "${rootDir}/connectedTestReports")
-
-/**
- * Aggregates local tests from Toolkit components and microapps.
- *
- * The template, BOM, KDoc, and shared microapps library are not test-bearing consumers.
- */
-val toolkitRoot = rootDir.toPath().resolve("toolkit").normalize()
-val microappsRoot = rootDir.toPath().resolve("microapps").normalize()
-val testableProjects = subprojects.filter { project ->
-    val projectDirectory = project.projectDir.toPath().normalize()
-    val isToolkitComponent = projectDirectory.startsWith(toolkitRoot)
-    val isMicroapp = projectDirectory.startsWith(microappsRoot) &&
-        project.name != "microapps-lib"
-    (isToolkitComponent || isMicroapp) && project.name != "template"
-}
-
-testAggregation {
-    testableProjects.forEach { modules.include(it) }
-}

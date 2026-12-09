@@ -19,7 +19,6 @@
 package com.esri.arcgismaps.kotlin.build_logic.convention
 
 import com.android.build.api.dsl.LibraryExtension
-import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
@@ -31,19 +30,15 @@ import org.jetbrains.dokka.gradle.engine.plugins.DokkaVersioningPluginParameters
 class ArcGISMapsKdocConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         with(pluginManager) {
-            apply(libs.findPlugin("android-library").get().get().pluginId)
-            apply(libs.findPlugin("dokka").get().get().pluginId)
-            apply(KotlinBaseConventionPlugin::class.java)
+            apply(libs.pluginId("android-library"))
+            apply(libs.pluginId("dokka"))
+            apply(KotlinAndroidConventionPlugin::class.java)
         }
 
         extensions.configure<LibraryExtension> {
-            compileSdk = libs.findVersion("compileSdk").get().requiredVersion.toInt()
-            compileOptions {
-                sourceCompatibility = JavaVersion.VERSION_17
-                targetCompatibility = JavaVersion.VERSION_17
-            }
+            compileSdk = libs.intVersion("compileSdk")
             defaultConfig {
-                minSdk = libs.findVersion("minSdk").get().requiredVersion.toInt()
+                minSdk = libs.intVersion("minSdk")
             }
         }
 
@@ -57,13 +52,16 @@ class ArcGISMapsKdocConventionPlugin : Plugin<Project> {
 
         //./gradlew :kdoc:dokkaGenerate
         // doc output will be under `kdoc/build/dokka/html`
+        val kdocVersion = VersionProvider.kdocVersionProvider(project)
         extensions.configure<DokkaExtension> {
             pluginsConfiguration.withType<DokkaVersioningPluginParameters>().configureEach {
-                // Use centralized version provider
-                version.set(VersionProvider.artifactVersionProvider(project))
+                version.set(kdocVersion)
             }
 
-            moduleName.set("arcgis-maps-kotlin-toolkit")
+            dokkaPublications.configureEach {
+                moduleName.set("arcgis-maps-kotlin-toolkit")
+                moduleVersion.set(kdocVersion)
+            }
 
             dokkaSourceSets.configureEach {
                 sourceRoots.from(toolkitProjects().map { it.file("src/main/java") })

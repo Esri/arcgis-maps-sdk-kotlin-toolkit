@@ -18,7 +18,7 @@
 
 plugins {
     alias(libs.plugins.arcgismaps.kotlin.toolkit)
-    id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
+    alias(libs.plugins.gradle.secrets)
 }
 
 secrets {
@@ -39,6 +39,5 @@ apiValidation {
 }
 
 dependencies {
-    androidTestImplementation(project(":microapps-lib"))
     androidTestImplementation(libs.androidx.uiautomator)
 }

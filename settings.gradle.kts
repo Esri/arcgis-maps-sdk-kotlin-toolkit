@@ -152,98 +152,58 @@ dependencyResolutionManagement {
             library("mapsSdk", "com.esri", "arcgis-maps-kotlin").versionRef("mapsSdk")
             library("mapsSdkTestFixtures", "com.esri", "arcgis-maps-kotlin-test-fixtures")
                 .versionRef("mapsSdk")
-            library("toolkitBom", "com.esri", "arcgis-maps-kotlin-toolkit-bom")
+            val toolkitGroup = providers.gradleProperty("artifactoryGroupId").get()
+            val toolkitBase = providers.gradleProperty("artifactoryArtifactBaseId").get()
+            library("toolkitBom", toolkitGroup, "$toolkitBase-bom")
                 .versionRef("mapsSdk")
         }
     }
 }
 
-include(":bom")
-project(":bom").projectDir = File(rootDir, "bom")
-include(":kdoc")
-include(":microapps-lib")
-project(":microapps-lib").projectDir = File(rootDir, "microapps/MicroappsLib")
-include(":authentication-app")
-project(":authentication-app").projectDir = File(rootDir, "microapps/AuthenticationApp/app")
-include(":authentication")
-project(":authentication").projectDir = File(rootDir, "toolkit/authentication")
-include(":compass-app")
-project(":compass-app").projectDir = File(rootDir, "microapps/CompassApp/app")
-include(":compass")
-project(":compass").projectDir = File(rootDir, "toolkit/compass")
-include(":featureforms-app")
-project(":featureforms-app").projectDir = File(rootDir, "microapps/FeatureFormsApp/app")
-include(":featureforms")
-project(":featureforms").projectDir = File(rootDir, "toolkit/featureforms")
-include(":template-app")
-project(":template-app").projectDir = File(rootDir, "microapps/TemplateApp/app")
-include(":template")
-project(":template").projectDir = File(rootDir, "template")
-include(":indoors")
-project(":indoors").projectDir = File(rootDir, "toolkit/indoors")
-include(":floor-filter-app")
-project(":floor-filter-app").projectDir = File(rootDir, "microapps/FloorFilterApp/app")
-include(":geoview-compose")
-project(":geoview-compose").projectDir = File(rootDir, "toolkit/geoview-compose")
-include(":callout-app")
-project(":callout-app").projectDir = File(rootDir, "microapps/CalloutApp/app")
-include(":map-view-location-display-app")
-project(":map-view-location-display-app").projectDir = File(rootDir, "microapps/MapViewLocationDisplayApp/app")
-include(":map-view-insets-app")
-project(":map-view-insets-app").projectDir = File(rootDir, "microapps/MapViewInsetsApp/app")
-include(":map-view-geometry-editor-app")
-project(":map-view-geometry-editor-app").projectDir = File(rootDir, "microapps/MapViewGeometryEditorApp/app")
-include(":map-view-set-viewpoint-app")
-project(":map-view-set-viewpoint-app").projectDir = File(rootDir, "microapps/MapViewSetViewpointApp/app")
-include(":map-view-identify-app")
-project(":map-view-identify-app").projectDir = File(rootDir, "microapps/MapViewIdentifyApp/app")
-include(":scene-view-analysis-overlay-app")
-project(":scene-view-analysis-overlay-app").projectDir = File(rootDir, "microapps/SceneViewAnalysisOverlayApp/app")
-include(":scene-view-set-viewpoint-app")
-project(":scene-view-set-viewpoint-app").projectDir = File(rootDir, "microapps/SceneViewSetViewpointApp/app")
-include(":scene-view-camera-controller-app")
-project(":scene-view-camera-controller-app").projectDir = File(rootDir, "microapps/SceneViewCameraControllerApp/app")
-include(":scene-view-lighting-options-app")
-project(":scene-view-lighting-options-app").projectDir = File(rootDir, "microapps/SceneViewLightingOptionsApp/app")
-include(":popup")
-project(":popup").projectDir = File(rootDir, "toolkit/popup")
-include(":popup-app")
-project(":popup-app").projectDir = File(rootDir, "microapps/PopupApp/app")
-include(":utility-network-trace-app")
-project(":utility-network-trace-app").projectDir = File(rootDir, "microapps/UtilityNetworkTraceApp/app")
-include(":utilitynetworks")
-project(":utilitynetworks").projectDir = File(rootDir, "toolkit/utilitynetworks")
-include(":ar")
-project(":ar").projectDir = File(rootDir, "toolkit/ar")
-include(":ar-tabletop-app")
-project(":ar-tabletop-app").projectDir = File(rootDir, "microapps/ArTabletopApp/app")
-include(":ar-worldscale-app")
-project(":ar-worldscale-app").projectDir = File(rootDir, "microapps/ArWorldScaleApp/app")
-include(":scalebar-app")
-project(":scalebar-app").projectDir = File(rootDir, "microapps/ScalebarApp/app")
-include(":scalebar")
-project(":scalebar").projectDir = File(rootDir, "toolkit/scalebar")
-include(":legend")
-project(":legend").projectDir = File(rootDir, "toolkit/legend")
-include(":legend-app")
-project(":legend-app").projectDir = File(rootDir, "microapps/LegendApp/app")
-include(":basemapgallery-app")
-project(":basemapgallery-app").projectDir = File(rootDir, "microapps/BasemapGalleryApp/app")
-include(":basemapgallery")
-project(":basemapgallery").projectDir = File(rootDir, "toolkit/basemapgallery")
-include(":overviewmap-app")
-project(":overviewmap-app").projectDir = File(rootDir, "microapps/OverviewMapApp/app")
-include(":offline")
-project(":offline").projectDir = File(rootDir, "toolkit/offline")
-include(":offlinemapareas-app")
-project(":offlinemapareas-app").projectDir = File(rootDir, "microapps/OfflineMapAreasApp/app")
-include(":ar-flyover-app")
-project(":ar-flyover-app").projectDir = File(rootDir, "microapps/ArFlyoverApp/app")
-include(":localsceneview-app")
-project(":localsceneview-app").projectDir = File(rootDir, "microapps/LocalSceneViewApp/app")
-include(":bookmarks")
-project(":bookmarks").projectDir = File(rootDir, "toolkit/bookmarks")
-include(":buildingexplorer-app")
-project(":buildingexplorer-app").projectDir = File(rootDir, "microapps/BuildingExplorerApp/app")
-include(":buildingexplorer")
-project(":buildingexplorer").projectDir = File(rootDir, "toolkit/buildingexplorer")
+rootProject.name = "arcgis-maps-sdk-kotlin-toolkit"
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+
+fun includeProject(name: String, directory: File) {
+    require(':' !in name) { "Expected a single project name for $directory, not '$name'" }
+    val path = ":$name"
+    val existing = findProject(path)
+    require(existing == null) { "Project $path maps to both ${existing?.projectDir} and $directory" }
+    include(path)
+    project(path).projectDir = directory
+}
+
+fun moduleDirectories(parent: String, buildScript: String): List<File> {
+    val directory = file(parent)
+    val children = directory.listFiles() ?: error("Cannot list Gradle projects under $directory")
+    return children.filter { it.resolve(buildScript).isFile }.sortedBy { it.name }
+}
+
+include(":bom", ":kdoc")
+includeProject("microapps-lib", file("microapps/MicroappsLib"))
+
+for (directory in moduleDirectories("toolkit", "build.gradle.kts")) {
+    includeProject(directory.name, directory)
+}
+
+fun microappProjectName(directoryName: String): String {
+    // vTest uses both the historical project path and its default APK basename.
+    if (directoryName == "FeatureFormsApp") return "featureforms-app"
+    // The starter preserves both FooApp and Fooapp as folder names for the same -app selector.
+    val name = if (directoryName.first().isUpperCase() && directoryName.endsWith("app")) {
+        directoryName.removeSuffix("app") + "App"
+    } else directoryName
+    return buildString {
+        name.forEachIndexed { index, letter ->
+            if (index > 0 && letter.isUpperCase()) {
+                val previous = name[index - 1]
+                val endsAcronym = previous.isUpperCase() && name.getOrNull(index + 1)?.isLowerCase() == true
+                if (previous.isLowerCase() || previous.isDigit() || endsAcronym) append('-')
+            }
+            append(letter.lowercaseChar())
+        }
+    }
+}
+
+for (directory in moduleDirectories("microapps", "app/build.gradle.kts")) {
+    includeProject(microappProjectName(directory.name), directory.resolve("app"))
+}

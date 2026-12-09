@@ -19,27 +19,29 @@
 package com.esri.arcgismaps.kotlin.build_logic.convention
 
 import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.google.android.libraries.mapsplatform.secrets_gradle_plugin.SecretsPluginExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-import org.gradle.api.JavaVersion
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.ListProperty
-import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.dependencies
-import org.gradle.kotlin.dsl.withType
 import javax.inject.Inject
+
+private const val toolkitDimension = "toolkitModule"
+private const val sourceFlavor = "buildWithSourceCode"
+private const val artifactsFlavor = "buildWithMavenArtifacts"
 
 class MicroappConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             with(pluginManager) {
-                apply("com.android.application")
-                apply("org.jetbrains.kotlin.plugin.compose")
-                apply(KotlinBaseConventionPlugin::class.java)
-                apply("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
+                apply(libs.pluginId("android-application"))
+                apply(libs.pluginId("compose-compiler"))
+                apply(KotlinAndroidConventionPlugin::class.java)
+                apply(libs.pluginId("gradle-secrets"))
             }
             val microapp = extensions.create<MicroappExtension>("microapp")
 
@@ -49,20 +51,14 @@ class MicroappConventionPlugin : Plugin<Project> {
             }
 
             extensions.configure<ApplicationExtension> {
-                compileOptions {
-                    sourceCompatibility = JavaVersion.VERSION_17
-                    targetCompatibility = JavaVersion.VERSION_17
-                }
-
-                compileSdk = libs.findVersion("compileSdk").get().requiredVersion.toInt()
+                compileSdk = libs.intVersion("compileSdk")
 
                 defaultConfig {
-                    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
                     vectorDrawables {
                         useSupportLibrary = true
                     }
-                    minSdk = libs.findVersion("minSdk").get().requiredVersion.toInt()
-                    targetSdk = libs.findVersion("targetSdk").get().requiredVersion.toInt()
+                    minSdk = libs.intVersion("minSdk")
+                    targetSdk = libs.intVersion("targetSdk")
                     versionCode = 1
                     versionName = "1.0"
 
@@ -89,22 +85,22 @@ class MicroappConventionPlugin : Plugin<Project> {
                     buildConfig = true
                 }
 
-                // Avoids an empty test report showing up in the CI integration test report.
-                // Remove this if tests will be added.
-                tasks.withType<Test> {
-                    enabled = false
-                }
-
-                flavorDimensions += "toolkitModule"
+                flavorDimensions += toolkitDimension
 
                 productFlavors {
-                    create("buildWithSourceCode") {
-                        dimension = "toolkitModule"
+                    create(sourceFlavor) {
+                        dimension = toolkitDimension
                         isDefault = true
                     }
-                    create("buildWithMavenArtifacts") {
-                        dimension = "toolkitModule"
+                    create(artifactsFlavor) {
+                        dimension = toolkitDimension
                     }
+                }
+            }
+
+            extensions.configure<ApplicationAndroidComponentsExtension> {
+                beforeVariants { variant ->
+                    variant.deviceTests.values.forEach { it.enable = false }
                 }
             }
 
@@ -114,7 +110,7 @@ class MicroappConventionPlugin : Plugin<Project> {
                 add("implementation", project(":microapps-lib"))
                 add("implementation", arcgis.findLibrary("mapsSdk").get())
                 add(
-                    "buildWithMavenArtifactsImplementation",
+                    "${artifactsFlavor}Implementation",
                     toolkitBom
                 )
                 add("implementation", composeBom)
@@ -122,7 +118,6 @@ class MicroappConventionPlugin : Plugin<Project> {
                 add("implementation", libs.findBundle("composeCore").get())
                 add("implementation", libs.findBundle("core").get())
                 add("implementation", libs.findLibrary("androidx-activity-compose").get())
-                add("implementation", libs.findLibrary("androidx-lifecycle-viewmodel-compose").get())
             }
 
             val sourceComponentDependencies = microapp.toolkitComponents.map { components ->
@@ -130,18 +125,20 @@ class MicroappConventionPlugin : Plugin<Project> {
                     dependencies.project(mapOf("path" to ":$component"))
                 }
             }
+            val toolkitGroup = requiredProperty("artifactoryGroupId")
+            val toolkitBase = requiredProperty("artifactoryArtifactBaseId")
             val artifactComponentDependencies = microapp.toolkitComponents.map { components ->
                 components.map { component ->
-                    dependencies.create("com.esri:arcgis-maps-kotlin-toolkit-$component")
+                    dependencies.create("$toolkitGroup:$toolkitBase-$component")
                 }
             }
             configurations.matching {
-                it.name == "buildWithSourceCodeImplementation"
+                it.name == "${sourceFlavor}Implementation"
             }.configureEach {
                 dependencies.addAllLater(sourceComponentDependencies)
             }
             configurations.matching {
-                it.name == "buildWithMavenArtifactsImplementation"
+                it.name == "${artifactsFlavor}Implementation"
             }.configureEach {
                 dependencies.addAllLater(artifactComponentDependencies)
             }

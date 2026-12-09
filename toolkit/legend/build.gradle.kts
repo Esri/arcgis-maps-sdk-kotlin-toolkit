@@ -41,6 +41,5 @@ apiValidation {
 }
 
 dependencies {
-    implementation(project(":geoview-compose"))
-    androidTestImplementation(project(":microapps-lib"))
+    implementation(projects.geoviewCompose)
 }

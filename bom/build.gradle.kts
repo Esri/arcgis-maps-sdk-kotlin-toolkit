@@ -17,5 +17,5 @@
  */
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.bom.convention)
+    alias(libs.plugins.arcgismaps.kotlin.bom)
 }

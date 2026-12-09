@@ -23,7 +23,3 @@ plugins {
 android {
     namespace = "com.arcgismaps.toolkit.scalebar"
 }
-
-dependencies {
-    androidTestImplementation(project(":microapps-lib"))
-}

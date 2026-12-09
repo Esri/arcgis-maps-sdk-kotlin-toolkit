@@ -19,7 +19,7 @@
 plugins {
     alias(libs.plugins.arcgismaps.kotlin.toolkit)
     alias(libs.plugins.kotlin.serialization)
-    id("kotlin-parcelize")
+    alias(libs.plugins.kotlin.parcelize)
 }
 
 kotlin {
@@ -64,6 +64,5 @@ dependencies {
     implementation(libs.androidx.media3.ui)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.kotlinx.coroutines.test)
-    androidTestImplementation(project(":geoview-compose"))
-    androidTestImplementation(project(":microapps-lib"))
+    androidTestImplementation(projects.geoviewCompose)
 }

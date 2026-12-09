@@ -19,13 +19,10 @@
 import java.time.Year
 
 plugins {
-    alias(libs.plugins.arcgismaps.kotlin.kdoc.convention)
+    alias(libs.plugins.arcgismaps.kotlin.kdoc)
 }
 
-val versionNumber = providers.gradleProperty("versionNumber").orNull
-    ?: rootProject.findProperty("versionNumber")?.toString()
-    ?: rootProject.findProperty("sdkVersionNumber")?.toString()
-    ?: error("Missing SDK version for KDoc")
+val dokkaIndexFile = layout.buildDirectory.file("dokka/html/index.html")
 
 tasks {
     // Runs after Dokka generation. Changes string "arcgis-maps-kotlin-toolkit" to "ArcGIS Maps SDK for Kotlin Toolkit" in
@@ -37,7 +34,7 @@ tasks {
     // for display purposes.
     register("replaceToolkitApiRefName") {
         doLast {
-            val indexFile = file("build/dokka/html/index.html")
+            val indexFile = dokkaIndexFile.get().asFile
             val newName = indexFile.readText()
                 .replace(Regex(">arcgis-maps-kotlin-toolkit</"), ">ArcGIS Maps SDK for Kotlin Toolkit</")
             indexFile.writeText(newName)
@@ -48,16 +45,11 @@ tasks {
 // To generate the KDoc for Toolkit project, run: `./gradlew :kdoc:dokkaGenerate`
 dokka {
     dokkaPublications.html {
-        pluginsConfiguration.versioning {
-            version = versionNumber
-        }
         pluginsConfiguration.html {
             separateInheritedMembers = true
             failOnWarning = false
         }
         moduleName.set("arcgis-maps-kotlin-toolkit")
-        moduleVersion.set(versionNumber)
-
         dokkaSourceSets.configureEach {
             perPackageOption {
                 matchingRegex.set(".*internal.*")
@@ -75,12 +67,12 @@ dokka {
     }
 }
 
-val dokkaGenerationTasks = setOf(
-    tasks.dokkaGenerate.get(),
-    tasks.dokkaGenerateHtml.get(),
-    tasks.dokkaGeneratePublicationHtml.get()
+val dokkaGenerationTaskNames = setOf(
+    "dokkaGenerate",
+    "dokkaGenerateHtml",
+    "dokkaGeneratePublicationHtml"
 )
-tasks.matching { it in dokkaGenerationTasks }.configureEach {
+tasks.matching { it.name in dokkaGenerationTaskNames }.configureEach {
     finalizedBy(tasks.named("replaceToolkitApiRefName"))
 }
 

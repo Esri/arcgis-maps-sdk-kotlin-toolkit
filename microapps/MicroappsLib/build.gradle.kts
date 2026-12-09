@@ -19,7 +19,7 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.compose.compiler)
-    alias(libs.plugins.arcgismaps.kotlin.jvm)
+    alias(libs.plugins.arcgismaps.kotlin.android.compiler)
 }
 
 android {
@@ -29,7 +29,6 @@ android {
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
     }
 
@@ -45,10 +44,6 @@ android {
     buildFeatures {
         compose = true
     }
-
-    testOptions {
-        targetSdk = libs.versions.compileSdk.get().toInt()
-    }
 }
 
 dependencies {
@@ -59,6 +54,5 @@ dependencies {
     implementation(libs.bundles.core)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.activity.compose)
-    testImplementation(libs.bundles.unitTest)
-    debugImplementation(libs.bundles.debug)
+    debugImplementation(libs.androidx.compose.ui.tooling)
 }

@@ -40,10 +40,9 @@ apiValidation {
 }
 
 dependencies {
-    implementation(project(":geoview-compose"))
+    implementation(projects.geoviewCompose)
     implementation(libs.arcore)
     implementation(libs.androidx.material.icons.core)
     implementation(libs.play.services.location)
     androidTestImplementation(libs.androidx.test.rules)
-    androidTestImplementation(project(":microapps-lib"))
 }

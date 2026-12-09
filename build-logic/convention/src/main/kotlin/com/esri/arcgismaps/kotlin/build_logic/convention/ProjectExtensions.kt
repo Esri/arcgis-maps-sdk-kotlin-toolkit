@@ -29,6 +29,14 @@ internal val Project.libs: VersionCatalog
 internal val Project.arcgis: VersionCatalog
     get() = extensions.getByType<VersionCatalogsExtension>().named("arcgis")
 
+internal fun VersionCatalog.pluginId(alias: String): String =
+    findPlugin(alias).orElseThrow { IllegalArgumentException("Missing plugin alias '$alias' in catalog '$name'") }
+        .get().pluginId
+
+internal fun VersionCatalog.intVersion(alias: String): Int =
+    findVersion(alias).orElseThrow { IllegalArgumentException("Missing version '$alias' in catalog '$name'") }
+        .requiredVersion.toInt()
+
 internal fun Project.requiredProperty(name: String): String =
     providers.gradleProperty(name).orNull
         ?: findProperty(name)?.toString()
@@ -36,3 +44,13 @@ internal fun Project.requiredProperty(name: String): String =
 
 internal fun Project.getExtraProperty(name: String): Any? =
     extensions.extraProperties.properties[name]
+
+internal fun Project.toolkitProjects(): List<Project> {
+    val toolkitDirectory = rootProject.projectDir.toPath()
+        .resolve("toolkit")
+        .toAbsolutePath()
+        .normalize()
+    return rootProject.subprojects.filter { project ->
+        project.projectDir.toPath().toAbsolutePath().normalize().startsWith(toolkitDirectory)
+    }
+}

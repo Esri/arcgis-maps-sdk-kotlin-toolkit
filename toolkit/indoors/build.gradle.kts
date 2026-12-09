@@ -22,6 +22,5 @@ apiValidation {
 dependencies {
     implementation(libs.bundles.icons)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    androidTestImplementation(project(":geoview-compose"))
-    androidTestImplementation(project(":microapps-lib"))
+    androidTestImplementation(projects.geoviewCompose)
 }

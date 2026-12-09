@@ -23,7 +23,3 @@ plugins {
 android {
     namespace = "com.arcgismaps.toolkit.compass"
 }
-
-dependencies {
-    androidTestImplementation(project(":microapps-lib"))
-}

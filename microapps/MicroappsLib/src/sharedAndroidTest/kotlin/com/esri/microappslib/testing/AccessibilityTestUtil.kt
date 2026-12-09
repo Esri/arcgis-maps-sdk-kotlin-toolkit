@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package com.arcgismaps.toolkit.popup
+package com.esri.microappslib.testing
 
 import android.util.Log
 import androidx.compose.ui.test.isRoot
