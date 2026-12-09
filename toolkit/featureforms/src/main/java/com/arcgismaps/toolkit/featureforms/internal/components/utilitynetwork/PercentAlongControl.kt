@@ -27,6 +27,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -63,7 +67,9 @@ internal fun PercentAlongControl(
         value = initialFraction.toFloat(),
     )
     // Drive percent value from the stored double
-    var percent = (initialFraction * 100).roundToInt()
+    var percent by rememberSaveable(initialFraction) {
+        mutableIntStateOf((initialFraction * 100).roundToInt())
+    }
     Card(
         modifier = modifier, colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceBright
