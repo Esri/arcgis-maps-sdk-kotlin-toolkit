@@ -17,6 +17,7 @@
  */
 
 import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.arcgismaps.kotlin.toolkit.build_logic.convention.VaultTokenProvider
 import com.arcgismaps.kotlin.toolkit.build_logic.convention.arcgis
 import com.arcgismaps.kotlin.toolkit.build_logic.convention.implementation
@@ -118,6 +119,18 @@ class MicroappConventionPlugin : Plugin<Project> {
                     }
                     create("buildWithMavenArtifacts") {
                         dimension = "toolkitModule"
+                    }
+                }
+            }
+
+            extensions.configure<ApplicationAndroidComponentsExtension> {
+                beforeVariants { variant ->
+                    if (variant.productFlavors.any {
+                            it.first == "toolkitModule" && it.second == "buildWithMavenArtifacts"
+                        }
+                    ) {
+                        variant.hostTests.values.forEach { it.enable = false }
+                        variant.deviceTests.values.forEach { it.enable = false }
                     }
                 }
             }
