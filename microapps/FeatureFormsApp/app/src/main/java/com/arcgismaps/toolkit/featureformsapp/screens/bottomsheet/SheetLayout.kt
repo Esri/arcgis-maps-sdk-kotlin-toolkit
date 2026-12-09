@@ -92,6 +92,7 @@ fun SheetLayout(
         }[0].measure(
             constraints.copy(
                 maxWidth = layoutWidth,
+                minHeight = constraints.minHeight.coerceAtMost(bodyHeight),
                 maxHeight = bodyHeight
             )
         )

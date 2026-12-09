@@ -179,6 +179,7 @@ internal fun ManagerOverview(
                         selected = state.getActiveFormStateData() == formStateData,
                         hasEdits = hasEdits,
                         editable = editable,
+                        hasGeometry = featureForm.feature.geometry != null,
                         errorCount = errors.size,
                         symbol = featureForm.feature.getSymbol()
                     )
@@ -230,7 +231,9 @@ private fun ManagerOverviewHeader(
             ) {
                 FilledIconButton(
                     onClick = onSave,
-                    modifier = Modifier.padding(end = 12.dp).width(52.dp)
+                    modifier = Modifier
+                        .padding(end = 12.dp)
+                        .width(52.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Check,
@@ -239,16 +242,16 @@ private fun ManagerOverviewHeader(
                 }
             }
             if (showCloseIcon) {
-            FilledTonalIconButton(
-                onClick = onClose,
-                modifier = Modifier.padding(end = 12.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Close,
-                    contentDescription = "Close Overview"
-                )
-            }
+                FilledTonalIconButton(
+                    onClick = onClose,
+                    modifier = Modifier.padding(end = 12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = "Close Overview"
+                    )
                 }
+            }
         }
     }
 }
@@ -262,6 +265,7 @@ private fun FeatureFormRow(
     selected: Boolean,
     hasEdits: Boolean,
     editable: Boolean,
+    hasGeometry: Boolean,
     errorCount: Int,
     modifier: Modifier = Modifier,
     symbol: Symbol? = null
@@ -300,9 +304,11 @@ private fun FeatureFormRow(
                 placeholder = placeholder,
                 error = placeholder,
             )
-            Column(modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
                 Text(
                     text = title,
                     modifier = Modifier.padding(8.dp),
@@ -359,15 +365,17 @@ private fun FeatureFormRow(
                 }
             }
             Box {
-                IconButton(
-                    onClick = { showMenu = true },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.MoreVert,
-                        contentDescription = "More options",
-                        modifier = Modifier.size(24.dp)
-                    )
+                if (hasGeometry || editable) {
+                    IconButton(
+                        onClick = { showMenu = true },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.MoreVert,
+                            contentDescription = "More options",
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
                 DropdownMenu(
                     expanded = showMenu,
@@ -375,19 +383,21 @@ private fun FeatureFormRow(
                     shape = RoundedCornerShape(12.dp),
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
                 ) {
-                    DropdownMenuItem(
-                        text = { Text("Show on Map") },
-                        onClick = {
-                            showMenu = false
-                            onShowOnMapRequest()
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.LocationSearching,
-                                contentDescription = null
-                            )
-                        }
-                    )
+                    if (hasGeometry) {
+                        DropdownMenuItem(
+                            text = { Text("Show on Map") },
+                            onClick = {
+                                showMenu = false
+                                onShowOnMapRequest()
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.LocationSearching,
+                                    contentDescription = null
+                                )
+                            }
+                        )
+                    }
                     if (editable) {
                         DropdownMenuItem(
                             text = { Text("Remove") },
@@ -458,6 +468,7 @@ private fun FeatureFormRowPreview() {
             editable = true,
             selected = true,
             hasEdits = true,
+            hasGeometry = true,
             errorCount = 2
         )
     }

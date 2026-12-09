@@ -204,7 +204,7 @@ public class FeatureFormState private constructor(
     /**
      * Flow transformed from [_editingEvent] channel to receive [FeatureFormEditingEvent]s.
      */
-    internal val editingEvent : Flow<FeatureFormEditingEvent> = _editingEvent.receiveAsFlow()
+    internal val editingEvent: Flow<FeatureFormEditingEvent> = _editingEvent.receiveAsFlow()
 
     /**
      * Backing state for [showOverview].
@@ -257,13 +257,17 @@ public class FeatureFormState private constructor(
         }
         coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
             _isEvaluatingExpressions.value = true
-            // Evaluate expressions on the group.
-            _featureFormGroup.evaluateExpressions()
-            _featureFormStates.forEach {
-                // Set evaluated to true after the group has evaluated expressions.
-                it.setEvaluated()
+            try {
+                // Evaluate expressions on the group.
+                _featureFormGroup.evaluateExpressions().onSuccess {
+                    _featureFormStates.forEach {
+                        // Set evaluated to true after the group has evaluated successfully.
+                        it.setEvaluated()
+                    }
+                }
+            } finally {
+                _isEvaluatingExpressions.value = false
             }
-            _isEvaluatingExpressions.value = false
         }
         // If there are multiple forms, show the overview by default.
         if (initialForms.size > 1) {
@@ -570,7 +574,9 @@ public class FeatureFormState private constructor(
             // To-do: Handle different ArcGISException types.
             val id = feature.id()
             _featureFormStates.firstOrNull {
-                id != null && it.featureForm.feature.id() == id
+                id != null &&
+                    it.featureForm.feature.featureTable == feature.featureTable &&
+                    it.featureForm.feature.id() == id
             }
         }
         if (formStateData == null) return false

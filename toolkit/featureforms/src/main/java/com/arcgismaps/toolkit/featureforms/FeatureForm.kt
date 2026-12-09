@@ -677,7 +677,7 @@ public fun FeatureForm(
     }
 
     // Handle the Android system back action to navigate back in the form's navigation stack
-    BackHandler(contentHasBackStack) {
+    BackHandler(contentHasBackStack && !state.showOverview) {
         backStackEntry?.let(state::popBackStack)
     }
 }

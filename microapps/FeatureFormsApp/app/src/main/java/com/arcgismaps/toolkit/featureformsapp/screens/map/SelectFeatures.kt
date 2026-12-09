@@ -58,6 +58,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -185,7 +188,10 @@ private fun FeatureItem(
             Checkbox(
                 checked = checked,
                 onCheckedChange = null,
-                enabled = true
+                enabled = true,
+                modifier = Modifier.semantics {
+                    toggleableState = if (checked) ToggleableState.On else ToggleableState.Off
+                }
             )
         },
         colors = ListItemDefaults.colors(
