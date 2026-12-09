@@ -580,6 +580,7 @@ public fun FeatureForm(
                     },
                     onDismiss = onDismiss,
                     onShowOverview = {
+                        focusManager.clearFocus()
                         state.showOverview(true)
                     },
                     modifier = Modifier

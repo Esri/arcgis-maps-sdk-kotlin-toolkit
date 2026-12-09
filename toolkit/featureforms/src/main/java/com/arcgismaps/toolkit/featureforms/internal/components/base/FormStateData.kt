@@ -158,6 +158,13 @@ internal data class FormStateData(
         isEvaluatingExpressions = false
     }
 
+    /**
+     * This is used to indicate that the expressions are not evaluating.
+     */
+    fun setNotEvaluating() {
+        isEvaluatingExpressions = false
+    }
+
     companion object {
 
         /**

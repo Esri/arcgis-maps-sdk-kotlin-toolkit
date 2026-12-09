@@ -267,6 +267,9 @@ public class FeatureFormState private constructor(
                 }
             } finally {
                 _isEvaluatingExpressions.value = false
+                _featureFormStates.forEach {
+                    it.setNotEvaluating()
+                }
             }
         }
         // If there are multiple forms, show the overview by default.
@@ -566,9 +569,7 @@ public class FeatureFormState private constructor(
             _featureFormGroup.addForm(form)
             FormStateData.create(
                 form = form,
-                scope = coroutineScope,
-                // Run individual eval for the form when added
-                initialEvaluation = true
+                scope = coroutineScope
             ).also(_featureFormStates::add)
         } catch (_: Exception) {
             // To-do: Handle different ArcGISException types.
