@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,7 +72,6 @@ import com.arcgismaps.toolkit.featureforms.internal.components.datetime.picker.D
 import com.arcgismaps.toolkit.featureforms.internal.components.datetime.picker.DateTimePickerInput
 import com.arcgismaps.toolkit.featureforms.internal.components.datetime.picker.DateTimePickerStyle
 import com.arcgismaps.toolkit.featureforms.internal.components.datetime.picker.rememberDateTimePickerState
-import com.arcgismaps.toolkit.featureforms.internal.components.dialogs.ErrorDialog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -194,14 +194,6 @@ internal sealed class DialogType {
     ) : DialogType()
 
     data class BarcodeScanner(val stateId: Int) : DialogType()
-
-    data class ValidationErrorsDialog(
-        val onDismiss: () -> Unit,
-        val title: String,
-        val body: String
-    ) : DialogType()
-
-    data class SaveErrorDialog(val message: String) : DialogType()
 }
 
 /**
@@ -492,28 +484,6 @@ internal fun FeatureFormDialog(states: FormStateCollection) {
                 onDismiss = {
                     dialogRequester.dismissDialog()
                 }
-            )
-        }
-
-        is DialogType.ValidationErrorsDialog -> {
-            val onDismiss = (dialogType as DialogType.ValidationErrorsDialog).onDismiss
-            val title = (dialogType as DialogType.ValidationErrorsDialog).title
-            val body = (dialogType as DialogType.ValidationErrorsDialog).body
-            ErrorDialog(
-                onDismissRequest = {
-                    dialogRequester.dismissDialog()
-                    onDismiss()
-                },
-                title = title,
-                body = body
-            )
-        }
-
-        is DialogType.SaveErrorDialog -> {
-            ErrorDialog(
-                onDismissRequest = { dialogRequester.dismissDialog() },
-                title = stringResource(R.string.save_failed),
-                body = (dialogType as DialogType.SaveErrorDialog).message
             )
         }
 

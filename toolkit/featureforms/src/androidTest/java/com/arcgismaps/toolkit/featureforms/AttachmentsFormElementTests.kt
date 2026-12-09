@@ -208,7 +208,7 @@ class AttachmentsFormElementTests : FeatureFormTestRunner(
         photoAttachmentsNode.assertIsDisplayed()
 
         // Click the save button to trigger validation
-        val saveButton = composeTestRule.onNodeWithText(context.getString(R.string.save))
+        val saveButton = composeTestRule.onNodeWithContentDescription(context.getString(R.string.save))
         saveButton.assertIsDisplayed()
         saveButton.performClick()
 
