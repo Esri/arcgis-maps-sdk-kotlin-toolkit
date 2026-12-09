@@ -50,7 +50,7 @@ class IdentifyViewModel : ViewModel() {
     var identifiedAttributes: Map<String, Any?> by mutableStateOf(emptyMap())
 
     /**
-     * The feature layer that contains recent earthquake data, hosted on the ArcGIS Living Atlas of the World.
+     * The feature layer that contains recent mountain data, hosted on the ArcGIS Living Atlas of the World.
      *
      * @since 200.4.0
      */
@@ -59,19 +59,20 @@ class IdentifyViewModel : ViewModel() {
         "9f3a674e998f461580006e626611f9ad"
     )
     /**
-     * A map containing the [featureLayer] with recent earthquake data.
+     * A map containing the [featureLayer] with recent mountain data.
      *
      * @since 200.4.0
      */
     val arcGISMap = ArcGISMap(portalItem)
 
-    private lateinit var featureLayer : FeatureLayer
+    private var featureLayer: FeatureLayer? = null
 
     init {
         viewModelScope.launch {
-            arcGISMap.load()
-            arcGISMap.initialViewpoint = Viewpoint(40.559691, -111.869001, 150000.0)
-            featureLayer = arcGISMap.operationalLayers.filterIsInstance<FeatureLayer>().first()
+            arcGISMap.load().onSuccess {
+                arcGISMap.initialViewpoint = Viewpoint(40.559691, -111.869001, 150000.0)
+                featureLayer = arcGISMap.operationalLayers.filterIsInstance<FeatureLayer>().firstOrNull()
+            }
         }
     }
     private var currentIdentifyJob: Job? = null
@@ -83,17 +84,18 @@ class IdentifyViewModel : ViewModel() {
      * @since 200.4.0
      */
     fun identify(singleTapConfirmedEvent: SingleTapConfirmedEvent) {
+        val layer = featureLayer ?: return
         currentIdentifyJob?.cancel()
         currentIdentifyJob = viewModelScope.launch {
             showProgressIndicator = true
             identifiedAttributes = emptyMap()
-            featureLayer.clearSelection()
+            layer.clearSelection()
             val result =
-                mapViewProxy.identify(featureLayer, singleTapConfirmedEvent.screenCoordinate, 20.dp)
+                mapViewProxy.identify(layer, singleTapConfirmedEvent.screenCoordinate, 20.dp)
             result.onSuccess { identifyLayerResult ->
                 (identifyLayerResult.geoElements.firstOrNull() as? Feature)?.let {
                     identifiedAttributes = it.attributes
-                    featureLayer.selectFeature(it)
+                    layer.selectFeature(it)
                 }
             }
             showProgressIndicator = false

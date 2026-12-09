@@ -81,10 +81,13 @@ fun MainScreen(
     val arcGISMap = remember { ArcGISMap(BasemapStyle.ArcGISImagery) }
     var checked by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
+    var isLocationOperationInProgress by remember { mutableStateOf(false) }
     val locationDisplay = rememberLocationDisplay()
     fun startLocationDisplay() {
         errorMessage = ""
+        isLocationOperationInProgress = true
         locationDisplay.start(scope) { result ->
+            isLocationOperationInProgress = false
             checked = result.isSuccess
             result.onFailure { error ->
                 errorMessage = error.message ?: "Failed to start location display"
@@ -95,13 +98,17 @@ fun MainScreen(
     LaunchedEffect(hasLocationPermission, locationDisplay) {
         if (hasLocationPermission) {
             errorMessage = ""
+            isLocationOperationInProgress = true
             val result = locationDisplay.dataSource.start()
+            isLocationOperationInProgress = false
             checked = result.isSuccess
             result.onFailure { error ->
                 errorMessage = error.message ?: "Failed to start location display"
             }
         } else {
+            isLocationOperationInProgress = true
             locationDisplay.dataSource.stop()
+            isLocationOperationInProgress = false
             checked = false
             errorMessage = ""
         }
@@ -117,11 +124,14 @@ fun MainScreen(
                 actions = {
                     Switch(
                         checked,
-                        enabled = hasLocationPermission,
+                        enabled = hasLocationPermission && !isLocationOperationInProgress,
                         onCheckedChange = {
                             if (locationDisplay.isStarted) {
-                                locationDisplay.stop(scope)
-                                checked = false
+                                isLocationOperationInProgress = true
+                                locationDisplay.stop(scope) {
+                                    isLocationOperationInProgress = false
+                                    checked = false
+                                }
                             } else {
                                 startLocationDisplay()
                             }
@@ -272,9 +282,13 @@ private fun LocationDisplay.start(
 /**
  * Extension function on [LocationDisplay] to stop [this].
  */
-private fun LocationDisplay.stop(scope: CoroutineScope) {
+private fun LocationDisplay.stop(
+    scope: CoroutineScope,
+    onCompletion: (() -> Unit)? = null
+) {
     scope.launch {
         dataSource.stop()
+        onCompletion?.invoke()
     }
 }
 
