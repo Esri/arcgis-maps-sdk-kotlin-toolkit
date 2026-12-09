@@ -18,8 +18,15 @@
 
 
 plugins {
+    alias(libs.plugins.android.integration.testing)
     alias(libs.plugins.component.convention.plugin)
+    id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
 }
+
+secrets {
+    defaultPropertiesFileName = "secrets.defaults.properties"
+}
+
 /**
  * Include this if any internal-only tests are required
  */
@@ -27,6 +34,10 @@ val toolkitTests = project.findProperty("toolkitTestDir") as String
 
 android {
     namespace = "com.arcgismaps.toolkit.buildingexplorer"
+
+    defaultConfig {
+        testApplicationId = "com.arcgismaps.toolkit.buildingexplorer.test"
+    }
 
     sourceSets {
         var file = file("$toolkitTests/${project.name}/androidTest")
@@ -83,6 +94,6 @@ dependencies {
      * Include this if any internal-only test dependencies are required
      */
     if (toolkitTests.isNotEmpty() && file(toolkitTests).exists()) {
-        androidTestImplementation(libs.mockingjay)
+        androidTestImplementation(arcgis.mapsSdkTestFixtures)
     }
 }
