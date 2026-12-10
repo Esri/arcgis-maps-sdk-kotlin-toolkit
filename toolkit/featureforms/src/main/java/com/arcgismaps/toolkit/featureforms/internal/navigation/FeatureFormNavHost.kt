@@ -68,7 +68,7 @@ internal fun FeatureFormNavHost(
             onGroupSelected = navController::navigateToUNAssociationGroupResult,
             onAddFromSourceClick = navController::navigateToAddUNAssociationFromSource,
             onNavigationEvent = onNavigationEvent,
-            state = state,
+            state = state
         )
 
         associationGroupResultDestination(
@@ -77,7 +77,7 @@ internal fun FeatureFormNavHost(
             onNavigateToFeature = state::navigateTo,
             onNavigationEvent = onNavigationEvent,
             onAssociatedFeatureLocateRequest = onShowOnMapRequest,
-            onBack = state::popBackStack,
+            onBack = state::popBackStack
         )
 
         associationDetailsDestination(
