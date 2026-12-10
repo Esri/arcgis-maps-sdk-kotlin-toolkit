@@ -37,10 +37,7 @@ import com.arcgismaps.toolkit.featureforms.ValidationErrorVisibility
 internal fun FeatureFormNavHost(
     navController: NavHostController,
     state: FeatureFormState,
-    isNavigationEnabled: Boolean,
     validationErrorVisibility: ValidationErrorVisibility,
-    onSaveForm: suspend (Boolean) -> Result<Unit>,
-    onDiscardForm: suspend (Boolean) -> Unit,
     onBarcodeButtonClick: ((FieldFormElement) -> Unit)?,
     onShowOnMapRequest: (ArcGISFeature) -> Unit,
     onNavigationEvent: (FeatureFormNavigationRoute) -> Unit,
@@ -48,7 +45,7 @@ internal fun FeatureFormNavHost(
 ) {
     NavHost(
         navController,
-        startDestination = NavigationRoute.Form,
+        startDestination = NavigationRoute.Form(),
         modifier = modifier,
         enterTransition = { slideInHorizontally { h -> h } },
         exitTransition = { fadeOut() },
@@ -76,14 +73,11 @@ internal fun FeatureFormNavHost(
 
         associationGroupResultDestination(
             state = state,
-            onSave = onSaveForm,
-            onDiscard = onDiscardForm,
-            isNavigationEnabled = isNavigationEnabled,
             onNavigateToAssociation = navController::navigateToUNAssociationDetails,
             onNavigateToFeature = state::navigateTo,
             onNavigationEvent = onNavigationEvent,
             onAssociatedFeatureLocateRequest = onShowOnMapRequest,
-            onBack = state::popBackStack,
+            onBack = state::popBackStack
         )
 
         associationDetailsDestination(

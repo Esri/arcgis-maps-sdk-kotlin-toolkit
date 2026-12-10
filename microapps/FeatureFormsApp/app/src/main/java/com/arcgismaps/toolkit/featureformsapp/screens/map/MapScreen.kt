@@ -28,26 +28,20 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -61,25 +55,20 @@ import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,18 +77,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.window.core.layout.WindowSizeClass
 import androidx.window.core.layout.computeWindowSizeClass
 import androidx.window.layout.WindowMetricsCalculator
@@ -116,7 +103,6 @@ import com.arcgismaps.toolkit.featureformsapp.screens.bottomsheet.SheetLayout
 import com.arcgismaps.toolkit.featureformsapp.screens.bottomsheet.SheetValue
 import com.arcgismaps.toolkit.featureformsapp.screens.bottomsheet.StandardBottomSheet
 import com.arcgismaps.toolkit.featureformsapp.screens.bottomsheet.rememberStandardBottomSheetState
-import com.arcgismaps.toolkit.featureformsapp.screens.login.verticalScrollbar
 import com.arcgismaps.toolkit.geoviewcompose.LeaderPosition
 import com.arcgismaps.toolkit.geoviewcompose.MapView
 import kotlinx.coroutines.launch
@@ -156,11 +142,9 @@ fun MapScreen(
                 TopFormBar(
                     title = title,
                     isEditing = uiState is UIState.Editing,
-                    isNavigationEnabled = mapViewModel.navigationEnabled,
                     isOfflineMapAreasEnabled = uiState is UIState.NotEditing,
                     isConnected = mapViewModel.isConnected,
                     isSyncEnabled = uiState is UIState.NotEditing || uiState is UIState.Editing,
-                    onToggleNavigation = mapViewModel::toggleNavigationEnabled,
                     onViewOfflineMapAreas = mapViewModel::viewOfflineMapAreas,
                     onGoOnline = mapViewModel::goOnline,
                     onSync = mapViewModel::commitEdits,
@@ -206,7 +190,9 @@ fun MapScreen(
                     onClick = {
                         scope.launch { mapViewModel.addNewFeature() }
                     },
-                    modifier = Modifier.padding(32.dp)
+                    modifier = Modifier
+                        .padding(32.dp)
+                        .navigationBarsPadding()
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
@@ -226,7 +212,6 @@ fun MapScreen(
                 }
                 FeatureFormSheet(
                     state = rememberedForm,
-                    isNavigationEnabled = mapViewModel.navigationEnabled,
                     onShowOnMapRequest = { feature ->
                         scope.launch {
                             mapViewModel.highlightFeature(feature)
@@ -263,12 +248,17 @@ fun MapScreen(
                 enter = fadeIn(),
                 exit = fadeOut(animationSpec = tween(durationMillis = 10)),
             ) {
+                val dialogOwner = rememberViewModelStoreOwner()
                 val rememberedState = remember(this) {
                     uiState as UIState.SelectFeature
                 }
-                SelectFeatureDialog(
-                    state = rememberedState,
-                    onSelectFeature = mapViewModel::selectFeature,
+                SelectFeaturesDialog(
+                    viewModel = viewModel(
+                        viewModelStoreOwner = dialogOwner,
+                        key = rememberedState.toString(),
+                        factory = SelectFeaturesViewModel.factory(rememberedState)
+                    ),
+                    onFeaturesSelected = mapViewModel::selectFeatures,
                     onDismissRequest = mapViewModel::setDefaultState
                 )
             }
@@ -307,123 +297,10 @@ fun MapScreen(
     }
 }
 
-@Composable
-fun SelectFeatureDialog(
-    state: UIState.SelectFeature,
-    onSelectFeature: (ArcGISFeature) -> Unit,
-    onDismissRequest: () -> Unit
-) {
-    val features = state.features
-    val lazyListState = rememberLazyListState()
-    Dialog(onDismissRequest = onDismissRequest) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .wrapContentHeight(),
-            shape = RoundedCornerShape(15.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .wrapContentHeight()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.Top,
-                horizontalAlignment = Alignment.Start
-            ) {
-                Text(
-                    text = stringResource(R.string.multiple_features, state.featureCount),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                )
-                Text(
-                    text = stringResource(R.string.select_a_feature_to_edit),
-                    style = MaterialTheme.typography.titleSmall
-                )
-                Spacer(modifier = Modifier.height(5.dp))
-                HorizontalDivider(thickness = 2.dp)
-                Spacer(modifier = Modifier.height(5.dp))
-                LazyColumn(
-                    modifier = Modifier
-                        .wrapContentHeight()
-                        .verticalScrollbar(lazyListState),
-                    state = lazyListState
-                ) {
-                    features.keys.forEachIndexed { index, layer ->
-                        item {
-                            Text(
-                                text = layer,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                modifier = Modifier.padding(vertical = 5.dp)
-                            )
-                        }
-                        items(features[layer]!!) { feature ->
-                            FeatureItem(
-                                feature = feature,
-                                onClick = {
-                                    onSelectFeature(feature)
-                                }
-                            )
-                        }
-                        if (index < features.keys.size - 1) {
-                            item {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(vertical = 10.dp),
-                                    thickness = 2.dp
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun FeatureItem(
-    feature: ArcGISFeature,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    val resources = LocalResources.current
-    var bitmap by remember { mutableStateOf<Bitmap?>(null) }
-    ListItem(
-        headlineContent = {
-            Text(text = feature.label)
-        },
-        leadingContent = {
-            Surface(
-                modifier = Modifier.size(40.dp),
-                shape = CircleShape,
-                // set the color of the surface to white since the bitmap does not support
-                // dark mode
-                color = Color.White
-            ) {
-                bitmap?.let {
-                    Image(
-                        bitmap = it.asImageBitmap(),
-                        contentDescription = null,
-                        modifier = Modifier.padding(10.dp)
-                    )
-                }
-            }
-        },
-        colors = ListItemDefaults.colors(
-            containerColor = Color.Transparent
-        ),
-        modifier = modifier.clickable {
-            onClick()
-        }
-    )
-
-    LaunchedEffect(feature) {
-        bitmap = feature.getSymbol(resources)
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeatureFormSheet(
     state: FeatureFormState,
-    isNavigationEnabled: Boolean,
     onShowOnMapRequest: (ArcGISFeature) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -450,7 +327,7 @@ fun FeatureFormSheet(
             peekHeight = 40.dp,
             expansionHeight = SheetExpansionHeight(0.5f),
             sheetSwipeEnabled = true,
-            shape = RoundedCornerShape(5.dp),
+            shape = RoundedCornerShape(15.dp),
             containerColor = MaterialTheme.colorScheme.surface,
             layoutHeight = layoutHeight.toFloat(),
             sheetWidth = with(LocalDensity.current) { layoutWidth.toDp() },
@@ -459,7 +336,6 @@ fun FeatureFormSheet(
             FeatureForm(
                 featureFormState = state,
                 modifier = Modifier.fillMaxSize(),
-                isNavigationEnabled = isNavigationEnabled,
                 onShowOnMapRequest = { feature ->
                     scope.launch {
                         if (isCompact) {
@@ -482,11 +358,9 @@ fun FeatureFormSheet(
 fun TopFormBar(
     title: String,
     isEditing: Boolean,
-    isNavigationEnabled: Boolean,
     isOfflineMapAreasEnabled: Boolean,
     isConnected: Boolean,
     isSyncEnabled: Boolean,
-    onToggleNavigation: () -> Unit = {},
     onViewOfflineMapAreas: () -> Unit = {},
     onGoOnline: () -> Unit = {},
     onSync: () -> Unit = {},
@@ -521,17 +395,6 @@ fun TopFormBar(
                 onDismissRequest = { expanded = false },
                 shape = RoundedCornerShape(15.dp)
             ) {
-                DropdownMenuItem(
-                    text = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.navigation))
-                            Checkbox(checked = isNavigationEnabled, onCheckedChange = {
-                                onToggleNavigation()
-                            })
-                        }
-                    },
-                    onClick = onToggleNavigation
-                )
                 DropdownMenuItem(
                     text = {
                         Text(text = stringResource(R.string.view_offline_map_areas))
@@ -748,5 +611,5 @@ val ArcGISFeature.sublayer: ArcGISSublayer?
 @Preview
 @Composable
 private fun TopFormBarPreview() {
-    TopFormBar("Map", false, true, true, true, true)
+    TopFormBar("Map", false, true, true, true)
 }

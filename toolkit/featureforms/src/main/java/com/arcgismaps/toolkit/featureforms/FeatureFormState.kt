@@ -19,10 +19,11 @@ package com.arcgismaps.toolkit.featureforms
 import androidx.annotation.MainThread
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.arcgismaps.data.ArcGISFeature
@@ -32,6 +33,7 @@ import com.arcgismaps.mapping.featureforms.BarcodeScannerFormInput
 import com.arcgismaps.mapping.featureforms.ComboBoxFormInput
 import com.arcgismaps.mapping.featureforms.DateTimePickerFormInput
 import com.arcgismaps.mapping.featureforms.FeatureForm
+import com.arcgismaps.mapping.featureforms.FeatureFormGroup
 import com.arcgismaps.mapping.featureforms.FieldFormElement
 import com.arcgismaps.mapping.featureforms.FormElement
 import com.arcgismaps.mapping.featureforms.FormExpressionEvaluationError
@@ -50,9 +52,9 @@ import com.arcgismaps.toolkit.featureforms.internal.components.barcode.BarcodeTe
 import com.arcgismaps.toolkit.featureforms.internal.components.base.BaseFieldState
 import com.arcgismaps.toolkit.featureforms.internal.components.base.BaseGroupState
 import com.arcgismaps.toolkit.featureforms.internal.components.base.FormStateCollection
+import com.arcgismaps.toolkit.featureforms.internal.components.base.FormStateData
 import com.arcgismaps.toolkit.featureforms.internal.components.base.MutableFormStateCollection
 import com.arcgismaps.toolkit.featureforms.internal.components.base.formattedValueAsStateFlow
-import com.arcgismaps.toolkit.featureforms.internal.components.base.getState
 import com.arcgismaps.toolkit.featureforms.internal.components.base.mapValidationErrors
 import com.arcgismaps.toolkit.featureforms.internal.components.base.mapValueAsStateFlow
 import com.arcgismaps.toolkit.featureforms.internal.components.codedvalue.CodedValueFieldProperties
@@ -67,12 +69,27 @@ import com.arcgismaps.toolkit.featureforms.internal.components.text.FormTextFiel
 import com.arcgismaps.toolkit.featureforms.internal.components.text.TextFieldProperties
 import com.arcgismaps.toolkit.featureforms.internal.components.text.TextFormElementState
 import com.arcgismaps.toolkit.featureforms.internal.components.utilitynetwork.UtilityAssociationsElementState
+import com.arcgismaps.toolkit.featureforms.internal.editor.id
+import com.arcgismaps.toolkit.featureforms.internal.navigation.FormNavigationDirection
 import com.arcgismaps.toolkit.featureforms.internal.navigation.NavigationRoute
 import com.arcgismaps.toolkit.featureforms.internal.navigation.lifecycleIsResumed
+import com.arcgismaps.toolkit.featureforms.internal.utils.FormExpressionEvaluationException
+import com.arcgismaps.toolkit.featureforms.internal.utils.InvalidFormGroupStateException
+import com.arcgismaps.toolkit.featureforms.internal.utils.InvalidFormStateException
 import com.arcgismaps.toolkit.featureforms.internal.utils.fieldIsNullable
 import com.arcgismaps.toolkit.featureforms.internal.utils.toMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
@@ -83,25 +100,50 @@ import kotlinx.coroutines.launch
  * This class also provides a way to navigate between different [FeatureForm]s of different [ArcGISFeature]s
  * when viewing associations for an UtilityAssociationFormElement, if it is part of the provided
  * [FeatureForm]. Use the [activeFeatureForm] property to get the currently active form as it is
- * is updated when navigating from one form to another.
+ * updated when navigating from one form to another.
  *
  * [FeatureForm.evaluateExpressions] is called automatically when navigating to a new [FeatureForm]
  * or when navigating back to a previous [FeatureForm]. Expressions are also run when this class is
  * created so you do not need to call [FeatureForm.evaluateExpressions] manually.
  *
  * @param featureForm the [FeatureForm] to create the state for.
+ * @param coroutineScope The [CoroutineScope] to launch any coroutines in.
+ * @param willApplyEdits If true, any saved edits will also be applied to the service.
  *
  * @since 200.8.0
  */
 @Stable
 public class FeatureFormState private constructor(
-    private val featureForm: FeatureForm
+    private val featureForm: FeatureForm,
+    private val coroutineScope: CoroutineScope,
+    public val willApplyEdits: Boolean,
+    initialForms: List<FeatureForm>
 ) {
+    /**
+     * A Back Stack of states that tracks the current navigation graph.
+     */
     private val store: ArrayDeque<FormStateData> = ArrayDeque()
 
-    private lateinit var coroutineScope: CoroutineScope
+    /**
+     * The backing [FeatureFormGroup] instance.
+     */
+    private val _featureFormGroup: FeatureFormGroup = FeatureFormGroup(emptyList())
 
-    private val _activeFeatureForm: MutableState<FeatureForm> = mutableStateOf(featureForm)
+    /**
+     * The list of [FormStateData] for all the feature forms managed by this state. This list is
+     * backed by a [SnapshotStateList] and will be updated whenever a new feature form is added or
+     * removed.
+     *
+     * It should always be kept in sync with the [_featureFormGroup.forms] list.
+     */
+    private val _featureFormStates = SnapshotStateList<FormStateData>()
+
+    /**
+     * The list of [FormStateData] for all the feature forms managed by this state. This list is
+     * backed by a [SnapshotStateList] and will be updated whenever a new feature form is added or
+     * removed.
+     */
+    internal val featureFormStates: List<FormStateData> = _featureFormStates
 
     /**
      * A navigation callback that is called when navigating to a new [FeatureForm]. This should
@@ -110,10 +152,21 @@ public class FeatureFormState private constructor(
     private var navigateToRoute: ((NavigationRoute) -> Unit)? = null
 
     /**
+     * A navigation callback that is designed to pop all destinations before navigating
+     * to the new [FeatureForm]. This should be set by the composition.
+     */
+    private var navigatePopUpToRoute: ((NavigationRoute) -> Unit)? = null
+
+    /**
      * A navigation callback that is called when navigating back to a previous [FeatureForm]. This
      * should be set by the composition that uses the NavController to navigate back.
      */
     private var navigateBack: (() -> Boolean)? = null
+
+    /**
+     * Backing state for [activeFeatureForm].
+     */
+    private val _activeFeatureForm: MutableState<FeatureForm> = mutableStateOf(featureForm)
 
     /**
      * The currently active [FeatureForm]. This property is updated when navigating between forms.
@@ -128,40 +181,214 @@ public class FeatureFormState private constructor(
      */
     public val activeFeatureForm: FeatureForm by _activeFeatureForm
 
-    public constructor(
-        featureForm: FeatureForm,
-        coroutineScope: CoroutineScope
-    ) : this(featureForm) {
-        this.coroutineScope = coroutineScope
-        val formElements: List<FormElement> =
-            featureForm.elements + listOfNotNull(featureForm.defaultAttachmentsElement)
-        // create state objects for all the supported element types that are part of the provided FeatureForm
-        val states = createStates(
-            form = this.featureForm,
-            elements = formElements,
-            scope = coroutineScope
-        )
-        val formStateData = FormStateData(featureForm, states)
-        // Add the provided state collection to the store.
-        store.addLast(formStateData)
+    /**
+     * The list of [FeatureForm]s being edited & managed by this state.
+     *
+     * Note that this property is observable and if you use it in the composable function it will be
+     * recomposed on every change.
+     */
+    public val featureForms: List<FeatureForm> by derivedStateOf {
+        _featureFormStates.map { it.featureForm }
+    }
+
+    /**
+     * A flow generated from the [_featureFormStates].
+     */
+    private val featureFormsFlow = snapshotFlow {
+        _featureFormStates.toList()
+    }
+
+    /**
+     * Buffered channel to send and receive [FeatureFormEditingEvent]s.
+     */
+    private val _editingEvent = Channel<FeatureFormEditingEvent>(Channel.BUFFERED)
+
+    /**
+     * Flow transformed from [_editingEvent] channel to receive [FeatureFormEditingEvent]s.
+     */
+    internal val editingEvent: Flow<FeatureFormEditingEvent> = _editingEvent.receiveAsFlow()
+
+    /**
+     * Backing state for [showOverview].
+     */
+    private var _showOverview = mutableStateOf(false)
+
+    /**
+     * A boolean indicating whether the overview of all feature forms should be visible. The value
+     * can be set using the [showOverview] function.
+     */
+    internal val showOverview
+        get() = _showOverview.value
+
+    /**
+     * Backing state for [isEvaluatingExpressions].
+     */
+    private val _isEvaluatingExpressions = mutableStateOf(false)
+
+    /**
+     * A boolean indicating whether the expressions for entire state (one or more forms) are being
+     * evaluated.
+     */
+    internal val isEvaluatingExpressions: Boolean
+        get() = _isEvaluatingExpressions.value
+
+    /**
+     * The backing state for [saveEditsState].
+     */
+    private val _savedEditsState = mutableStateOf<SavedEditsState>(SavedEditsState.Idle)
+
+    /**
+     * Indicates the current state of saving edits.
+     */
+    internal val saveEditsState
+        get() = _savedEditsState.value
+
+    init {
+        initialForms.forEachIndexed { index, form ->
+            _featureFormGroup.addForm(form)
+            // Create state objects
+            val formStateData = FormStateData.create(form, coroutineScope).apply {
+                // Set the evaluating state to true.
+                setEvaluating()
+            }
+            _featureFormStates.add(formStateData)
+            // Add the first form to the store.
+            if (index == 0) {
+                store.addLast(formStateData)
+            }
+        }
         coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            formStateData.evaluateExpressions()
+            _isEvaluatingExpressions.value = true
+            try {
+                // Evaluate expressions on the group.
+                _featureFormGroup.evaluateExpressions().onSuccess {
+                    _featureFormStates.forEach {
+                        // Set evaluated to true after the group has evaluated successfully.
+                        it.setEvaluated()
+                    }
+                }
+            } finally {
+                _isEvaluatingExpressions.value = false
+                _featureFormStates.forEach {
+                    it.setNotEvaluating()
+                }
+            }
+        }
+        // If there are multiple forms, show the overview by default.
+        if (initialForms.size > 1) {
+            _showOverview.value = true
         }
     }
 
-    internal constructor(
-        featureForm: FeatureForm,
-        stateCollection: FormStateCollection,
-        coroutineScope: CoroutineScope
-    ) : this(featureForm) {
-        this.coroutineScope = coroutineScope
-        // Add the provided state collection to the store.
-        val formStateData = FormStateData(this.featureForm, stateCollection)
-        store.addLast(formStateData)
-        coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            formStateData.evaluateExpressions()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    internal val hasEdits: StateFlow<Boolean> = featureFormsFlow.flatMapLatest { forms ->
+        combine(
+            forms.map {
+                it.featureForm.hasEdits
+            }
+        ) { array ->
+            // check if any form has edits
+            array.any { it }
         }
-    }
+    }.stateIn(
+        initialValue = false,
+        scope = coroutineScope,
+        started = SharingStarted.Eagerly
+    )
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    internal val formsWithErrors: StateFlow<Int> = featureFormsFlow.flatMapLatest { forms ->
+        combine(
+            flows = forms.map { form ->
+                form.featureForm.elementValidationErrors
+            }
+        ) { validationErrors ->
+            // count the number of forms with errors
+            validationErrors.count { it.isNotEmpty() }
+        }
+    }.stateIn(
+        initialValue = 0,
+        scope = coroutineScope,
+        started = SharingStarted.Eagerly
+    )
+
+    /**
+     * Creates a [FeatureFormState] using the supplied [featureForm] and [coroutineScope].
+     *
+     * @param featureForm the [FeatureForm] to create the state for.
+     * @param coroutineScope the [CoroutineScope] to use for evaluating expressions and other
+     * asynchronous operations.
+     *
+     * @since 200.8.0
+     */
+    @Deprecated(
+        level = DeprecationLevel.HIDDEN,
+        message = "Deprecated for binary compatibility. Use the constructor with willApplyEdits " +
+            "parameter instead.",
+        replaceWith = ReplaceWith(
+            expression = "FeatureFormState(featureForm, coroutineScope, willApplyEdits = false)",
+            imports = ["com.arcgismaps.toolkit.featureforms.FeatureFormState"]
+        )
+    )
+    public constructor(
+        featureForm: FeatureForm,
+        coroutineScope: CoroutineScope,
+    ) : this(
+        featureForm = featureForm,
+        coroutineScope = coroutineScope,
+        initialForms = listOf(featureForm),
+        willApplyEdits = false
+    )
+
+    /**
+     * Creates a [FeatureFormState] using the supplied [featureForm] and [coroutineScope].
+     *
+     * @param featureForm the [FeatureForm] to create the state for.
+     * @param coroutineScope the [CoroutineScope] to use for evaluating expressions and other
+     * asynchronous operations.
+     * @param willApplyEdits whether the edits made to the feature form should be applied to the
+     * service. Defaults to false.
+     *
+     * @since 300.3.0
+     */
+    public constructor(
+        featureForm: FeatureForm,
+        coroutineScope: CoroutineScope,
+        willApplyEdits: Boolean = false
+    ) : this(
+        featureForm = featureForm,
+        coroutineScope = coroutineScope,
+        initialForms = listOf(featureForm),
+        willApplyEdits = willApplyEdits
+    )
+
+    /**
+     * Creates a [FeatureFormState] using the supplied list of [featureForms] and [coroutineScope].
+     * The first [FeatureForm] in the list will be used as the initial active form with the rest
+     * of the forms being available for editing. If the list is empty, an [IllegalArgumentException]
+     * will be thrown.
+     *
+     * @param featureForms A list of [FeatureForm]s to manage. The first form will be the initial
+     * active form.
+     * @param coroutineScope The [CoroutineScope] to use for evaluating expressions and other
+     * asynchronous operations.
+     * @param willApplyEdits Whether the edits made to the feature forms should be applied to the
+     * service. Defaults to false.
+     * @throws IllegalArgumentException if [featureForms] is empty.
+     *
+     * @since 300.3.0
+     */
+    public constructor(
+        featureForms: List<FeatureForm>,
+        coroutineScope: CoroutineScope,
+        willApplyEdits: Boolean = false
+    ) : this(
+        featureForm = featureForms.firstOrNull()
+            ?: throw IllegalArgumentException("featureForms must not be empty"),
+        coroutineScope = coroutineScope,
+        initialForms = featureForms,
+        willApplyEdits = willApplyEdits
+    )
 
     /**
      * Discards all the edits made to the [activeFeatureForm], refreshes the attachments and
@@ -170,38 +397,112 @@ public class FeatureFormState private constructor(
      * @since 200.8.0
      */
     public suspend fun discardEdits(): Result<List<FormExpressionEvaluationError>> {
-        val formData = getActiveFormStateData()
-        formData.featureForm.discardEdits()
-        formData.stateCollection.forEach {
-            when (it.state) {
-                is AttachmentElementState -> {
-                    (it.state as AttachmentElementState).refreshAttachments()
-                }
-
-                is UtilityAssociationsElementState -> {
-                    (it.state as UtilityAssociationsElementState).refreshResults()
-                }
-            }
+        _featureFormGroup.discardEdits()
+        _featureFormStates.forEach {
+            it.refreshAttachments()
+            it.refreshUtilityAssociations()
         }
-        return formData.evaluateExpressions()
+        return _featureFormGroup.evaluateExpressions()
     }
 
     /**
-     * Saves all the edits made to the [activeFeatureForm] and refreshes the associations.
-     *
-     * @return the result of the save operation.
+     * Internal variant of [discardEdits] that also emits the correct events. This should be used
+     * for any internal calls to discard edits, such as when the user taps the discard button or when
+     * the form is being closed.
      */
-    internal suspend fun saveEdits(): Result<Unit> {
-        val formData = getActiveFormStateData()
-        val result = formData.featureForm.finishEditing().onSuccess {
-            // After a successful save, refresh the associations
-            formData.stateCollection.forEach { entry ->
-                if (entry.state is UtilityAssociationsElementState) {
-                    (entry.state as UtilityAssociationsElementState).refreshResults()
-                }
+    internal fun discard() {
+        coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            discardEdits().onSuccess {
+                _editingEvent.send(
+                    FeatureFormEditingEvent.DiscardedEdits(
+                        activeFeatureForm,
+                        false
+                    )
+                )
+            }.onFailure {
+                _editingEvent.send(
+                    FeatureFormEditingEvent.FailedEdits(it)
+                )
             }
         }
-        return result
+    }
+
+    /**
+     * Finishes edits on the form(s) and applies them to the service if [willApplyEdits] is true.
+     * This method requires that there are no validation errors in any of the forms. If there are
+     * validation errors, an [IllegalStateException] is set on the returned result.
+     *
+     * @return A [Result] indicating success or failure.
+     * @since 300.3.0
+     */
+    public suspend fun finishEditing(): Result<Unit> = runCatching {
+        val evaluationErrors = try {
+            _isEvaluatingExpressions.value = true
+            _featureFormGroup.evaluateExpressions().getOrThrow()
+        } finally {
+            _isEvaluatingExpressions.value = false
+        }
+
+        if (evaluationErrors.isNotEmpty()) {
+            throw FormExpressionEvaluationException(evaluationErrors)
+        }
+
+        validateAllFields()
+
+        val invalidForms = featureFormStates.filter {
+            it.featureForm.elementValidationErrors.value.isNotEmpty()
+        }
+
+        if (invalidForms.isNotEmpty()) {
+            // If there is more than 1 form being edited
+            if (featureFormStates.size > 1) {
+                throw InvalidFormGroupStateException(invalidForms.size)
+            }
+            // For a single form being edited
+            throw InvalidFormStateException(
+                invalidForms.single().featureForm.elementValidationErrors.value.size
+            )
+        }
+
+        // Finally finish editing
+        _featureFormGroup.finishEditing().getOrThrow()
+
+        _featureFormStates.forEach {
+            it.refreshUtilityAssociations()
+        }
+
+        if (willApplyEdits) {
+            TODO("Apply edits to service feature table if applicable")
+        }
+    }.onFailure {
+        if (it is CancellationException) throw it
+    }
+
+    /**
+     * Internal variant of [finishEditing] that also emits the correct events. This should be used
+     * for any internal calls to finish editing, such as when the user taps the save button.
+     */
+    internal fun save() {
+        // If already saving, return early to avoid duplicate saves.
+        if (_savedEditsState.value == SavedEditsState.Saving) return
+        _savedEditsState.value = SavedEditsState.Saving
+
+        coroutineScope.launch {
+            finishEditing().onSuccess {
+                _savedEditsState.value = SavedEditsState.Saved
+                _editingEvent.send(
+                    FeatureFormEditingEvent.SavedEdits(
+                        activeFeatureForm,
+                        false
+                    )
+                )
+            }.onFailure {
+                _savedEditsState.value = SavedEditsState.Error(it)
+                _editingEvent.send(
+                    FeatureFormEditingEvent.FailedEdits(it)
+                )
+            }
+        }
     }
 
     /**
@@ -211,6 +512,14 @@ public class FeatureFormState private constructor(
      */
     internal fun setNavigationCallback(navigateToRoute: ((NavigationRoute) -> Unit)?) {
         this.navigateToRoute = navigateToRoute
+    }
+
+    /**
+     * Sets the navigation callback to the provided [navigatePopUpToRoute] function. This function is
+     * called when navigating to a new [FeatureForm] and popping all destinations before navigating.
+     */
+    internal fun setNavigationPopupToCallback(navigatePopUpToRoute: ((NavigationRoute) -> Unit)?) {
+        this.navigatePopUpToRoute = navigatePopUpToRoute
     }
 
     /**
@@ -233,7 +542,10 @@ public class FeatureFormState private constructor(
         if (_activeFeatureForm.value != formStateData.featureForm) {
             _activeFeatureForm.value = formStateData.featureForm
             // refresh the feature to ensure the latest data is loaded.
-            formStateData.featureForm.feature.refresh()
+            if (!formStateData.featureForm.hasEdits.value) {
+                // only refresh the feature if there are no edits, otherwise the edits will be lost.
+                formStateData.featureForm.feature.refresh()
+            }
             if (formStateData.initialEvaluation.not()) {
                 formStateData.evaluateExpressions()
             }
@@ -253,16 +565,59 @@ public class FeatureFormState private constructor(
         val navigateTo = navigateToRoute ?: return false
         // Check if the backStackEntry is in the resumed state.
         if (backStackEntry.lifecycleIsResumed().not()) return false
+        // Create or find existing state data.
         val form = FeatureForm(feature)
-        val states = createStates(
-            form = form,
-            elements = form.elements,
-            scope = coroutineScope
-        )
-        // Add the new form to the stack.
-        store.addLast(FormStateData(form, states))
+        val formStateData = try {
+            _featureFormGroup.addForm(form)
+            FormStateData.create(
+                form = form,
+                scope = coroutineScope
+            ).also(_featureFormStates::add)
+        } catch (_: Exception) {
+            // To-do: Handle different ArcGISException types.
+            val id = feature.id()
+            _featureFormStates.firstOrNull {
+                id != null &&
+                    it.featureForm.feature.featureTable == feature.featureTable &&
+                    it.featureForm.feature.id() == id
+            }
+        }
+        if (formStateData == null) return false
+        // Add the form to the stack.
+        store.addLast(formStateData)
         // Navigate to the form view.
-        navigateTo(NavigationRoute.Form)
+        navigateTo(NavigationRoute.Form(FormNavigationDirection.Next))
+        return true
+    }
+
+    /**
+     * Adds a new [FeatureForm] to the local stack and navigates to it. [updateActiveFeatureForm]
+     * must be called after this to update the [activeFeatureForm], preferably after the navigation
+     * is complete. This will clear the stack and add the new form to the stack.
+     *
+     * [setNavigationPopupToCallback] must be set before calling this function to ensure that the
+     * navigation is valid.
+     */
+    @MainThread
+    internal fun navigateToForm(
+        backStackEntry: NavBackStackEntry,
+        formStateData: FormStateData,
+        direction: FormNavigationDirection
+    ): Boolean {
+        // Early return if the formStateData is already the active form.
+        if (getActiveFormStateData() == formStateData) return false
+        val navigateTo = navigatePopUpToRoute ?: return false
+        // Check if the backStackEntry is in the resumed state.
+        if (backStackEntry.lifecycleIsResumed().not()) return false
+        // Clear the backstack and add this form to the top of the stack.
+        store.clear()
+        store.addLast(formStateData)
+        // Kick off the evaluation of expressions for the form.
+        coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            formStateData.evaluateExpressions()
+        }
+        // Navigate to the form view.
+        navigateTo(NavigationRoute.Form(direction))
         return true
     }
 
@@ -316,71 +671,36 @@ public class FeatureFormState private constructor(
      */
     internal fun validateAllFields() {
         // Force validation of all the states in the current form.
-        getActiveFormStateData().stateCollection.forEach { entry ->
-            when (entry.formElement) {
-                // validate attachments
-                is AttachmentsFormElement -> {
-                    (entry.getState<AttachmentElementState>()).forceValidation()
-                }
-                // validate all fields
-                is FieldFormElement -> {
-                    entry.getState<BaseFieldState<*>>().forceValidation()
-                }
+        _featureFormStates.forEach { it.validateAllFields() }
+    }
 
-                // validate any fields that are within a group
-                is GroupFormElement -> {
-                    entry.getState<BaseGroupState>().fieldStates.forEach { childEntry ->
-                        childEntry.getState<BaseFieldState<*>>().forceValidation()
-                    }
-                }
+    /**
+     * Sets the visibility of the overview of all feature forms. This updates the [showOverview]
+     * property and can be used to show or hide the overview.
+     *
+     * @param visible true to show the overview, false to hide it.
+     */
+    internal fun showOverview(visible: Boolean) {
+        _showOverview.value = visible
+    }
 
-                else -> {}
-            }
-        }
+    /**
+     * Resets the [saveEditsState] to [SavedEditsState.Idle]. This should be called after the
+     * state result has been handled by the UI.
+     */
+    internal fun resetSavedEditsState() {
+        _savedEditsState.value = SavedEditsState.Idle
     }
 }
 
 /**
- * A structure that holds the [FeatureForm] and its associated [FormStateCollection].
- *
- * This class is also [Stable] and enables composition optimizations.
- *
- * @param featureForm the [FeatureForm] to create the state for.
- * @param stateCollection the [FormStateCollection] created for the [featureForm].
+ * UI state for different stages of saving edits in a [FeatureFormState].
  */
-@Stable
-internal data class FormStateData(
-    val featureForm: FeatureForm,
-    val stateCollection: FormStateCollection
-) {
-    /**
-     * Indicates if the expressions for the [featureForm] have been evaluated at least once.
-     */
-    var initialEvaluation: Boolean by mutableStateOf(false)
-        private set
-
-    /**
-     * Indicates if the expressions for the [featureForm] are currently being evaluated.
-     */
-    var isEvaluatingExpressions: Boolean by mutableStateOf(false)
-        private set
-
-    /**
-     * Evaluates the expressions for the [featureForm] and returns the result. After a successful
-     * evaluation, the [initialEvaluation] is set to true. While this function is running, the
-     * [isEvaluatingExpressions] will be true.
-     */
-    suspend fun evaluateExpressions(): Result<List<FormExpressionEvaluationError>> {
-        try {
-            isEvaluatingExpressions = true
-            return featureForm.evaluateExpressions().onSuccess {
-                // Set the initial evaluation to true after the first successful evaluation.
-                initialEvaluation = true
-            }
-        } finally {
-            isEvaluatingExpressions = false
-        }
-    }
+internal sealed class SavedEditsState {
+    object Idle : SavedEditsState()
+    object Saving : SavedEditsState()
+    object Saved : SavedEditsState()
+    data class Error(val error: Throwable) : SavedEditsState()
 }
 
 /**

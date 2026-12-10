@@ -81,7 +81,6 @@ import com.arcgismaps.utilitynetworks.UtilityElement
  * [com.arcgismaps.utilitynetworks.UtilityAssociationGroupResult].
  *
  * @param groupResult The [UtilityAssociationGroupResult] to display.
- * @param isNavigationEnabled Whether navigation to the associated feature is enabled.
  * @param onItemClick A callback that is called when an association is clicked.
  * @param onDetailsClick A callback that is called when the details icon is clicked.
  * @param onDelete A callback that is called when an association is deleted. The callback provides
@@ -92,7 +91,6 @@ import com.arcgismaps.utilitynetworks.UtilityElement
 internal fun UtilityAssociationGroupResult(
     groupResult: MutableGroupResult,
     isEditable: Boolean,
-    isNavigationEnabled: Boolean,
     onAssociatedFeatureLocateRequest: (ArcGISFeature) -> Unit,
     onItemClick: (Int) -> Unit,
     onDetailsClick: (Int) -> Unit,
@@ -118,7 +116,6 @@ internal fun UtilityAssociationGroupResult(
                         association = info.association,
                         associatedFeature = info.associatedFeature,
                         isEditable = isEditable,
-                        enabled = isNavigationEnabled,
                         onClick = {
                             onItemClick(index)
                         },
@@ -167,7 +164,6 @@ private fun AssociationItem(
     association: UtilityAssociation,
     associatedFeature: ArcGISFeature,
     isEditable: Boolean,
-    enabled: Boolean,
     onClick: () -> Unit,
     onDetailsClick: () -> Unit,
     onDelete: () -> Unit,
@@ -226,11 +222,6 @@ private fun AssociationItem(
 
         else -> {}
     }
-    val contentColor = if (enabled) {
-        LocalContentColor.current
-    } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-    }
     SwipeToDismissBox(
         state = swipeToDismissBoxState,
         enableDismissFromStartToEnd = false,
@@ -274,7 +265,7 @@ private fun AssociationItem(
             }
         },
         modifier = modifier
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(onClick = onClick)
             .fillMaxWidth(),
         onDismiss = { value ->
             // Show the delete confirmation dialog when a swipe to delete is performed.
@@ -318,8 +309,7 @@ private fun AssociationItem(
                     ),
                     style = MaterialTheme.typography.bodyLarge,
                     overflow = TextOverflow.Ellipsis,
-                    maxLines = 5,
-                    color = contentColor
+                    maxLines = 5
                 )
                 if (supportingText.isNotEmpty()) {
                     Text(
@@ -331,8 +321,7 @@ private fun AssociationItem(
                             ),
                         style = MaterialTheme.typography.bodyMedium,
                         overflow = TextOverflow.Ellipsis,
-                        maxLines = 1,
-                        color = contentColor
+                        maxLines = 1
                     )
                 }
             }
