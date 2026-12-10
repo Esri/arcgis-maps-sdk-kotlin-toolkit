@@ -35,7 +35,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.FilledIconButton
@@ -57,6 +56,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.arcgismaps.toolkit.featureforms.FeatureFormState
+import com.arcgismaps.toolkit.featureforms.SavedEditsState
+import com.arcgismaps.toolkit.featureforms.internal.components.base.ExpressiveSaveButton
 
 /**
  * A top bar for the feature form that displays navigation and action buttons.
@@ -105,6 +106,7 @@ internal fun FeatureFormTopBar(
             hasBackStack = hasBackStack,
             showCloseIcon = showCloseIcon,
             showFormActions = showFormActions,
+            isSaving = state.saveEditsState == SavedEditsState.Saving,
             modifier = modifier,
             onBack = onBack,
             onSave = onSave,
@@ -140,6 +142,7 @@ private fun FeatureFormTopBar(
     hasBackStack: Boolean,
     showCloseIcon: Boolean,
     showFormActions: Boolean,
+    isSaving: Boolean,
     onBack: () -> Unit,
     onSave: () -> Unit,
     onClose: () -> Unit,
@@ -198,20 +201,16 @@ private fun FeatureFormTopBar(
                         enter = fadeIn(),
                         exit = fadeOut()
                     ) {
-                        FilledIconButton(
-                            onClick = onSave,
-                            modifier = Modifier.width(52.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Check,
-                                contentDescription = "Save"
-                            )
-                        }
+                        ExpressiveSaveButton(
+                            isLoading = isSaving,
+                            onClick = onSave
+                        )
                     }
                     if (showCloseIcon) {
                         FilledTonalIconButton(
                             onClick = onClose,
-                            modifier = Modifier.padding(start = 8.dp)
+                            modifier = Modifier.padding(start = 8.dp),
+                            enabled = !isSaving
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Close,
@@ -274,6 +273,7 @@ private fun FeatureFormTopBarPreview() {
             hasBackStack = true,
             showCloseIcon = true,
             showFormActions = true,
+            isSaving = false,
             modifier = Modifier.fillMaxWidth(),
             onBack = {},
             onSave = {},

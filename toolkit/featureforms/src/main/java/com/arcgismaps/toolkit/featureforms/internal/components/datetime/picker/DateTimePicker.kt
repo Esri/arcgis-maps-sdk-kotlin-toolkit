@@ -45,7 +45,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerState
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -67,8 +70,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.arcgismaps.toolkit.featureforms.R
 import com.arcgismaps.toolkit.featureforms.internal.components.base.ValidationErrorState
-import com.arcgismaps.toolkit.featureforms.internal.components.datetime.picker.time.TimePicker
-import com.arcgismaps.toolkit.featureforms.internal.components.datetime.picker.time.TimePickerState
 import java.time.Instant
 import java.util.TimeZone
 
@@ -183,8 +184,8 @@ internal fun DateTimePicker(
         onDismissRequest = onDismissRequest
     ) {
         // create and remember a TimePickerState that resets when dateTime changes
-        val timePickerState = rememberSaveable(dateTime, saver = TimePickerState.Saver()) {
-            TimePickerState(
+        val timePickerState = key(dateTime.epochMillis) {
+            rememberTimePickerState(
                 initialHour = dateTime.hourForPicker,
                 initialMinute = dateTime.minuteForPicker,
                 is24Hour = false,
