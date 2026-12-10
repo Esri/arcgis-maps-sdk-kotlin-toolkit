@@ -77,7 +77,7 @@ internal fun FeatureFormNavHost(
             onNavigateToFeature = state::navigateTo,
             onNavigationEvent = onNavigationEvent,
             onAssociatedFeatureLocateRequest = onShowOnMapRequest,
-            onBack = state::popBackStack,
+            onBack = state::popBackStack
         )
 
         associationDetailsDestination(

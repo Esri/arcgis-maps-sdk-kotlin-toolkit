@@ -107,6 +107,8 @@ import kotlinx.coroutines.launch
  * created so you do not need to call [FeatureForm.evaluateExpressions] manually.
  *
  * @param featureForm the [FeatureForm] to create the state for.
+ * @param coroutineScope The [CoroutineScope] to launch any coroutines in.
+ * @param willApplyEdits If true, any saved edits will also be applied to the service.
  *
  * @since 200.8.0
  */
