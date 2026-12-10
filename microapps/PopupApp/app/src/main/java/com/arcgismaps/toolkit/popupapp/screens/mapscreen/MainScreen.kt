@@ -35,6 +35,7 @@ import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,9 +70,8 @@ fun MainScreen(viewModel: MapViewModel = viewModel()) {
     val context = LocalContext.current
 
     val scaffoldState = rememberBottomSheetScaffoldState(
-        bottomSheetState = rememberStandardBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            skipHiddenState = false
+        bottomSheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden
         )
     )
     LaunchedEffect(scaffoldState.bottomSheetState.currentValue) {

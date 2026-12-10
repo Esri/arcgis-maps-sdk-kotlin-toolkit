@@ -3,7 +3,7 @@
 Requirements: 
 
 * [Android Studio](https://developer.android.com/studio)
-* [Android SDK Platform 37](https://developer.android.com/studio/intro/update#sdk-manager)
+* [Android SDK Platform 37.1](https://developer.android.com/studio/intro/update#sdk-manager)
 * [JDK 17](https://adoptium.net/temurin/releases/)
 
 and an internet connection to download dependencies expressed in gradle.

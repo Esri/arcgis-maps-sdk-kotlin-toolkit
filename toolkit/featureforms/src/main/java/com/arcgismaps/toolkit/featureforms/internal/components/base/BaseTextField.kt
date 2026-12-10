@@ -24,8 +24,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Clear
@@ -38,11 +39,15 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -57,14 +62,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.arcgismaps.toolkit.featureforms.internal.utils.PlaceholderTransformation
 import com.arcgismaps.toolkit.featureforms.theme.EditableTextFieldColors
 import com.arcgismaps.toolkit.featureforms.theme.LocalColorScheme
 import com.arcgismaps.toolkit.featureforms.theme.LocalTypography
+import kotlinx.coroutines.flow.drop
 import kotlin.math.abs
 
 
@@ -112,9 +116,9 @@ internal fun BaseTextField(
     isError: Boolean,
     isRequired: Boolean,
     singleLine: Boolean,
+    hasValueExpression: Boolean,
     modifier: Modifier = Modifier,
     readOnly: Boolean = !isEditable,
-    hasValueExpression: Boolean,
     showCharacterCount: Boolean = false,
     keyboardType: KeyboardType = KeyboardType.Ascii,
     trailingIcon: ImageVector? = null,
@@ -122,11 +126,11 @@ internal fun BaseTextField(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     trailingContent: (@Composable () -> Unit)? = null
 ) {
+    val textFieldState = rememberTextFieldState(initialText = text)
+    val latestText by rememberUpdatedState(text)
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
     val focusManager = LocalFocusManager.current
     var isFocused by remember { mutableStateOf(false) }
-    val visualTransformation = if (text.isEmpty())
-        PlaceholderTransformation(placeholder.ifEmpty { " " })
-    else VisualTransformation.None
     val title = remember(isRequired, isEditable) {
         if (isRequired && isEditable) {
             "$label *"
@@ -136,26 +140,23 @@ internal fun BaseTextField(
     }
     val contentLength = "${text.length}"
     val isSupportingTextAvailable = supportingText.isNotEmpty() || (showCharacterCount && isFocused)
-    val colors = LocalColorScheme.current.editableTextFieldColors.toTextFieldColors(
-        textIsEmpty = text.isEmpty(),
-        placeHolderIsEmpty = placeholder.isEmpty()
-    )
+    val colors = LocalColorScheme.current.editableTextFieldColors.toTextFieldColors()
     val typography = LocalTypography.current.editableTextFieldTypography
-    Column(modifier = modifier
-        .onFocusChanged {
-            isFocused = it.hasFocus
-            onFocusChange?.invoke(it.hasFocus)
-        }
-        .pointerInput(Unit) {
-            // any tap on a blank space will also dismiss the keyboard and clear focus
-            detectTapGestures { focusManager.clearFocus() }
-        }
-        .padding(15.dp)
+    Column(
+        modifier = modifier
+            .onFocusChanged {
+                isFocused = it.hasFocus
+                onFocusChange?.invoke(it.hasFocus)
+            }
+            .pointerInput(Unit) {
+                // any tap on a blank space will also dismiss the keyboard and clear focus
+                detectTapGestures { focusManager.clearFocus() }
+            }
+            .padding(15.dp)
     ) {
         if (isEditable) {
             OutlinedTextField(
-                value = text,
-                onValueChange = onValueChange,
+                state = textFieldState,
                 modifier = Modifier
                     .fillMaxWidth()
                     .semantics { contentDescription = "outlined text field" }
@@ -173,6 +174,12 @@ internal fun BaseTextField(
                         style = typography.labelStyle
                     )
                 },
+                placeholder = {
+                    Text(text = placeholder)
+                },
+                labelPosition = TextFieldLabelPosition.Cutout(
+                    isAlwaysMinimized = true
+                ),
                 trailingIcon = trailingContent
                     ?: trailingIcon(
                         text.isEmpty(),
@@ -205,18 +212,22 @@ internal fun BaseTextField(
                         }
                     }
                 } else null,
-                visualTransformation = visualTransformation,
-                keyboardActions = KeyboardActions(
-                    onDone = { focusManager.clearFocus() }
-                ),
+                onKeyboardAction = {
+                    focusManager.clearFocus()
+                },
                 keyboardOptions = KeyboardOptions.Default.copy(
                     imeAction = if (singleLine) ImeAction.Done else ImeAction.None,
                     keyboardType = keyboardType
                 ),
                 interactionSource = interactionSource,
-                singleLine = singleLine,
-                minLines = if (singleLine) 1 else BaseTextFieldDefaults.MIN_LINES_MULTI_LINE,
-                maxLines = if (singleLine) 1 else BaseTextFieldDefaults.MAX_LINES_MULTI_LINE,
+                lineLimits = if (singleLine) {
+                    TextFieldLineLimits.SingleLine
+                } else {
+                    TextFieldLineLimits.MultiLine(
+                        minHeightInLines = BaseTextFieldDefaults.MIN_LINES_MULTI_LINE,
+                        maxHeightInLines = BaseTextFieldDefaults.MAX_LINES_MULTI_LINE
+                    )
+                },
                 colors = colors
             )
         } else {
@@ -227,6 +238,27 @@ internal fun BaseTextField(
                 isError = isError,
                 hasValueExpression = hasValueExpression
             )
+        }
+    }
+    LaunchedEffect(textFieldState) {
+        snapshotFlow {
+            textFieldState.text
+        } // drop the initial composed value
+            .drop(1)
+            .collect { charSequence ->
+                val newText = charSequence.toString()
+                // Guard against duplicate events
+                if (newText != latestText) {
+                    currentOnValueChange(newText)
+                }
+            }
+    }
+    LaunchedEffect(text) {
+        // Update the underlying textFieldState only when the internal value does not match
+        if (text != textFieldState.text.toString()) {
+            textFieldState.edit {
+                replace(0, textFieldState.text.length, text)
+            }
         }
     }
 }
@@ -340,32 +372,14 @@ internal fun Modifier.preventParentScrollWhenAtBounds(): Modifier {
 }
 
 @Composable
-internal fun EditableTextFieldColors.toTextFieldColors(
-    textIsEmpty: Boolean,
-    placeHolderIsEmpty: Boolean
-): TextFieldColors {
-    // transform placeholder colors into text colors
-    val transformPlaceHolderColors = textIsEmpty && !placeHolderIsEmpty
-    val transformedFocusedTextColor = if (transformPlaceHolderColors) {
-        // if placeholder is visible, make it lighter than the actual input text color
-        focusedPlaceholderColor
-    } else {
-        focusedTextColor
-    }
-    val transformedUnFocusedTextColor = if (transformPlaceHolderColors) {
-        unfocusedPlaceholderColor
-    } else {
-        unfocusedTextColor
-    }
-    val transformedErrorTextColor = if (transformPlaceHolderColors) {
-        errorPlaceholderColor
-    } else {
-        errorTextColor
-    }
+internal fun EditableTextFieldColors.toTextFieldColors(): TextFieldColors {
     return TextFieldDefaults.colors(
-        focusedTextColor = transformedFocusedTextColor,
-        unfocusedTextColor = transformedUnFocusedTextColor,
-        errorTextColor = transformedErrorTextColor,
+        focusedTextColor = focusedTextColor,
+        unfocusedTextColor = unfocusedTextColor,
+        errorTextColor = errorTextColor,
+        focusedPlaceholderColor = focusedPlaceholderColor,
+        unfocusedPlaceholderColor = unfocusedPlaceholderColor,
+        errorPlaceholderColor = errorPlaceholderColor,
         focusedContainerColor = focusedContainerColor,
         unfocusedContainerColor = unfocusedContainerColor,
         errorContainerColor = errorContainerColor,
@@ -455,4 +469,3 @@ private fun MultiLineTextFieldPreview() {
         )
     }
 }
-

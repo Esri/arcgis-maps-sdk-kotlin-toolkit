@@ -25,6 +25,7 @@ import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -53,9 +54,9 @@ class TraceToolUsageScenarios {
     ) {
 
         val scaffoldState = rememberBottomSheetScaffoldState(
-            bottomSheetState = rememberStandardBottomSheetState(
+            bottomSheetState = rememberBottomSheetState(
                 initialValue = SheetValue.Expanded,
-                skipHiddenState = true
+                enabledValues = setOf(SheetValue.PartiallyExpanded, SheetValue.Expanded)
             )
         )
 
