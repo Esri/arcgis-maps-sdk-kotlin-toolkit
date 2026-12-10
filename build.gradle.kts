@@ -103,3 +103,12 @@ buildscript {
 
 // Path to the centralized folder in root directory where test reports for connected tests end up
 extra.set("connectedTestReportsPath", "${rootDir}/connectedTestReports")
+
+tasks.register<TestReport>("testAggregatedReport") {
+    group = "verification"
+    description = "Runs debug JVM tests and generates one HTML report."
+    destinationDirectory.set(layout.buildDirectory.dir("reports/tests/test/aggregated-results"))
+    subprojects.filter { "testDebugUnitTest" in it.tasks.names }.forEach { module ->
+        testResults.from(module.tasks.named<Test>("testDebugUnitTest").flatMap { it.binaryResultsDirectory })
+    }
+}
