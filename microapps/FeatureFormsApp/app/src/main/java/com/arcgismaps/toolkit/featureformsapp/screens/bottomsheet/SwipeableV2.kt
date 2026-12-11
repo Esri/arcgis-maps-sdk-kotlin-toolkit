@@ -43,7 +43,6 @@ import androidx.compose.ui.layout.LayoutModifier
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.layout.OnRemeasuredModifier
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.InspectorValueInfo
 import androidx.compose.ui.platform.debugInspectorInfo
@@ -114,7 +113,7 @@ internal fun <T> Modifier.swipeAnchors(
     calculateAnchor: (value: T, layoutSize: IntSize) -> Float?,
 ) = this.then(SwipeAnchorsModifier(
     onDensityChanged = { state.density = it },
-    onSizeChanged = { layoutSize ->
+    onMeasure = { layoutSize ->
         val previousAnchors = state.anchors
         val newAnchors = mutableMapOf<T, Float>()
         possibleValues.forEach {
@@ -124,7 +123,8 @@ internal fun <T> Modifier.swipeAnchors(
             }
         }
         if (previousAnchors != newAnchors) {
-            val previousTarget = state.targetValue
+            // Preserve the resting state instead of deriving it from the old pixel offset.
+            val previousTarget = if (state.isAnimationRunning) state.targetValue else state.currentValue
             val stateRequiresCleanup = state.updateAnchors(newAnchors)
             if (stateRequiresCleanup) {
                 anchorChangeHandler?.onAnchorsChanged(
@@ -650,9 +650,9 @@ internal fun interface AnchorChangeHandler<T> {
 @Stable
 private class SwipeAnchorsModifier(
     private val onDensityChanged: (density: Density) -> Unit,
-    private val onSizeChanged: (layoutSize: IntSize) -> Unit,
+    private val onMeasure: (layoutSize: IntSize) -> Unit,
     inspectorInfo: InspectorInfo.() -> Unit,
-) : LayoutModifier, OnRemeasuredModifier, InspectorValueInfo(inspectorInfo) {
+) : LayoutModifier, InspectorValueInfo(inspectorInfo) {
 
     private var lastDensity: Float = -1f
     private var lastFontScale: Float = -1f
@@ -667,15 +667,13 @@ private class SwipeAnchorsModifier(
             lastFontScale = fontScale
         }
         val placeable = measurable.measure(constraints)
+        // The parent height can change without changing the sheet's measured size.
+        onMeasure(IntSize(placeable.width, placeable.height))
         return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
 
-    override fun onRemeasured(size: IntSize) {
-        onSizeChanged(size)
-    }
-
     override fun toString() = "SwipeAnchorsModifierImpl(updateDensity=$onDensityChanged, " +
-        "onSizeChanged=$onSizeChanged)"
+        "onMeasure=$onMeasure)"
 }
 
 private fun <T> Map<T, Float>.closestAnchor(
