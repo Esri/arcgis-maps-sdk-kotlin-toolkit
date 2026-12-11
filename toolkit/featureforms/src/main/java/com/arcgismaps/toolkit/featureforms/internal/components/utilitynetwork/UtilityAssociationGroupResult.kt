@@ -75,6 +75,7 @@ import com.arcgismaps.toolkit.featureforms.R
 import com.arcgismaps.utilitynetworks.UtilityAssociation
 import com.arcgismaps.utilitynetworks.UtilityAssociationType
 import com.arcgismaps.utilitynetworks.UtilityElement
+import kotlin.math.roundToInt
 
 /**
  * Displays the provided list of associations that are part of the
@@ -199,9 +200,9 @@ private fun AssociationItem(
         UtilityAssociationType.JunctionEdgeObjectConnectivityToSide
             -> {
             supportingText = if (target.terminal != null) {
-                "${target.terminal?.name}, ${(association.fractionAlongEdge * 100).toInt()}%"
+                "${target.terminal?.name}, ${(association.fractionAlongEdge * 100).roundToInt()}%"
             } else {
-                "${(association.fractionAlongEdge * 100).toInt()}%"
+                "${(association.fractionAlongEdge * 100).roundToInt()}%"
             }
         }
 

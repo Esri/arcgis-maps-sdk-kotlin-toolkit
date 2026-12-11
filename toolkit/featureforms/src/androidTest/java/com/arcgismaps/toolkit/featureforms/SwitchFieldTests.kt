@@ -145,7 +145,8 @@ class SwitchFieldTests : FeatureFormTestRunner(
         // assert a "no value" placeholder is visible
         comboBoxField.assertTextEquals(
             switchElement.label,
-            context.getString(R.string.no_value)
+            context.getString(R.string.no_value),
+            includeEditableText = false
         )
         // validate that the options icon is visible
         // since combo box fields have an icon and switch fields do not

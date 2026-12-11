@@ -181,9 +181,6 @@ private fun FeatureItem(
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     var checked by rememberSaveable { mutableStateOf(false) }
     ListItem(
-        headlineContent = {
-            Text(text = feature.label)
-        },
         leadingContent = {
             Checkbox(
                 checked = checked,
@@ -218,7 +215,9 @@ private fun FeatureItem(
                 }
             }
         }
-    )
+    ) {
+        Text(text = feature.label)
+    }
 
     LaunchedEffect(feature) {
         bitmap = feature.getSymbol(resources)

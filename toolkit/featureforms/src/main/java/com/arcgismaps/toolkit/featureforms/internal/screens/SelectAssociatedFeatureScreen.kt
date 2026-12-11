@@ -19,7 +19,6 @@ package com.arcgismaps.toolkit.featureforms.internal.screens
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,14 +38,13 @@ import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.outlined.LocationSearching
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -193,7 +191,7 @@ internal fun SelectAssociatedFeatureScreen(
                             .wrapContentSize()
                             .padding(16.dp),
                         shape = RoundedCornerShape(15.dp),
-                        color = MaterialTheme.colorScheme.surfaceBright
+                        color = MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
                         LazyColumn(
                             state = lazyListState,
@@ -204,24 +202,19 @@ internal fun SelectAssociatedFeatureScreen(
                                 width = 4.dp,
                                 offsetX = 4.dp,
                                 autoHide = true
-                            )
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                         ) {
                             itemsIndexed(candidates) { index, item ->
-                                ListItem(
-                                    modifier = Modifier.clickable {
+                                SegmentedListItem(
+                                    onClick = {
                                         viewModel.selectFeatureCandidate(item)
                                         onFeatureCandidateSelected()
                                     },
-                                    headlineContent = {
-                                        Text(
-                                            text = item.title,
-                                            modifier = Modifier.padding(
-                                                start = 4.dp,
-                                                top = 4.dp,
-                                                bottom = 4.dp
-                                            )
-                                        )
-                                    },
+                                    shapes = ListItemDefaults.segmentedShapes(
+                                        index = index,
+                                        count = candidates.count()
+                                    ),
                                     leadingContent = {
                                         AsyncImage(
                                             model = item.feature.getSymbol(),
@@ -248,11 +241,14 @@ internal fun SelectAssociatedFeatureScreen(
                                     colors = ListItemDefaults.colors(
                                         containerColor = MaterialTheme.colorScheme.surfaceBright,
                                     )
-                                )
-                                if (index < candidates.count() - 1) {
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(horizontal = 16.dp),
-                                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                ) {
+                                    Text(
+                                        text = item.title,
+                                        modifier = Modifier.padding(
+                                            start = 4.dp,
+                                            top = 4.dp,
+                                            bottom = 4.dp
+                                        )
                                     )
                                 }
                             }

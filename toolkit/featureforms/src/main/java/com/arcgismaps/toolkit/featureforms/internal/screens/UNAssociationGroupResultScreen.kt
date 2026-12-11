@@ -58,14 +58,6 @@ internal fun UNAssociationGroupResultScreen(
         FeatureFormTitle(
             title = groupResult.name,
             subTitle = state.selectedFilterResult?.filter?.title ?: "",
-            hasEdits = false,
-            showCloseIcon = false,
-            showBackIcon = false,
-            isNavigationEnabled = true,
-            onBackPressed = {},
-            onClose = {},
-            onSave = {},
-            onDiscard = {},
             modifier = Modifier
                 .padding(horizontal = 16.dp)
                 .fillMaxWidth()

@@ -75,20 +75,20 @@
     <!-- Date Picker string values -->
 
     <!-- Time Picker string values -->
-    <string name="ff_time_picker_am">SA</string>
-    <string name="ff_time_picker_hour">Giờ</string>
+
+
     <!--suppress AndroidLintPluralsCandidate-->
-    <string name="ff_time_picker_hour_24h_suffix">%1$d giờ</string>
-    <string name="ff_time_picker_hour_selection">Chọn giờ</string>
-    <string name="ff_time_picker_hour_suffix">%1$d giờ</string>
-    <string name="ff_time_picker_hour_text_field">cho giờ</string>
-    <string name="ff_time_picker_minute">Phút</string>
-    <string name="ff_time_picker_minute_selection">Chọn phút</string>
+
+
+
+
+
+
     <!--suppress AndroidLintPluralsCandidate-->
-    <string name="ff_time_picker_minute_suffix">%1$d phút</string>
-    <string name="ff_time_picker_minute_text_field">cho phút</string>
-    <string name="ff_time_picker_period_toggle_description">Chọn SA hoặc CH</string>
-    <string name="ff_time_picker_pm">CH</string>
+
+
+
+
 
     <string name="take_photo">Chụp Ảnh</string>
     <string name="choose_from_gallery">Thêm Từ Thư viện</string>

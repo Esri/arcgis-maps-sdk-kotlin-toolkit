@@ -75,20 +75,20 @@
     <!-- Date Picker string values -->
 
     <!-- Time Picker string values -->
-    <string name="ff_time_picker_am">AM</string>
-    <string name="ff_time_picker_hour">Stunde</string>
+
+
     <!--suppress AndroidLintPluralsCandidate-->
-    <string name="ff_time_picker_hour_24h_suffix">%1$d Stunden</string>
-    <string name="ff_time_picker_hour_selection">Stunde auswählen</string>
-    <string name="ff_time_picker_hour_suffix">%1$d Uhr</string>
-    <string name="ff_time_picker_hour_text_field">für Stunde</string>
-    <string name="ff_time_picker_minute">Minute</string>
-    <string name="ff_time_picker_minute_selection">Minuten auswählen</string>
+
+
+
+
+
+
     <!--suppress AndroidLintPluralsCandidate-->
-    <string name="ff_time_picker_minute_suffix">%1$d Minuten</string>
-    <string name="ff_time_picker_minute_text_field">für Minuten</string>
-    <string name="ff_time_picker_period_toggle_description">AM oder PM auswählen</string>
-    <string name="ff_time_picker_pm">PM</string>
+
+
+
+
 
     <string name="take_photo">Foto aufnehmen</string>
     <string name="choose_from_gallery">Aus Galerie hinzufügen</string>
