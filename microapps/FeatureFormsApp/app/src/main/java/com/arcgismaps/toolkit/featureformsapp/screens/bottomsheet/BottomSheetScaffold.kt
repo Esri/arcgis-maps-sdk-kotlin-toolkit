@@ -281,7 +281,7 @@ fun StandardBottomSheet(
                     }
 
                     SheetValue.Minimized -> layoutHeight - peekHeightPx
-                    SheetValue.Hidden -> layoutHeight
+                    SheetValue.Hidden -> if (state.skipHiddenState) null else layoutHeight
                 }
             },
         shape = shape,
@@ -412,8 +412,7 @@ private fun BottomSheetScaffoldAnchorChangeHandler(
         if (state.swipeableState.isAnimationRunning) {
             // Re-target the animation to the new offset if it changed
             animateTo(newTarget, state.swipeableState.lastVelocity)
-        } else {
-            // Snap to the new offset value of the target if no animation was running
+        } else if (!state.swipeableState.trySnapTo(newTarget)) {
             snapTo(newTarget)
         }
     }

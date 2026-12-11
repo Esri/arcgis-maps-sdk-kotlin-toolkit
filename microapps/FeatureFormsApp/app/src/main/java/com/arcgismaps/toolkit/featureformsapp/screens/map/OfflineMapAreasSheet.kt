@@ -29,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
@@ -50,7 +49,7 @@ fun OfflineMapAreasSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val windowSize = getWindowSize(LocalContext.current)
+    val windowSize = currentWindowSizeClass()
     // determine if the device is in compact width
     val isCompact = windowSize.isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND
@@ -58,7 +57,7 @@ fun OfflineMapAreasSheet(
     val bottomSheetState = rememberStandardBottomSheetState(
         initialValue = if (isCompact) SheetValue.PartiallyExpanded else SheetValue.Expanded,
         confirmValueChange = { it != SheetValue.Hidden },
-        skipHiddenState = false
+        skipHiddenState = true
     )
     SheetLayout(
         windowSizeClass = windowSize,

@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-@file:Suppress("DEPRECATION")
-
 package com.arcgismaps.toolkit.featureformsapp.screens.bottomsheet
 
 import androidx.compose.runtime.Composable
