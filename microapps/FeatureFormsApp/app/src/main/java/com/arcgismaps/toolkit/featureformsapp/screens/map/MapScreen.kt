@@ -18,7 +18,6 @@
 
 package com.arcgismaps.toolkit.featureformsapp.screens.map
 
-import android.content.Context
 import android.content.res.Resources
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
@@ -77,8 +76,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,7 +88,6 @@ import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.window.core.layout.WindowSizeClass
 import androidx.window.core.layout.computeWindowSizeClass
-import androidx.window.layout.WindowMetricsCalculator
 import com.arcgismaps.data.ArcGISFeature
 import com.arcgismaps.mapping.layers.ArcGISSublayer
 import com.arcgismaps.mapping.layers.FeatureLayer
@@ -305,7 +303,7 @@ fun FeatureFormSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val windowSize = getWindowSize(LocalContext.current)
+    val windowSize = currentWindowSizeClass()
     // determine if the device is in compact width
     val isCompact = windowSize.isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND
@@ -313,7 +311,7 @@ fun FeatureFormSheet(
     val bottomSheetState = rememberStandardBottomSheetState(
         initialValue = if (isCompact) SheetValue.PartiallyExpanded else SheetValue.Expanded,
         confirmValueChange = { it != SheetValue.Hidden },
-        skipHiddenState = false
+        skipHiddenState = true
     )
     val scope = rememberCoroutineScope()
     SheetLayout(
@@ -553,14 +551,12 @@ fun MessageDialog(
     )
 }
 
-fun getWindowSize(context: Context): WindowSizeClass {
-    val metrics = WindowMetricsCalculator.getOrCreate().computeCurrentWindowMetrics(context)
-    val width = metrics.bounds.width()
-    val height = metrics.bounds.height()
-    val density = context.resources.displayMetrics.density
-    return WindowSizeClass.BREAKPOINTS_V1.computeWindowSizeClass(
-        widthDp = width / density,
-        heightDp = height / density
+@Composable
+internal fun currentWindowSizeClass(): WindowSizeClass {
+    val size = LocalWindowInfo.current.containerDpSize
+    return WindowSizeClass.BREAKPOINTS_V2.computeWindowSizeClass(
+        widthDp = size.width.value,
+        heightDp = size.height.value
     )
 }
 

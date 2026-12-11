@@ -53,9 +53,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -79,7 +78,7 @@ fun AddFeatureSheet(
     uiState: UIState.AddFeature,
     paddingValues: PaddingValues = PaddingValues(0.dp),
 ) {
-    val windowSize = getWindowSize(LocalContext.current)
+    val windowSize = currentWindowSizeClass()
     // determine if the device is in compact width
     val isCompact = windowSize.isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND
@@ -89,17 +88,14 @@ fun AddFeatureSheet(
         confirmValueChange = {
             it != SheetValue.Hidden
         },
-        skipHiddenState = false
+        skipHiddenState = true
     )
-    val configuration = LocalConfiguration.current
-    val density = LocalDensity.current
-    val reticle = remember {
-        with(density) {
-            Offset(
-                configuration.screenWidthDp.dp.toPx() / 2,
-                configuration.screenHeightDp.dp.toPx() / 3
-            )
-        }
+    val windowInfo = LocalWindowInfo.current
+    val reticle = remember(windowInfo.containerSize) {
+        Offset(
+            windowInfo.containerSize.width / 2f,
+            windowInfo.containerSize.height / 3f
+        )
     }
     Canvas(
         modifier = Modifier
