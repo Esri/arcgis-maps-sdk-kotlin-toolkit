@@ -16,16 +16,23 @@
  *
  */
 
-package com.esri.microappslib.theme
+package com.arcgismaps.toolkit.geoviewcompose
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import com.esri.microappslib.theme.MicroAppTheme
 import org.junit.Assert.fail
+import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 import kotlin.math.pow
 
 class ColorSchemeContrastTest {
+
+    @get:Rule
+    val composeTestRule = createComposeRule()
 
     /**
      * Given the light color scheme,
@@ -35,7 +42,7 @@ class ColorSchemeContrastTest {
      */
     @Test
     fun lightColorSchemeMeetsContrastRequirements() {
-        assertColorSchemeContrast(LightColorScheme, "Light")
+        assertColorSchemeContrast(microAppColorScheme(darkTheme = false), "Light")
     }
 
     /**
@@ -46,7 +53,17 @@ class ColorSchemeContrastTest {
      */
     @Test
     fun darkColorSchemeMeetsContrastRequirements() {
-        assertColorSchemeContrast(DarkColorScheme, "Dark")
+        assertColorSchemeContrast(microAppColorScheme(darkTheme = true), "Dark")
+    }
+
+    private fun microAppColorScheme(darkTheme: Boolean): ColorScheme {
+        lateinit var scheme: ColorScheme
+        composeTestRule.setContent {
+            MicroAppTheme(darkTheme = darkTheme) {
+                scheme = MaterialTheme.colorScheme
+            }
+        }
+        return composeTestRule.runOnIdle { scheme }
     }
 
     private fun assertColorSchemeContrast(colorScheme: ColorScheme, name: String) {

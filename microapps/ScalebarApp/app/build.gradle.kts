@@ -17,7 +17,11 @@
  */
 
 plugins {
-    alias(libs.plugins.microapp.convention.plugin)
+    alias(libs.plugins.arcgismaps.kotlin.microapp)
+}
+
+microapp {
+    toolkitComponents.addAll("geoview-compose", "scalebar")
 }
 
 android {
@@ -26,9 +30,4 @@ android {
     defaultConfig {
         applicationId ="com.arcgismaps.toolkit.scalebarapp"
     }
-}
-
-dependencies {
-    "buildWithSourceCodeImplementation"(project(":scalebar"))
-    "buildWithMavenArtifactsImplementation"(arcgis.scalebar)
 }

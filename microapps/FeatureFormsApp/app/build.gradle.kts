@@ -17,10 +17,14 @@
  */
 
 plugins {
-    alias(libs.plugins.microapp.convention.plugin)
+    alias(libs.plugins.arcgismaps.kotlin.microapp)
     alias(libs.plugins.kotlin.serialization)
-    id("com.google.dagger.hilt.android")
-    id("com.google.devtools.ksp")
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.ksp)
+}
+
+microapp {
+    toolkitComponents.addAll("authentication", "featureforms", "geoview-compose", "offline")
 }
 
 android {
@@ -33,14 +37,6 @@ android {
 }
 
 dependencies {
-
-    "buildWithSourceCodeImplementation"(project(":authentication"))
-    "buildWithMavenArtifactsImplementation"(arcgis.authentication)
-    "buildWithSourceCodeImplementation"(project(":featureforms"))
-    "buildWithMavenArtifactsImplementation"(arcgis.featureforms)
-    "buildWithSourceCodeImplementation"(project(":offline"))
-    "buildWithMavenArtifactsImplementation"(arcgis.offline)
-
     // hilt
     implementation(libs.hilt.android.core)
     implementation(libs.androidx.hilt.navigation.compose)

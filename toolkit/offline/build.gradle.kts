@@ -18,9 +18,9 @@
 
 
 plugins {
-    alias(libs.plugins.component.convention.plugin)
+    alias(libs.plugins.arcgismaps.kotlin.toolkit)
     alias(libs.plugins.kotlin.serialization)
-    id("kotlin-parcelize")
+    alias(libs.plugins.kotlin.parcelize)
 }
 
 android {
@@ -44,17 +44,8 @@ apiValidation {
 }
 
 dependencies {
-    api(arcgis.mapsSdk)
-    implementation(project(":geoview-compose"))
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.bundles.composeCore)
-    implementation(libs.bundles.core)
+    implementation(projects.geoviewCompose)
     implementation(libs.bundles.icons)
-    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.kotlinx.serialization.json)
-    testImplementation(libs.bundles.unitTest)
-    androidTestImplementation(libs.bundles.composeTest)
-    androidTestImplementation(project(":microapps-lib"))
-    debugImplementation(libs.bundles.debug)
 }

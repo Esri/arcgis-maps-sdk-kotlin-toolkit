@@ -17,14 +17,11 @@
  */
 
 plugins {
-    alias(libs.plugins.android.integration.testing)
-    alias(libs.plugins.component.convention.plugin)
-    id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
+    alias(libs.plugins.arcgismaps.kotlin.toolkit)
+    alias(libs.plugins.gradle.secrets)
     alias(libs.plugins.kotlin.serialization)
-    id("kotlin-parcelize")
+    alias(libs.plugins.kotlin.parcelize)
 }
-
-val toolkitTests = project.findProperty("toolkitTestDir") as String
 
 secrets {
     defaultPropertiesFileName = "secrets.defaults.properties"
@@ -52,31 +49,6 @@ android {
         testApplicationId = "com.arcgismaps.toolkit.featureforms.test"
     }
 
-    sourceSets {
-        var file = file("$toolkitTests/${project.name}/androidTest")
-        if (file.exists()) {
-            named("androidTest") {
-                kotlin {
-                    directories += "$toolkitTests/${project.name}/androidTest"
-                }
-                java {
-                    directories += "$toolkitTests/${project.name}/androidTest"
-                }
-            }
-        }
-
-        file = file("$toolkitTests/${project.name}/test")
-        if (file.exists()) {
-            named("test") {
-                kotlin {
-                    directories += "$toolkitTests/${project.name}/test"
-                }
-                java {
-                    directories += "$toolkitTests/${project.name}/test"
-                }
-            }
-        }
-    }
 }
 
 apiValidation {
@@ -131,36 +103,19 @@ apiValidation {
 
 
 dependencies {
-    api(arcgis.mapsSdk)
     implementation(libs.bundles.commonmark)
     implementation(libs.coil3.compose)
-    implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.window)
     implementation(libs.androidx.window.core)
-    implementation(libs.bundles.composeCore)
     implementation(libs.androidx.compose.ui.util)
-    implementation(libs.bundles.core)
-    implementation(libs.androidx.activity.compose)
     implementation(libs.bundles.icons)
     implementation(libs.bundles.camerax)
     implementation(libs.mlkit.barcode.scanning)
     implementation(libs.androidx.compose.navigation)
     implementation(libs.kotlinx.serialization.json)
-    testImplementation(libs.bundles.unitTest)
     testImplementation(libs.mockk.android)
-    androidTestImplementation(libs.truth)
     androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.bundles.composeTest)
-    androidTestImplementation(project(":microapps-lib"))
     androidTestImplementation(libs.bundles.androidXTest)
-    androidTestImplementation(libs.androidx.test.espresso.core)
     androidTestImplementation(libs.androidx.espresso.intents)
-    debugImplementation(libs.bundles.debug)
-
-    // Include only if internal tests are required
-    if (file(project.findProperty("toolkitTestDir") as String).exists()) {
-        androidTestImplementation(libs.mockingjay)
-        androidTestImplementation(arcgis.mapsSdkTestFixtures)
-    }
 }

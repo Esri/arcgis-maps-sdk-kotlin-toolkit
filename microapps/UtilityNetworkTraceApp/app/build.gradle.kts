@@ -17,7 +17,11 @@
  */
 
 plugins {
-    alias(libs.plugins.microapp.convention.plugin)
+    alias(libs.plugins.arcgismaps.kotlin.microapp)
+}
+
+microapp {
+    toolkitComponents.addAll("utilitynetworks", "geoview-compose")
 }
 
 android {
@@ -26,9 +30,4 @@ android {
     defaultConfig {
         applicationId ="com.arcgismaps.toolkit.utilitynetworktraceapp"
     }
-}
-
-dependencies {
-    "buildWithSourceCodeImplementation"(project(":utilitynetworks"))
-    "buildWithMavenArtifactsImplementation"(arcgis.utilitynetworks)
 }

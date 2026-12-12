@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.component.convention.plugin)
+    alias(libs.plugins.arcgismaps.kotlin.toolkit)
 }
 
 android {
@@ -20,16 +20,7 @@ apiValidation {
 
 
 dependencies {
-    api(arcgis.mapsSdk)
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.bundles.composeCore)
-    implementation(libs.bundles.core)
     implementation(libs.bundles.icons)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.activity.compose)
-    testImplementation(libs.bundles.unitTest)
-    androidTestImplementation(libs.bundles.composeTest)
-    androidTestImplementation(project(":geoview-compose"))
-    androidTestImplementation(project(":microapps-lib"))
-    debugImplementation(libs.bundles.debug)
+    androidTestImplementation(projects.geoviewCompose)
 }

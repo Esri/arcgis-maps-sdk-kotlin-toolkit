@@ -12,7 +12,8 @@ For production use, [API Key authentication](https://developers.arcgis.com/docum
 
 ### Get Started
 
-Clone this project from github, and open it in Android Studio. Choose any of the templates, build and run it on a device or in an emulator.
+Clone this project from GitHub and open it in Android Studio. Choose any microapp, then build and
+run it on a device or in an emulator.
 
 ### Package structure
 The top level folder structure looks like this
@@ -23,6 +24,7 @@ arcgis-maps-sdk-kotlin-toolkit
 ├── doc
 ├── gradle
 ├── microapps
+├── template
 └── toolkit
 </pre>
 
@@ -43,11 +45,10 @@ toolkit
 ├── offline
 ├── popup
 ├── scalebar
-├── utilitynetworks
-└── template
+└── utilitynetworks
 </pre>
 
-These libraries have package names like `com.arcgismaps.toolkit.authentication`. Note that the `template` module is used internally and is not released.
+These libraries have package names like `com.arcgismaps.toolkit.authentication`. The root `template/` directory is not a Gradle module.
 
 The `microapps` folder contains example apps for the toolkit components and composable GeoViews:
 
@@ -87,21 +88,6 @@ microapps.
 
 ### Creating new toolkit components
 
-To add a new toolkit component, use the  "new component starter" script. It can be found at the top level of the repo.
-
-<pre>
-================================================================================
-Usage: new-component-starter.sh -n component-name
-
-Description: generates a new toolkit component and microapp with the given name
- -n <name> the name of the new toolkit component
- -h        this help message
- ./new-component-starter.sh -n FloorFilter
-================================================================================
-</pre>
-
-This script will 
-* copy the `template` toolkit component module, and the `TemplateApp` microapp into new modules with the name provided to the script.
-* update `settings.gradle.kts` to add these two new modules.
-
-This script requires bash 4.0.
+Run `./new-component-starter.sh` with Bash 4 or newer. Enter the component name when prompted
+and choose whether to create a microapp. Gradle discovers the generated modules on the next sync.
+All components under `toolkit/` are publishable; the starter no longer accepts `-d`.

@@ -17,8 +17,8 @@
  */
 
 plugins {
-    alias(libs.plugins.component.convention.plugin)
-    id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
+    alias(libs.plugins.arcgismaps.kotlin.toolkit)
+    alias(libs.plugins.gradle.secrets)
 }
 
 secrets {
@@ -57,19 +57,9 @@ apiValidation {
 }
 
 dependencies {
-    api(arcgis.mapsSdk)
-    implementation(project(":geoview-compose"))
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.bundles.composeCore)
-    implementation(libs.bundles.core)
+    implementation(projects.geoviewCompose)
     implementation(libs.bundles.icons)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.navigation)
-    testImplementation(libs.bundles.unitTest)
-    androidTestImplementation(libs.truth)
     androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.bundles.composeTest)
-    androidTestImplementation(project(":microapps-lib"))
-    debugImplementation(libs.bundles.debug)
 }

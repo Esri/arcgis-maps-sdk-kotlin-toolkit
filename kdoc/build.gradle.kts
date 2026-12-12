@@ -19,36 +19,10 @@
 import java.time.Year
 
 plugins {
-    id("com.android.library")
-    alias(libs.plugins.dokka)
+    alias(libs.plugins.arcgismaps.kotlin.kdoc)
 }
 
-val versionNumber: String =
-    providers.gradleProperty("versionNumber").orNull
-        ?: rootProject.findProperty("versionNumber")?.toString()
-        ?: error("Missing required property 'versionNumber'")
-
-// make this project get evaluated after all the other projects
-// so that we can be sure the logic to determine released components
-// below works
-rootProject.subprojects.filter {
-    it.name != project.name && it.name != "bom"
-}.forEach {
-    evaluationDependsOn(":${it.name}")
-}
-
-// only run kdoc on components which are released. Only modules that apply
-// the `artifact-deploy` plugin are released.
-// TODO: flag released modules directly.
-val releasedModules = project.rootProject.subprojects.filter {
-    it.plugins.findPlugin("artifact-deploy") != null
-}
-
-// determine the released toolkit components
-val releasedSourceSetPaths = releasedModules.map { subproject ->
-    // add all the intended library projects as sourceSets below
-    File(rootDir, "toolkit/${subproject.name}/src/main/java").canonicalPath
-}
+val dokkaIndexFile = layout.buildDirectory.file("dokka/html/index.html")
 
 tasks {
     // Runs after Dokka generation. Changes string "arcgis-maps-kotlin-toolkit" to "ArcGIS Maps SDK for Kotlin Toolkit" in
@@ -60,7 +34,7 @@ tasks {
     // for display purposes.
     register("replaceToolkitApiRefName") {
         doLast {
-            val indexFile = file("build/dokka/html/index.html")
+            val indexFile = dokkaIndexFile.get().asFile
             val newName = indexFile.readText()
                 .replace(Regex(">arcgis-maps-kotlin-toolkit</"), ">ArcGIS Maps SDK for Kotlin Toolkit</")
             indexFile.writeText(newName)
@@ -71,19 +45,12 @@ tasks {
 // To generate the KDoc for Toolkit project, run: `./gradlew :kdoc:dokkaGenerate`
 dokka {
     dokkaPublications.html {
-        pluginsConfiguration.versioning {
-            version = versionNumber
-        }
         pluginsConfiguration.html {
             separateInheritedMembers = true
             failOnWarning = false
         }
         moduleName.set("arcgis-maps-kotlin-toolkit")
-        moduleVersion.set(versionNumber)
-
         dokkaSourceSets.configureEach {
-            sourceRoots.from(releasedSourceSetPaths)
-
             perPackageOption {
                 matchingRegex.set(".*internal.*")
                 suppress.set(true)
@@ -100,29 +67,15 @@ dokka {
     }
 }
 
-val dokkaGenerationTasks = setOf(
-    tasks.dokkaGenerate.get(),
-    tasks.dokkaGenerateHtml.get(),
-    tasks.dokkaGeneratePublicationHtml.get()
+val dokkaGenerationTaskNames = setOf(
+    "dokkaGenerate",
+    "dokkaGenerateHtml",
+    "dokkaGeneratePublicationHtml"
 )
-tasks.matching { it in dokkaGenerationTasks }.configureEach {
+tasks.matching { it.name in dokkaGenerationTaskNames }.configureEach {
     finalizedBy(tasks.named("replaceToolkitApiRefName"))
 }
 
 android {
     namespace = "com.arcgismaps.toolkit.doc"
-    compileSdk = libs.versions.compileSdk.get().toInt()
-    
-    defaultConfig {
-        minSdk = libs.versions.minSdk.get().toInt()
-    }
-}
-
-dependencies {
-    // Puts the version in the KDoc
-    dokkaPlugin(libs.dokka.versioning)
-    // put exposed dependencies in dokka's classpath
-    implementation(arcgis.mapsSdk)
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.bundles.composeCore)
 }

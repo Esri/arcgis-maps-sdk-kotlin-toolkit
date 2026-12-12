@@ -17,7 +17,11 @@
  */
 
 plugins {
-    alias(libs.plugins.microapp.convention.plugin)
+    alias(libs.plugins.arcgismaps.kotlin.microapp)
+}
+
+microapp {
+    toolkitComponents.add("geoview-compose")
 }
 
 android {

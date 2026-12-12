@@ -17,7 +17,11 @@
  */
 
 plugins {
-    alias(libs.plugins.microapp.convention.plugin)
+    alias(libs.plugins.arcgismaps.kotlin.microapp)
+}
+
+microapp {
+    toolkitComponents.addAll("geoview-compose", "popup")
 }
 
 android {
@@ -26,9 +30,4 @@ android {
     defaultConfig {
         applicationId ="com.arcgismaps.toolkit.popupapp"
     }
-}
-
-dependencies {
-    "buildWithSourceCodeImplementation"(project(":popup"))
-    "buildWithMavenArtifactsImplementation"(arcgis.popup)
 }

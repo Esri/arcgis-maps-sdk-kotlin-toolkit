@@ -72,7 +72,7 @@ implementation("com.esri:arcgis-maps-kotlin-toolkit-utilitynetworks")
 implementation("com.esri:arcgis-maps-kotlin-toolkit-ar")
 ```
 
-The template and TemplateApp modules are for bootstrapping new modules.
+The `template/` directory and `TemplateApp` module are for bootstrapping new modules.
 
 Please see the [package structure](doc/general/developer_setup.md#package-structure) documentation for more details.
 
@@ -144,12 +144,12 @@ The project is structured into two folders, `microapps` and `toolkit` each conta
 arcgis-maps-sdk-kotlin-toolkit
 ├── bom
 │   └── build.gradle.kts
+├── template
 ├── microapps
-│   └── TemplateApp
-│   ├── ...App
+│   ├── TemplateApp
+│   └── ...App
 ├── toolkit
-│   ├── template
-│   ├── ...
+│   └── ...
 ├── build.gradle.kts
 └── settings.gradle.kts
 ```
@@ -157,7 +157,7 @@ The `toolkit` folder contains releasable libraries -- these are the components o
 The `microapps` folder contains example apps for many toolkit components.
 The apps are not released but are useful for working on components in isolation.
 
-The template and TemplateApp modules are for bootstrapping new modules.
+The `template/` directory and `TemplateApp` module are for bootstrapping new modules.
 
 Please see the [package structure](doc/general/developer_setup.md#package-structure) documentation for more details.
 
@@ -165,11 +165,14 @@ Please see the [package structure](doc/general/developer_setup.md#package-struct
 
 #### Running Local Tests
 
-In order to run *local* (non-instrumented) tests of all modules and get an aggregated test report, run the following at the root folder of the project:
+Run local unit tests for the components you want to test, for example:
+
+```shell
+./gradlew :authentication:testDebugUnitTest :featureforms:testDebugUnitTest --continue
 ```
-./gradlew testAggregatedReport --continue
-```
-The test report for local tests can be located under `arcgis-maps-sdk-kotlin-toolkit/build/reports`.
+
+Each component writes its own HTML report to `toolkit/<component>/build/reports/tests/testDebugUnitTest/index.html`
+and JUnit XML results to `toolkit/<component>/build/test-results/testDebugUnitTest/`.
 
 #### Running Connected Tests
 

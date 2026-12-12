@@ -1,24 +1,32 @@
-/*
- *
- *  Copyright 2026 Esri
- *
- *  Licensed under the Apache License, Version 2.0 (the "License");
- *  you may not use this file except in compliance with the License.
- *  You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
- *  Unless required by applicable law or agreed to in writing, software
- *  distributed under the License is distributed on an "AS IS" BASIS,
- *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- *  See the License for the specific language governing permissions and
- *  limitations under the License.
- *
- */
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     `kotlin-dsl`
     `maven-publish`
+}
+
+group = "com.esri.arcgismaps.kotlin.build_logic.convention"
+
+val targetJvm = libs.versions.jvmTarget.get()
+java {
+    sourceCompatibility = JavaVersion.toVersion(targetJvm)
+    targetCompatibility = JavaVersion.toVersion(targetJvm)
+}
+
+tasks.withType<KotlinCompile>().configureEach {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.fromTarget(targetJvm))
+    }
+}
+
+dependencies {
+    compileOnly(gradleApi())
+    compileOnly(libs.android.gradle.api)
+    compileOnly(libs.bcv.implementation)
+    compileOnly(libs.kotlin.gradle)
+    compileOnly(libs.secrets.gradle.plugin)
+    implementation(libs.dokka.gradle.plugin)
 }
 
 tasks {
@@ -30,46 +38,26 @@ tasks {
 
 gradlePlugin {
     plugins {
-        // Since the build-logic-internal build is not included for non-internal developers,
-        // plugins created there are not accessible to them. That means modules that
-        // apply plugins from build-logic-internal (e.g., `android-integration-testing`)
-        // would fail to compile.
-        //
-        // To avoid this, we register a placeholder plugin with the same ID in the
-        // publicly accessible build-logic build. This lets non-internal developers
-        // compile and work with the code, while internal developers get the real
-        // implementation from build-logic-internal.
-        register("androidIntegrationTesting") {
-            id = libs.plugins.android.integration.testing.get().pluginId
-            implementationClass = "EmptyPlugin"
+        register("toolkit") {
+            id = libs.plugins.arcgismaps.kotlin.toolkit.get().pluginId
+            implementationClass = "com.esri.arcgismaps.kotlin.build_logic.convention.ToolkitConventionPlugin"
         }
-
-        register("kotlinConvention") {
-            id = "kotlin-convention-plugin"
-            implementationClass = "KotlinConventions"
+        register("androidCompiler") {
+            id = libs.plugins.arcgismaps.kotlin.android.compiler.get().pluginId
+            implementationClass = "com.esri.arcgismaps.kotlin.build_logic.convention.KotlinAndroidConventionPlugin"
         }
-
-        register("componentConventions") {
-            id = "component-convention-plugin"
-            implementationClass = "ComponentConventions"
+        register("kdoc") {
+            id = libs.plugins.arcgismaps.kotlin.kdoc.get().pluginId
+            implementationClass = "com.esri.arcgismaps.kotlin.build_logic.convention.ArcGISMapsKdocConventionPlugin"
         }
-
-        register("microappConvention") {
-            id = "microapp-convention-plugin"
-            implementationClass = "MicroappConventionPlugin"
+        register("bom") {
+            id = libs.plugins.arcgismaps.kotlin.bom.get().pluginId
+            implementationClass = "com.esri.arcgismaps.kotlin.build_logic.convention.ArcGISMapsBomConventionPlugin"
         }
-
-        register("artifactDeploy") {
-            group = "internal"
-            id = "artifact-deploy"
-            implementationClass = "ArtifactPublisher"
+        register("microapp") {
+            id = libs.plugins.arcgismaps.kotlin.microapp.get().pluginId
+            implementationClass = "com.esri.arcgismaps.kotlin.build_logic.convention.MicroappConventionPlugin"
         }
     }
 }
 
-dependencies {
-    compileOnly(libs.android.gradle.plugin)
-    compileOnly(libs.bcv.implementation)
-    implementation(libs.kotlin.gradle)
-    compileOnly(libs.secrets.gradle.plugin)
-}

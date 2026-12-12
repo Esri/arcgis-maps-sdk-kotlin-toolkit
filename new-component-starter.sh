@@ -25,7 +25,6 @@
 	echo
 	echo "Description: generates a new toolkit component and optionally a new microapp. The script"
 	echo "will prompt for the name of the new component and whether to create a microapp."
-	echo " -d        do not make the new component publishable. optional. defaults to publishable."
 	echo " -h        this help message"	
 	echo " ./new-component-starter.sh"
 	echo "================================================================================"
@@ -36,9 +35,8 @@
 	fi
     }
 
-    toolkitDir="$(dirname ${BASH_SOURCE})"
+    toolkitDir="$(dirname "${BASH_SOURCE[0]}")"
     name=
-    publish="yes"
     #lowercase name (the library dir name and project name)
     componentName=
     #first letter uppercased
@@ -52,10 +50,10 @@
 	    exit 1
 	fi
 	
-if ! (LC_ALL=C; [[ "$name" =~ ^[A-Za-z][A-Za-z0-9]*$ ]]); then
-    echo "error: the name must start with an ASCII letter and contain only ASCII letters and digits (no spaces)." >&2
-    exit 1
-fi
+	if ! (LC_ALL=C; [[ $name == [A-Za-z]* && $name != *[!A-Za-z0-9]* ]]); then
+	    echo "error: the name must start with an ASCII letter and contain only ASCII letters and digits (no spaces)." >&2
+	    exit 1
+	fi
 
 	componentName="${name,,}"
 	composableFunctionName="${name^}"
@@ -67,7 +65,13 @@ fi
 	    echo toolkit/${componentName} directory already exists
 	    exit -1
 	else
-	    cp -R template "$componentName"	    
+	    mkdir "$componentName" || exit 1
+	    shopt -s dotglob
+	    for entry in ../template/*; do
+	        case "${entry##*/}" in build|.gradle) continue ;; esac
+	        cp -R "$entry" "$componentName/" || exit 1
+	    done
+	    shopt -u dotglob
 	fi
 	popd > /dev/null
     }
@@ -101,59 +105,19 @@ fi
 	popd > /dev/null
     }
 
-    # appends a new project to the list of projects in settings.gradle.kts.
-    # this is additive, and will add the same name each time it is run.
-    function addToSettings {
-	echo "include(\":${componentName}\")" >> settings.gradle.kts
-	echo "project(\":${componentName}\").projectDir = File(rootDir, \"toolkit/${componentName}\")" >>  settings.gradle.kts
-    }
-
-    # removes the default plugin block from the toolkit component's build.gradle.kts
-    # and adds one back that has no publishing capabilities.
-    function makeProjectNonPublishable {
-	pushd toolkit > /dev/null
-	local gradleFile="${componentName}/build.gradle.kts"
-	read -r -d '' pluginsBlock <<-EOM
-plugins {
-    alias(libs.plugins.binary.compatibility.validator) apply true
-    id("com.android.library")
-    id("org.jetbrains.kotlin.plugin.compose")
-    alias(libs.plugins.kotlin.convention.plugin)
-}
-EOM
-
-    # Find the line number of the old plugin block start
-    local startLine=$(awk '/plugins {/{ print NR; exit }' "${gradleFile}")
-    # Find the line number of the old plugin block end
-    local endLine=$(awk '/}/{ print NR; exit }' "${gradleFile}")
-    # Remove the old plugin block
-    sed -i '' "${startLine},${endLine}d" "${gradleFile}"
-    # Write the new plugin block to a temporary file
-    echo "${pluginsBlock}" > temp.txt
-    # Insert the new plugin block at the same position
-    sed -i '' "${startLine}r temp.txt" "${gradleFile}"
-    # Remove the temporary file
-    rm temp.txt
-    popd > /dev/null
-}
-
-    
     # ---------------------------------------------
     # start script
     # ---------------------------------------------
     
     # parse options
-    while getopts :dh opt; do
+    while getopts :h opt; do
 	case ${opt} in
-	    d)
-		publish=
-		;;
 	    h)
 		_display_help_dialog
 		;;
 	    \?)
 		echo "Invalid option: -${OPTARG}"
-		_display_help_dialog
+		_display_help_dialog 1
 		;;
 	esac
     done
@@ -179,16 +143,11 @@ EOM
 
     echo copying and converting files, estimated time 1 minute.
     cd "${toolkitDir}"
-    rm -rf "./toolkit/template/build" > /dev/null 2>&1
     copyTemplate
     convertTemplate
     # Call the create-microapp-starter.sh script if the user answered "yes"
     if [ "$createMicroapp" = "yes" ]; then
         ./new-microapp-starter.sh || exit $?
-    fi
-    addToSettings
-    if [ -z $publish ]; then
-	makeProjectNonPublishable
     fi
     echo "Done"
 }

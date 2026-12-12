@@ -63,13 +63,6 @@ function convertTemplateApp {
     popd > /dev/null
 }
 
-function addToSettings {
-    # remove the final "app" from the componentName, then add "-app" to get the projectName
-    local projectName="${componentName%app}-app"
-    echo "include(\":${projectName}\")" >> settings.gradle.kts
-    echo "project(\":${projectName}\").projectDir = File(rootDir, \"microapps/${appDirName}/app\")" >>  settings.gradle.kts
-}
-
 # check if a help dialog should be displayed
 if [ "$1" == "-h" ]; then
     _display_help_dialog
@@ -83,7 +76,7 @@ if ! IFS= read -r name; then
     exit 1
 fi
 
-if ! (LC_ALL=C; [[ "$name" =~ ^[A-Za-z][A-Za-z0-9]*$ ]]); then
+if ! (LC_ALL=C; [[ $name == [A-Za-z]* && $name != *[!A-Za-z0-9]* ]]); then
     echo "error: the microapp name must start with an ASCII letter and contain only ASCII letters and digits (no spaces)." >&2
     exit 1
 fi
@@ -95,13 +88,12 @@ if [ -z "$componentName" ]; then
     exit 1
 fi
 composableFunctionName="${name^}"
-appDirName="${composableFunctionName}"
-if [[ ! "${appDirName}" =~ .+[Aa]pp$ ]] ; then
+appDirName="$composableFunctionName"
+if [[ $appDirName != ?*[Aa]pp ]]; then
     appDirName="${composableFunctionName}App"
 fi
 
 echo copying and converting app files, componentName $componentName composableFunctionName $composableFunctionName estimated time 1 minute.
 copyTemplateApp
 convertTemplateApp
-addToSettings
 echo "App creation Done"

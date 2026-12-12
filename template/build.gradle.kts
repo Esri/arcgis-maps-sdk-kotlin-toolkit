@@ -1,6 +1,6 @@
 /*
  *
- *  Copyright 2026 Esri
+ *  Copyright CURRENT_YEAR Esri
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -16,14 +16,10 @@
  *
  */
 
-import org.gradle.api.Plugin
-import org.gradle.api.Project
+plugins {
+    alias(libs.plugins.arcgismaps.kotlin.toolkit)
+}
 
-/**
- * An empty plugin that does nothing.
- *
- * @since 300.0.0
- */
-class EmptyPlugin : Plugin<Project> {
-    override fun apply(target: Project) {}
+android {
+    namespace = "com.arcgismaps.toolkit.template"
 }

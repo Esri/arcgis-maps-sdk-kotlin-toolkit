@@ -35,7 +35,6 @@ import com.arcgismaps.mapping.Viewpoint
 import com.arcgismaps.mapping.view.DrawStatus
 import com.arcgismaps.mapping.view.InsetsViewpointAdjustmentType
 import com.arcgismaps.mapping.view.LocationDisplay
-import com.arcgismaps.sharedtestutilities.assertIsLoaded
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -70,7 +69,7 @@ class InsetsViewpointAdjustmentTests {
         // Create and load a map
         val mapViewProxy = MapViewProxy()
         val map = ArcGISMap(SpatialReference.wgs84())
-        map.assertIsLoaded()
+        map.load().getOrThrow()
 
         // State to hold the insets adjustment type
         var insetsViewpointAdjustmentType by mutableStateOf<InsetsViewpointAdjustmentType>(

@@ -17,7 +17,11 @@
  */
 
 plugins {
-    alias(libs.plugins.microapp.convention.plugin)
+    alias(libs.plugins.arcgismaps.kotlin.microapp)
+}
+
+microapp {
+    toolkitComponents.addAll("basemapgallery", "geoview-compose")
 }
 
 android {
@@ -26,10 +30,4 @@ android {
     defaultConfig {
         applicationId ="com.arcgismaps.toolkit.basemapgalleryapp"
     }
-}
-
-dependencies {
-
-    "buildWithSourceCodeImplementation"(project(":basemapgallery"))
-    "buildWithMavenArtifactsImplementation"(arcgis.basemapgallery)
 }

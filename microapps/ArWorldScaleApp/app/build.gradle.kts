@@ -17,7 +17,11 @@
  */
 
 plugins {
-    alias(libs.plugins.microapp.convention.plugin)
+    alias(libs.plugins.arcgismaps.kotlin.microapp)
+}
+
+microapp {
+    toolkitComponents.add("ar")
 }
 
 android {
@@ -29,7 +33,5 @@ android {
 }
 
 dependencies {
-    "buildWithSourceCodeImplementation"(project(":ar"))
-    "buildWithMavenArtifactsImplementation"(arcgis.ar)
     implementation(libs.arcore)
 }
