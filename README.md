@@ -165,11 +165,17 @@ Please see the [package structure](doc/general/developer_setup.md#package-struct
 
 #### Running Local Tests
 
-In order to run *local* (non-instrumented) tests of all modules and get an aggregated test report, run the following at the root folder of the project:
+Run local unit tests for the components you want to test, for example:
+
+```shell
+./gradlew :authentication:testDebugUnitTest :featureforms:testDebugUnitTest --continue
 ```
-./gradlew testAggregatedReport --continue
-```
-The test report for local tests can be located under `arcgis-maps-sdk-kotlin-toolkit/build/reports`.
+
+Each component writes its own HTML report to `toolkit/<component>/build/reports/tests/testDebugUnitTest/index.html`
+and JUnit XML results to `toolkit/<component>/build/test-results/testDebugUnitTest/`.
+
+To run all debug JVM tests and generate a single HTML report, run
+`./gradlew testAggregatedReport --continue` and open `build/reports/tests/test/aggregated-results/index.html`.
 
 #### Running Connected Tests
 

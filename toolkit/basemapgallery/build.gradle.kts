@@ -51,5 +51,4 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     testImplementation(libs.bundles.unitTest)
     androidTestImplementation(libs.bundles.composeTest)
-    debugImplementation(libs.bundles.debug)
 }

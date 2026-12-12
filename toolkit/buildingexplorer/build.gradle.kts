@@ -77,7 +77,6 @@ dependencies {
     implementation(libs.bundles.icons)
     testImplementation(libs.bundles.unitTest)
     androidTestImplementation(libs.bundles.composeTest)
-    debugImplementation(libs.bundles.debug)
 
     /**
      * Include this if any internal-only test dependencies are required

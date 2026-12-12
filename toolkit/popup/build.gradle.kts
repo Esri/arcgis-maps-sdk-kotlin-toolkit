@@ -69,9 +69,7 @@ dependencies {
     implementation(libs.androidx.media3.ui)
     testImplementation(libs.bundles.unitTest)
     androidTestImplementation(libs.bundles.composeTest)
-    debugImplementation(libs.bundles.debug)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(project(":geoview-compose"))
-    androidTestImplementation(project(":microapps-lib"))
 }

@@ -172,6 +172,10 @@ class ComponentConventions : Plugin<Project> {
                     reportDir = "$connectedTestReportsPath/${project.name}"
                 }
 
+                sourceSets.named("androidTest") {
+                    kotlin.directories += rootProject.file("microapps/MicroappsLib/src/sharedAndroidTest/kotlin").absolutePath
+                }
+
                 publishing {
                     singleVariant("release") {
                         // This is the default variant.
@@ -197,6 +201,9 @@ class ComponentConventions : Plugin<Project> {
 
             dependencies {
                 api(arcgis.findLibrary("mapsSdk").get())
+                add("androidTestImplementation", project(":microapps-lib"))
+                add("androidTestImplementation", libs.findLibrary("androidx-compose-ui-test-manifest").get())
+                add("debugImplementation", libs.findLibrary("androidx-compose-ui-tooling").get())
             }
         }
 

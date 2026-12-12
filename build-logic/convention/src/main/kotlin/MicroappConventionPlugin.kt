@@ -25,11 +25,10 @@ import com.google.android.libraries.mapsplatform.secrets_gradle_plugin.SecretsPl
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-import org.gradle.api.tasks.testing.Test
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.of
-import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
 @Suppress("UNUSED")
@@ -60,7 +59,6 @@ class MicroappConventionPlugin : Plugin<Project> {
                 compileSdk = libs.findVersion("targetSdk").get().toString().toInt()
 
                 defaultConfig {
-                    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
                     vectorDrawables {
                         useSupportLibrary = true
                     }
@@ -103,12 +101,6 @@ class MicroappConventionPlugin : Plugin<Project> {
                     buildConfig = true
                 }
 
-                // Avoids an empty test report showing up in the CI integration test report.
-                // Remove this if tests will be added.
-                tasks.withType<Test> {
-                    enabled = false
-                }
-
                 flavorDimensions += "toolkitModule"
 
                 productFlavors {
@@ -119,6 +111,12 @@ class MicroappConventionPlugin : Plugin<Project> {
                     create("buildWithMavenArtifacts") {
                         dimension = "toolkitModule"
                     }
+                }
+            }
+
+            extensions.configure<ApplicationAndroidComponentsExtension> {
+                beforeVariants { variant ->
+                    variant.deviceTests.values.forEach { it.enable = false }
                 }
             }
 

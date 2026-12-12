@@ -42,7 +42,6 @@ truth = "1.4.5"
 uiautomator = "2.4.0"
 arcore = "1.54.0"
 playServicesLocation = "21.4.0"
-gmazzo = "2.5.1"
 gradleSecrets = "2.0.1"
 workVersion = "2.11.2"
 arcgismapsTestdataSync = "1.0"
@@ -123,7 +122,6 @@ ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 gradle-secrets = { id = "com.google.android.libraries.mapsplatform.secrets-gradle-plugin", version.ref = "gradleSecrets"}
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-gmazzo-test-aggregation = { id = "io.github.gmazzo.test.aggregation.results", version.ref = "gmazzo" }
 arcgismaps-testdata-sync = { id = "com.esri.gradle-plugins.testdata.sync", version.ref = "arcgismapsTestdataSync" }
 
 # Plugins defined by the project build-logic
@@ -166,11 +164,6 @@ composeTest = [
     "androidx-compose-ui-test",
     "androidx-compose-ui-test-accessibility",
     "truth"
-]
-
-debug = [
-    "androidx-compose-ui-tooling",
-    "androidx-compose-ui-test-manifest"
 ]
 
 icons = [

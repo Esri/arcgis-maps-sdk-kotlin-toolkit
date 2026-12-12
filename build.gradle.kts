@@ -26,7 +26,6 @@ plugins {
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.dokka) apply false
-    alias(libs.plugins.gmazzo.test.aggregation)
     alias(libs.plugins.compose.compiler) apply false
 }
 
@@ -101,37 +100,11 @@ buildscript {
 // Path to the centralized folder in root directory where test reports for connected tests end up
 extra.set("connectedTestReportsPath", "${rootDir}/connectedTestReports")
 
-/**
- * Configures the [gmazzo test aggregation plugin](https://github.com/gmazzo/gradle-android-test-aggregation-plugin)
- * with all local tests to be aggregated into a single test report.
- * Note: This works only for local tests, not for connected tests.
- * To run aggregated local tests, run the following at the root folder of the project:
- * ```
- * ./gradlew testAggregatedReport --continue
- * ```
- * Test report to be found under `arcgis-maps-sdk-kotlin-toolkit/build/reports`.
- */
-testAggregation {
-    getModulesExcept(
-        "bom",
-        "kdoc",
-        "template",
-        "microapps-lib",
-    ).forEach {
-        this.modules.include(project(":$it"))
+tasks.register<TestReport>("testAggregatedReport") {
+    group = "verification"
+    description = "Runs debug JVM tests and generates one HTML report."
+    destinationDirectory.set(layout.buildDirectory.dir("reports/tests/test/aggregated-results"))
+    subprojects.filter { "testDebugUnitTest" in it.tasks.names }.forEach { module ->
+        testResults.from(module.tasks.named<Test>("testDebugUnitTest").flatMap { it.binaryResultsDirectory })
     }
 }
-
-/**
- * Returns all modules in this project, except the ones specified by [modulesToExclude].
- */
-fun getModulesExcept(vararg modulesToExclude: String): List<String> =
-    with(File("$rootDir/settings.gradle.kts")) {
-        readLines()
-            .filter { it.startsWith("include") }
-            .map {
-                it.removePrefix("include(\":").removeSuffix("\")")
-            }
-            .filter { !modulesToExclude.contains(it) } // exclude specified modules
-    }
-

@@ -42,7 +42,6 @@ android {
 
         buildConfigField("String", "vaultToken", "\"${vaultToken}\"")
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
     }
 
@@ -60,9 +59,6 @@ android {
         compose = true
     }
 
-    testOptions {
-        targetSdk = libs.versions.compileSdk.get().toInt()
-    }
 }
 
 dependencies {
@@ -73,6 +69,5 @@ dependencies {
     implementation(libs.bundles.core)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.activity.compose)
-    testImplementation(libs.bundles.unitTest)
-    debugImplementation(libs.bundles.debug)
+    debugImplementation(libs.androidx.compose.ui.tooling)
 }
