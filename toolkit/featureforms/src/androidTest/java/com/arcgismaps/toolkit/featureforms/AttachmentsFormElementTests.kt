@@ -85,6 +85,7 @@ class AttachmentsFormElementTests : FeatureFormTestRunner(
 
     @get:Rule
     val permissionRule: GrantPermissionRule = GrantPermissionRule.grant(
+        android.Manifest.permission.CAMERA,
         android.Manifest.permission.RECORD_AUDIO
     )
 
