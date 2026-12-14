@@ -60,9 +60,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -123,7 +125,11 @@ internal fun BarcodeScanner(
     val density = LocalDensity.current
     // A frame that represents the area where the barcode should be detected
     var scannerFrame by remember {
-        mutableStateOf<Rect?>(null)
+        // Initially unmeasured, updated after the measurement phase with a real size
+        mutableStateOf(Rect.Zero)
+    }
+    var scannerFrameGeneration by rememberSaveable() {
+        mutableLongStateOf(0L)
     }
     // State representing the detected barcodes
     var barcodeInfoList by remember { mutableStateOf<List<BarcodeInfo>>(emptyList()) }
@@ -133,6 +139,23 @@ internal fun BarcodeScanner(
     val previewView = remember {
         PreviewView(context).apply {
             controller = cameraController
+        }
+    }
+    val analyzer = remember {
+        BarcodeImageAnalyzer(scannerFrame) { barcodes ->
+            barcodeInfoList = barcodes
+            // set the auto-scan barcode if only one barcode is detected
+            if (barcodeInfoList.count() == 1) {
+                // compare the current auto-scan barcode with the detected barcode to avoid setting
+                // the same barcode multiple times
+                if (autoScanBarcode?.rawValue != barcodeInfoList.first().rawValue) {
+                    // once the auto-scan barcode is set, the delay routine will start
+                    autoScanBarcode = barcodeInfoList.first()
+                }
+            } else {
+                // disable auto-scan if multiple barcodes are detected
+                autoScanBarcode = null
+            }
         }
     }
     when {
@@ -161,12 +184,13 @@ internal fun BarcodeScanner(
                     usePlatformDefaultWidth = false
                 )
             ) {
-                Box(modifier = Modifier
-                    .fillMaxSize()
-                    .semantics {
-                        // Set the content description for the barcode scanner dialog
-                        contentDescription = "MLKit Barcode Scanner"
-                    }) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .semantics {
+                            // Set the content description for the barcode scanner dialog
+                            contentDescription = "MLKit Barcode Scanner"
+                        }) {
                     AndroidView(
                         modifier = Modifier
                             .fillMaxSize()
@@ -176,41 +200,47 @@ internal fun BarcodeScanner(
                                     val horizontalPadding =
                                         SCANNER_FRAME_PADDING_HORIZONTAL.dp.toPx()
                                     val verticalPadding = SCANNER_FRAME_PADDING_VERTICAL.dp.toPx()
-                                    scannerFrame = Rect(
+                                    val newFrame = Rect(
                                         left = horizontalPadding,
                                         top = verticalPadding,
                                         right = it.width - horizontalPadding,
                                         bottom = it.height - verticalPadding
                                     )
+                                    // Update the scanner frame if it has changed
+                                    if (newFrame != scannerFrame) {
+                                        scannerFrameGeneration++
+                                        analyzer.updateFrame(newFrame)
+                                        scannerFrame = newFrame
+                                        barcodeInfoList = emptyList()
+                                        autoScanBarcode = null
+                                    }
                                 }
                             },
                         factory = { previewView },
                         onRelease = { cameraController.unbind() }
                     )
-                    if (scannerFrame != null) {
-                        BarcodeFrame(
-                            modifier = Modifier.fillMaxSize(),
-                            frame = scannerFrame!!,
-                            drawFrame = false,
-                            info = barcodeInfoList,
-                            onTap = { offset ->
-                                // Handle focus on tap
-                                val factory = previewView.meteringPointFactory
-                                val action = FocusMeteringAction
-                                    .Builder(factory.createPoint(offset.x, offset.y))
-                                    .setAutoCancelDuration(3, TimeUnit.SECONDS)
-                                    .build()
-                                cameraController.cameraControl?.startFocusAndMetering(action)
-                            },
-                            onSelected = { code ->
-                                // Handle tap on barcode
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                // Unbind the camera controller to stop processing frames
-                                cameraController.unbind()
-                                onScan(code.rawValue)
-                            }
-                        )
-                    }
+                    BarcodeFrame(
+                        modifier = Modifier.fillMaxSize(),
+                        frame = scannerFrame,
+                        drawFrame = false,
+                        info = barcodeInfoList,
+                        onTap = { offset ->
+                            // Handle focus on tap
+                            val factory = previewView.meteringPointFactory
+                            val action = FocusMeteringAction
+                                .Builder(factory.createPoint(offset.x, offset.y))
+                                .setAutoCancelDuration(3, TimeUnit.SECONDS)
+                                .build()
+                            cameraController.cameraControl?.startFocusAndMetering(action)
+                        },
+                        onSelected = { code ->
+                            // Handle tap on barcode
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                            // Unbind the camera controller to stop processing frames
+                            cameraController.unbind()
+                            onScan(code.rawValue)
+                        }
+                    )
                     BarcodeToolbar(
                         cameraController = cameraController,
                         onDismiss = onDismiss
@@ -219,33 +249,13 @@ internal fun BarcodeScanner(
             }
         }
     }
-    DisposableEffect(scannerFrame, cameraController) {
-        var active = false
-        var analyzer : BarcodeImageAnalyzer? = null
-        if (permissionsGranted && scannerFrame != null) {
-            analyzer = BarcodeImageAnalyzer(scannerFrame!!) { barcodes ->
-                if (!active) return@BarcodeImageAnalyzer
-                barcodeInfoList = barcodes
-                // set the auto-scan barcode if only one barcode is detected
-                if (barcodeInfoList.count() == 1) {
-                    // compare the current auto-scan barcode with the detected barcode to avoid setting
-                    // the same barcode multiple times
-                    if (autoScanBarcode?.rawValue != barcodeInfoList.first().rawValue) {
-                        // once the auto-scan barcode is set, the delay routine will start
-                        autoScanBarcode = barcodeInfoList.first()
-                    }
-                } else {
-                    // disable auto-scan if multiple barcodes are detected
-                    autoScanBarcode = null
-                }
-            }
+    DisposableEffect(cameraController) {
+        if (permissionsGranted) {
             cameraController?.setImageAnalysisAnalyzer(executor, analyzer)
-            active = true
         }
         onDispose {
-            active = false
             cameraController?.clearImageAnalysisAnalyzer()
-            analyzer?.close()
+            analyzer.close()
             barcodeInfoList = emptyList()
             autoScanBarcode = null
         }
@@ -253,12 +263,14 @@ internal fun BarcodeScanner(
     // Automatically scan the barcode if only one barcode is detected within the given delay. If
     // the auto-scan barcode changes, then this effect will be recomposed and the delay will be
     // reset.
-    LaunchedEffect(autoScanBarcode, scannerFrame) {
+    LaunchedEffect(autoScanBarcode) {
+        val currentGeneration = scannerFrameGeneration
         if (autoScanBarcode == null) {
             return@LaunchedEffect
         }
         delay(AUTO_SCAN_DELAY_MS.milliseconds)
-        if (barcodeInfoList.count() == 1 &&
+        if (currentGeneration == scannerFrameGeneration &&
+            barcodeInfoList.count() == 1 &&
             autoScanBarcode != null &&
             autoScanBarcode!!.rawValue == barcodeInfoList.first().rawValue
         ) {
