@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Rect
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
+import java.io.Closeable
 
 /**
  * Information about a barcode detected in the image.
@@ -52,7 +53,7 @@ internal data class BarcodeInfo(
 internal class BarcodeImageAnalyzer(
     private val frame: Rect,
     private val onSuccess: (List<BarcodeInfo>) -> Unit
-) : ImageAnalysis.Analyzer {
+) : ImageAnalysis.Analyzer, Closeable {
 
     // set by updateTransform
     private var sensorToTargetMatrix: Matrix? = null
@@ -172,6 +173,10 @@ internal class BarcodeImageAnalyzer(
         // Concat the sensor to target transformation to get the overall transformation.
         analysisToTarget.postConcat(sensorToTargetMatrix)
         return analysisToTarget
+    }
+
+    override fun close() {
+        barcodeScanner.close()
     }
 }
 
