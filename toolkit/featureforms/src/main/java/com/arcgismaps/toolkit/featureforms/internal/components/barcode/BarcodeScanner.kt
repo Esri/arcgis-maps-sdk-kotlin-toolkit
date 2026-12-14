@@ -57,6 +57,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,7 +75,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -86,7 +87,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
@@ -97,6 +97,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.arcgismaps.toolkit.featureforms.R
 import kotlinx.coroutines.delay
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val SCANNER_FRAME_PADDING_HORIZONTAL = 25
 private const val SCANNER_FRAME_PADDING_VERTICAL = 25
@@ -119,11 +120,11 @@ internal fun BarcodeScanner(
     val cameraController = rememberCameraController(lifecycleOwner)
     val executor = remember { ContextCompat.getMainExecutor(context) }
     val permissionsGranted = hasCameraPermissions(context)
+    val density = LocalDensity.current
     // A frame that represents the area where the barcode should be detected
-    val scannerFrame = getFrameRect(
-        horizontal = SCANNER_FRAME_PADDING_HORIZONTAL.dp,
-        vertical = SCANNER_FRAME_PADDING_VERTICAL.dp
-    )
+    var scannerFrame by remember {
+        mutableStateOf<Rect?>(null)
+    }
     // State representing the detected barcodes
     var barcodeInfoList by remember { mutableStateOf<List<BarcodeInfo>>(emptyList()) }
     // State to automatically scan the barcode if only one barcode is detected
@@ -167,32 +168,49 @@ internal fun BarcodeScanner(
                         contentDescription = "MLKit Barcode Scanner"
                     }) {
                     AndroidView(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .onSizeChanged {
+                                with(density) {
+                                    // Calculate the scanner frame based on the size of the preview view
+                                    val horizontalPadding =
+                                        SCANNER_FRAME_PADDING_HORIZONTAL.dp.toPx()
+                                    val verticalPadding = SCANNER_FRAME_PADDING_VERTICAL.dp.toPx()
+                                    scannerFrame = Rect(
+                                        left = horizontalPadding,
+                                        top = verticalPadding,
+                                        right = it.width - horizontalPadding,
+                                        bottom = it.height - verticalPadding
+                                    )
+                                }
+                            },
                         factory = { previewView },
                         onRelease = { cameraController.unbind() }
                     )
-                    BarcodeFrame(
-                        modifier = Modifier.fillMaxSize(),
-                        frame = scannerFrame,
-                        drawFrame = false,
-                        info = barcodeInfoList,
-                        onTap = { offset ->
-                            // Handle focus on tap
-                            val factory = previewView.meteringPointFactory
-                            val action = FocusMeteringAction
-                                .Builder(factory.createPoint(offset.x, offset.y))
-                                .setAutoCancelDuration(3, TimeUnit.SECONDS)
-                                .build()
-                            cameraController.cameraControl?.startFocusAndMetering(action)
-                        },
-                        onSelected = { code ->
-                            // Handle tap on barcode
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                            // Unbind the camera controller to stop processing frames
-                            cameraController.unbind()
-                            onScan(code.rawValue)
-                        }
-                    )
+                    if (scannerFrame != null) {
+                        BarcodeFrame(
+                            modifier = Modifier.fillMaxSize(),
+                            frame = scannerFrame!!,
+                            drawFrame = false,
+                            info = barcodeInfoList,
+                            onTap = { offset ->
+                                // Handle focus on tap
+                                val factory = previewView.meteringPointFactory
+                                val action = FocusMeteringAction
+                                    .Builder(factory.createPoint(offset.x, offset.y))
+                                    .setAutoCancelDuration(3, TimeUnit.SECONDS)
+                                    .build()
+                                cameraController.cameraControl?.startFocusAndMetering(action)
+                            },
+                            onSelected = { code ->
+                                // Handle tap on barcode
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                // Unbind the camera controller to stop processing frames
+                                cameraController.unbind()
+                                onScan(code.rawValue)
+                            }
+                        )
+                    }
                     BarcodeToolbar(
                         cameraController = cameraController,
                         onDismiss = onDismiss
@@ -201,11 +219,12 @@ internal fun BarcodeScanner(
             }
         }
     }
-    LaunchedEffect(Unit) {
-        if (!permissionsGranted) return@LaunchedEffect
-        cameraController?.setImageAnalysisAnalyzer(
-            executor,
-            BarcodeImageAnalyzer(scannerFrame) { barcodes ->
+    DisposableEffect(scannerFrame, cameraController) {
+        var active = false
+        var analyzer : BarcodeImageAnalyzer? = null
+        if (permissionsGranted && scannerFrame != null) {
+            analyzer = BarcodeImageAnalyzer(scannerFrame!!) { barcodes ->
+                if (!active) return@BarcodeImageAnalyzer
                 barcodeInfoList = barcodes
                 // set the auto-scan barcode if only one barcode is detected
                 if (barcodeInfoList.count() == 1) {
@@ -220,16 +239,25 @@ internal fun BarcodeScanner(
                     autoScanBarcode = null
                 }
             }
-        )
+            cameraController?.setImageAnalysisAnalyzer(executor, analyzer)
+            active = true
+        }
+        onDispose {
+            active = false
+            cameraController?.clearImageAnalysisAnalyzer()
+            analyzer?.close()
+            barcodeInfoList = emptyList()
+            autoScanBarcode = null
+        }
     }
     // Automatically scan the barcode if only one barcode is detected within the given delay. If
     // the auto-scan barcode changes, then this effect will be recomposed and the delay will be
     // reset.
-    LaunchedEffect(autoScanBarcode) {
+    LaunchedEffect(autoScanBarcode, scannerFrame) {
         if (autoScanBarcode == null) {
             return@LaunchedEffect
         }
-        delay(AUTO_SCAN_DELAY_MS)
+        delay(AUTO_SCAN_DELAY_MS.milliseconds)
         if (barcodeInfoList.count() == 1 &&
             autoScanBarcode != null &&
             autoScanBarcode!!.rawValue == barcodeInfoList.first().rawValue
@@ -319,7 +347,7 @@ private fun BarcodeFrame(
         color = Color.White
     )
     Canvas(
-        modifier = modifier.pointerInput(Unit) {
+        modifier = modifier.pointerInput(frame) {
             detectTapGestures { offset ->
                 // Check if the tap is on a barcode
                 val barcode = barcodes.firstOrNull {
@@ -445,22 +473,6 @@ private fun BarcodeToolbar(cameraController: CameraController, onDismiss: () -> 
     }
 }
 
-@Composable
-private fun getFrameRect(horizontal: Dp, vertical: Dp): Rect {
-    val configuration = LocalConfiguration.current
-    with(LocalDensity.current) {
-        val offset = Offset(
-            horizontal.toPx(),
-            vertical.toPx()
-        )
-        val size = Size(
-            configuration.screenWidthDp.dp.toPx() - (horizontal.toPx() * 2),
-            configuration.screenHeightDp.dp.toPx() - (vertical.toPx() * 2)
-        )
-        return Rect(offset, size)
-    }
-}
-
 private fun CameraController.isTorchEnabled(): Boolean {
     return torchState.value == 1
 }
@@ -485,7 +497,7 @@ private fun hasCameraPermissions(context: Context): Boolean = ContextCompat.chec
 @Composable
 @Preview(showBackground = true, widthDp = 420, heightDp = 933)
 private fun BarcodeFramePreview() {
-    val frame = getFrameRect(SCANNER_FRAME_PADDING_HORIZONTAL.dp, SCANNER_FRAME_PADDING_VERTICAL.dp)
+    val frame = Rect(0F, 0F, 720F, 1280F)
     // draw the frame in preview mode
     BarcodeFrame(frame, true, emptyList(), {}, {})
 }
