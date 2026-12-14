@@ -41,7 +41,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -53,8 +56,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -90,34 +93,37 @@ fun AddFeatureSheet(
         },
         skipHiddenState = true
     )
-    val windowInfo = LocalWindowInfo.current
-    val reticle = remember(windowInfo.containerSize) {
-        Offset(
-            windowInfo.containerSize.width / 2f,
-            windowInfo.containerSize.height / 3f
-        )
-    }
+    var reticle by remember { mutableStateOf<Offset?>(null) }
     Canvas(
         modifier = Modifier
             .fillMaxSize()
             .padding(paddingValues)
+            // This canvas shares the MapView's padded viewport and pixel origin.
+            .onSizeChanged { size ->
+                reticle = if (size.width > 0 && size.height > 0) {
+                    Offset(size.width / 2f, size.height / 3f)
+                } else {
+                    null
+                }
+            }
     ) {
+        val target = reticle ?: return@Canvas
         val circle = Path().apply {
-            addOval(Rect(reticle, 200f))
+            addOval(Rect(target, 200f))
         }
         clipPath(circle, clipOp = ClipOp.Difference) {
             drawRect(Color.Black.copy(alpha = 0.5f))
         }
         // outer cross-hair
         drawCrossHair(
-            center = reticle,
+            center = target,
             color = Color.Black,
             size = 9.dp.toPx(),
             strokeWidth = 5.dp.toPx()
         )
         // inner cross-hair
         drawCrossHair(
-            center = reticle,
+            center = target,
             color = Color.White,
             size = 8.dp.toPx(),
             strokeWidth = 2.dp.toPx()
@@ -179,11 +185,13 @@ fun AddFeatureSheet(
                         item {
                             DefaultFeatureRow(
                                 onClick = {
-                                    onSelected(
-                                        null,
-                                        it.layer,
-                                        Point(reticle.x.toDouble(), reticle.y.toDouble())
-                                    )
+                                    reticle?.let { target ->
+                                        onSelected(
+                                            null,
+                                            it.layer,
+                                            Point(target.x.toDouble(), target.y.toDouble())
+                                        )
+                                    }
                                 },
                                 defaultFeatureRow = it.defaultFeatureRow
                             )
@@ -192,11 +200,13 @@ fun AddFeatureSheet(
                     itemsIndexed(it.templates) { index, row ->
                         FeatureTemplateRow(
                             onClick = {
-                                onSelected(
-                                    row.template,
-                                    it.layer,
-                                    Point(reticle.x.toDouble(), reticle.y.toDouble())
-                                )
+                                reticle?.let { target ->
+                                    onSelected(
+                                        row.template,
+                                        it.layer,
+                                        Point(target.x.toDouble(), target.y.toDouble())
+                                    )
+                                }
                             },
                             template = row,
                             index = index,
