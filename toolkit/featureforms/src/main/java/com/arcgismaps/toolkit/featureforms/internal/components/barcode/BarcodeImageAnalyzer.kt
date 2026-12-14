@@ -51,7 +51,7 @@ internal data class BarcodeInfo(
  */
 @ExperimentalGetImage
 internal class BarcodeImageAnalyzer(
-    private val frame: Rect,
+    private var frame: Rect,
     private val onSuccess: (List<BarcodeInfo>) -> Unit
 ) : ImageAnalysis.Analyzer, Closeable {
 
@@ -77,11 +77,17 @@ internal class BarcodeImageAnalyzer(
     }
 
     override fun analyze(image: ImageProxy) {
+        val currentFrame = frame
         image.image?.let {
             barcodeScanner.process(it, image.imageInfo.rotationDegrees)
                 .addOnSuccessListener { barcodes ->
-                    frames = frames.inc() % Long.MAX_VALUE
-                    processBarcodes(barcodes, image)
+                    // Only process if the frame is the same
+                    if (currentFrame == frame) {
+                        frames = frames.inc() % Long.MAX_VALUE
+                        processBarcodes(barcodes, image)
+                    } else {
+                        image.close()
+                    }
                 }.addOnFailureListener {
                     image.close()
                 }
@@ -90,6 +96,16 @@ internal class BarcodeImageAnalyzer(
 
     override fun updateTransform(matrix: Matrix?) {
         sensorToTargetMatrix = matrix
+    }
+
+    /**
+     * Updates the frame in which the barcode should be detected.
+     *
+     * @param frame The frame to use.
+     */
+    fun updateFrame(frame: Rect) {
+        barcodeMap.clear()
+        this.frame = frame
     }
 
     /**
