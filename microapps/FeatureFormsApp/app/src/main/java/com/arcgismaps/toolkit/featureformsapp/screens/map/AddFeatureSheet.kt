@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -138,7 +137,7 @@ fun AddFeatureSheet(
             peekHeight = 40.dp,
             expansionHeight = SheetExpansionHeight(0.3f),
             sheetSwipeEnabled = true,
-            shape = RoundedCornerShape(5.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             layoutHeight = layoutHeight.toFloat(),
             sheetWidth = with(LocalDensity.current) { layoutWidth.toDp() }
         ) {

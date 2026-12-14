@@ -42,7 +42,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -59,7 +58,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -186,19 +185,16 @@ fun MapScreen(
                 modifier = Modifier.align(Alignment.BottomEnd)
             ) {
                 // show the add feature button when the user is not editing
-                FloatingActionButton(
+                ExtendedFloatingActionButton(
                     onClick = {
                         scope.launch { mapViewModel.addNewFeature() }
                     },
                     modifier = Modifier
                         .padding(32.dp)
-                        .navigationBarsPadding()
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add Feature"
-                    )
-                }
+                        .navigationBarsPadding(),
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.add_feature)) }
+                )
             }
             AnimatedVisibility(
                 visible = featureFormState != null,
@@ -327,7 +323,7 @@ fun FeatureFormSheet(
             peekHeight = 40.dp,
             expansionHeight = SheetExpansionHeight(0.5f),
             sheetSwipeEnabled = true,
-            shape = RoundedCornerShape(15.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             containerColor = MaterialTheme.colorScheme.surface,
             layoutHeight = layoutHeight.toFloat(),
             sheetWidth = with(LocalDensity.current) { layoutWidth.toDp() },
@@ -393,7 +389,7 @@ fun TopFormBar(
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
-                shape = RoundedCornerShape(15.dp)
+                shape = MaterialTheme.shapes.large
             ) {
                 DropdownMenuItem(
                     text = {
