@@ -18,7 +18,9 @@
 
 package com.arcgismaps.toolkit.mapviewinsetsapp.screens
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -33,11 +35,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -51,29 +53,24 @@ import com.arcgismaps.toolkit.geoviewcompose.MapView
  * Shows how a composable [com.arcgismaps.toolkit.geoviewcompose.MapView] reacts to the
  * insets values specified on it. The left, right, top and bottom values can be specified
  * using the OutlinedTextFields. The attribution bar at the bottom of the MapView moves in
- * regards to the specified inset values. The `Reset Insets` button sets all inset values to zero.
+ * regards to the specified inset values as they are entered. A red border shows the inset boundary.
+ * The `Reset Insets` button sets all inset values to zero.
  */
 @Composable
 fun MainScreen(modifier: Modifier) {
     val arcGISMap = remember { ArcGISMap(BasemapStyle.ArcGISImagery) }
-
-    var insets by remember { mutableStateOf(PaddingValues()) }
 
     var leftText by remember { mutableStateOf(TextFieldValue("")) }
     var rightText by remember { mutableStateOf(TextFieldValue("")) }
     var topText by remember { mutableStateOf(TextFieldValue("")) }
     var bottomText by remember { mutableStateOf(TextFieldValue("")) }
 
-    val updateInsets = remember {
-        {
-            insets = PaddingValues(
-                leftText.text.toDoubleOrNull()?.dp ?: 0.0.dp,
-                topText.text.toDoubleOrNull()?.dp ?: 0.0.dp,
-                rightText.text.toDoubleOrNull()?.dp ?: 0.0.dp,
-                bottomText.text.toDoubleOrNull()?.dp ?: 0.0.dp
-            )
-        }
-    }
+    val insets = PaddingValues(
+        leftText.text.toDoubleOrNull()?.dp ?: 0.0.dp,
+        topText.text.toDoubleOrNull()?.dp ?: 0.0.dp,
+        rightText.text.toDoubleOrNull()?.dp ?: 0.0.dp,
+        bottomText.text.toDoubleOrNull()?.dp ?: 0.0.dp
+    )
 
     val focusManager = LocalFocusManager.current
     Column(modifier.fillMaxSize()) {
@@ -85,34 +82,29 @@ fun MainScreen(modifier: Modifier) {
             InsetTextField(
                 value = leftText,
                 onValueChange = { text: TextFieldValue -> leftText = text },
-                label = { Text("Left") },
-                updateInsets = updateInsets
+                label = { Text("Left") }
             )
 
             InsetTextField(
                 value = rightText,
                 onValueChange = { text: TextFieldValue -> rightText = text },
-                label = { Text("Right") },
-                updateInsets = updateInsets
+                label = { Text("Right") }
             )
 
             InsetTextField(
                 value = topText,
                 onValueChange = { text: TextFieldValue -> topText = text },
-                label = { Text("Top") },
-                updateInsets = updateInsets
+                label = { Text("Top") }
             )
 
             InsetTextField(
                 value = bottomText,
                 onValueChange = { text: TextFieldValue -> bottomText = text },
-                label = { Text("Bottom") },
-                updateInsets = updateInsets
+                label = { Text("Bottom") }
             )
         }
 
         Button(onClick = {
-            insets = PaddingValues(0.0.dp, 0.0.dp, 0.0.dp, 0.0.dp)
             leftText = TextFieldValue("")
             rightText = TextFieldValue("")
             topText = TextFieldValue("")
@@ -122,14 +114,19 @@ fun MainScreen(modifier: Modifier) {
             Text("Reset Insets")
         }
 
-        key(leftText,rightText,bottomText,topText) {
+        Box(modifier = Modifier.fillMaxSize()) {
             MapView(
                 arcGISMap,
                 modifier = Modifier.fillMaxSize(),
                 insets = insets
             )
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .padding(insets)
+                    .border(2.dp, Color.Red)
+            )
         }
-
     }
 }
 
@@ -137,8 +134,7 @@ fun MainScreen(modifier: Modifier) {
 private fun InsetTextField(
     value: TextFieldValue,
     onValueChange: (TextFieldValue) -> Unit,
-    label: @Composable () -> Unit,
-    updateInsets: () -> Unit
+    label: @Composable () -> Unit
 ) {
     val focusManager = LocalFocusManager.current
     OutlinedTextField(
@@ -150,6 +146,6 @@ private fun InsetTextField(
             keyboardType = KeyboardType.Decimal,
             imeAction = ImeAction.Done
         ),
-        keyboardActions = KeyboardActions(onDone = { updateInsets(); focusManager.clearFocus() })
+        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
     )
 }

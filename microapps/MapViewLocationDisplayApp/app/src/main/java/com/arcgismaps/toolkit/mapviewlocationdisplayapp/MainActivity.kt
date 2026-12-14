@@ -40,26 +40,18 @@ import com.arcgismaps.toolkit.mapviewlocationdisplayapp.screens.MainScreen
 import com.esri.microappslib.theme.MicroAppTheme
 
 class MainActivity : ComponentActivity() {
-    private var permissionState by mutableStateOf(LocationPermissionState.Pending)
+    private var permissionState by mutableStateOf(LocationPermissionState.Denied)
 
     private val requestLocationPermissions = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
-        permissionState = if (hasLocationPermission()) {
-            LocationPermissionState.Granted
-        } else {
-            LocationPermissionState.Denied
-        }
+        refreshLocationPermission()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ArcGISEnvironment.apiKey = ApiKey.create(BuildConfig.API_KEY)
-        permissionState = when {
-            hasLocationPermission() -> LocationPermissionState.Granted
-            savedInstanceState?.getBoolean(PERMISSION_DENIED) == true -> LocationPermissionState.Denied
-            else -> LocationPermissionState.Pending
-        }
+        refreshLocationPermission()
         setContent {
             MicroAppTheme {
                 MapViewLocationDisplayApp(
@@ -70,24 +62,19 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
-
-        if (savedInstanceState == null && permissionState == LocationPermissionState.Pending) {
-            requestLocationPermission()
-        }
     }
 
     override fun onResume() {
         super.onResume()
-        if (hasLocationPermission()) {
-            permissionState = LocationPermissionState.Granted
-        } else if (permissionState == LocationPermissionState.Granted) {
-            permissionState = LocationPermissionState.Denied
-        }
+        refreshLocationPermission()
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        outState.putBoolean(PERMISSION_DENIED, permissionState == LocationPermissionState.Denied)
-        super.onSaveInstanceState(outState)
+    private fun refreshLocationPermission() {
+        permissionState = if (hasLocationPermission()) {
+            LocationPermissionState.Granted
+        } else {
+            LocationPermissionState.Denied
+        }
     }
 
     private fun hasLocationPermission(): Boolean =
@@ -104,10 +91,6 @@ class MainActivity : ComponentActivity() {
         startActivity(
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
         )
-    }
-
-    private companion object {
-        const val PERMISSION_DENIED = "permissionDenied"
     }
 }
 
@@ -135,7 +118,6 @@ fun AppPreview() {
 }
 
 private enum class LocationPermissionState {
-    Pending,
     Granted,
     Denied
 }
