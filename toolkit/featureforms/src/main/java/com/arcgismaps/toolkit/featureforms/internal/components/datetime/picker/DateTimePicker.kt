@@ -18,56 +18,44 @@
 
 package com.arcgismaps.toolkit.featureforms.internal.components.datetime.picker
 
-import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerLayoutType
 import androidx.compose.material3.TimePickerState
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.arcgismaps.toolkit.featureforms.R
 import com.arcgismaps.toolkit.featureforms.internal.components.base.ValidationErrorState
 import java.time.Instant
@@ -134,7 +122,7 @@ private fun calcYearRangeEnd(max: Long?, selectedDateTime: Long?): Int {
 }
 
 /**
- * A material3 date and time picker presented as an [AlertDialog].
+ * A material3 date and time picker.
  *
  * @param state a state of the DateTimePicker. see [DateTimePickerState].
  * @param onDismissRequest Dismiss the dialog when the user clicks outside the dialog or on the back button.
@@ -179,18 +167,51 @@ internal fun DateTimePicker(
         initialDisplayMode = DisplayMode.Picker,
         selectableDates = state
     )
-    // create a DateTimePickerDialog
-    DateTimePickerDialog(
-        onDismissRequest = onDismissRequest
-    ) {
-        // create and remember a TimePickerState that resets when dateTime changes
-        val timePickerState = key(dateTime.epochMillis) {
-            rememberTimePickerState(
-                initialHour = dateTime.hourForPicker,
-                initialMinute = dateTime.minuteForPicker,
-                is24Hour = false,
+    // create and remember a TimePickerState that resets when dateTime changes
+    val timePickerState = key(dateTime.epochMillis) {
+        rememberTimePickerState(
+            initialHour = dateTime.hourForPicker,
+            initialMinute = dateTime.minuteForPicker,
+            is24Hour = false,
+        )
+    }
+    DatePickerDialog(
+        onDismissRequest = onDismissRequest,
+        modifier = Modifier.semantics { contentDescription = "DateTimePickerDialogSurface" },
+        colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+        // Keep all three actions in the dialog's non-scrolling button area.
+        confirmButton = {
+            val todayMillis = UtcDateTime.create(Instant.now().toEpochMilli()).dateForPicker!!
+            PickerFooter(
+                todayEnabled = state.isSelectableDate(todayMillis),
+                confirmEnabled = datePickerState.selectedDateMillis?.let {
+                    state.dateTimeValidator(
+                        it + timePickerState.hour * 3_600_000 + timePickerState.minute * 60_000
+                    )
+                } ?: false,
+                pickerInput = pickerInput,
+                modifier = Modifier.padding(horizontal = 10.dp),
+                onToday = {
+                    state.today(timePickerState.hour, timePickerState.minute)
+                    val selectedDate = state.dateTime.value.dateForPicker!!
+                    datePickerState.selectedDateMillis = selectedDate
+                    datePickerState.displayedMonthMillis = selectedDate
+                },
+                onNow = {
+                    state.now()
+                },
+                onCancelled = onCancelled,
+                onConfirmed = {
+                    state.setDateTime(
+                        date = datePickerState.selectedDateMillis,
+                        hour = timePickerState.hour,
+                        minute = timePickerState.minute
+                    )
+                    onConfirmed()
+                }
             )
         }
+    ) {
         PickerContent(
             label = state.label,
             description = state.description,
@@ -202,35 +223,11 @@ internal fun DateTimePicker(
         ) {
             state.togglePickerInput()
         }
-        PickerFooter(
-            state = state,
-            confirmEnabled = datePickerState.selectedDateMillis?.let {
-                state.dateTimeValidator(
-                    it + timePickerState.hour * 3_600_000 + timePickerState.minute * 60_000
-                )
-            } ?: false,
-            pickerInput = pickerInput,
-            onToday = {
-                state.today(timePickerState.hour, timePickerState.minute)
-            },
-            onNow = {
-                state.now()
-            },
-            onCancelled = onCancelled,
-            onConfirmed = {
-                state.setDateTime(
-                    date = datePickerState.selectedDateMillis,
-                    hour = timePickerState.hour,
-                    minute = timePickerState.minute
-                )
-                onConfirmed()
-            }
-        )
     }
 }
 
 @Composable
-private fun (ColumnScope).PickerContent(
+private fun PickerContent(
     label: String,
     description: String,
     state: DateTimePickerState,
@@ -252,15 +249,21 @@ private fun (ColumnScope).PickerContent(
     // make the picker content scrollable if the screen height sizing is more restrictive
     // like in landscape mode
     LazyColumn(
-        modifier = Modifier.weight(1f, false),
+        modifier = Modifier.fillMaxWidth().wrapContentHeight(),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         item {
             if (picker == DateTimePickerInput.Time) {
+                Spacer(modifier = Modifier.height(24.dp))
                 title(if (style == DateTimePickerStyle.Time) null else Icons.Rounded.CalendarMonth)
                 Spacer(modifier = Modifier.height(10.dp))
-                TimePicker(state = timePickerState, modifier = Modifier.padding(10.dp))
+                TimePicker(
+                    state = timePickerState,
+                    modifier = Modifier.padding(10.dp),
+                    // The dialog stays narrow even when the device is in landscape.
+                    layoutType = TimePickerLayoutType.Vertical
+                )
             } else {
                 key(state.dateTime.value) {
                     DatePicker(
@@ -290,11 +293,12 @@ private fun PickerTitle(
     description: String,
     error: ValidationErrorState,
     icon: ImageVector?,
+    modifier: Modifier = Modifier,
     onIconTap: () -> Unit = {}
 ) {
     Row(
-        Modifier
-            .padding(start = 25.dp, end = 10.dp, bottom = 10.dp)
+        modifier
+            .padding(25.dp)
             .fillMaxWidth(),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically
@@ -324,29 +328,24 @@ private fun PickerTitle(
 
 @Composable
 private fun PickerFooter(
-    state: DateTimePickerState,
+    todayEnabled: Boolean,
     confirmEnabled: Boolean,
     pickerInput: DateTimePickerInput,
+    modifier: Modifier = Modifier,
     onToday: () -> Unit = {},
     onNow: () -> Unit = {},
     onCancelled: () -> Unit = {},
     onConfirmed: () -> Unit = {}
 ) {
     Row(
-        Modifier
+        modifier
             .wrapContentHeight()
-            .padding(start = 10.dp, end = 10.dp)
             .fillMaxWidth()
     ) {
         if (pickerInput == DateTimePickerInput.Date) {
             TextButton(
                 onClick = onToday,
-                // only enable Today button if today is within the range if provided
-                // the date validator assumes the Long is from the picker,
-                // i.e. offset from UTC.
-                enabled = state.isSelectableDate(
-                    UtcDateTime.create(Instant.now().toEpochMilli()).dateForPicker!!
-                ),
+                enabled = todayEnabled,
                 modifier = Modifier.semantics { contentDescription = "current date or time button" }
             ) {
                 Text(stringResource(R.string.today))
@@ -366,76 +365,6 @@ private fun PickerFooter(
             Text(stringResource(R.string.ok))
         }
     }
-}
-
-@Composable
-private fun DateTimePickerDialog(
-    onDismissRequest: () -> Unit,
-    modifier: Modifier = Modifier,
-    shape: Shape = DatePickerDefaults.shape,
-    tonalElevation: Dp = DatePickerDefaults.TonalElevation,
-    properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Dialog(
-        onDismissRequest = onDismissRequest,
-        properties = properties
-    ) {
-        Surface(
-            modifier = Modifier
-                .padding(horizontal = DateTimePickerDialogTokens.horizontalPadding)
-                .widthWithOrientation(DateTimePickerDialogTokens.containerWidth)
-                .height(DateTimePickerDialogTokens.containerHeight)
-                .scaleIfNarrow(DateTimePickerDialogTokens.containerWidth + DateTimePickerDialogTokens.horizontalPadding * 2)
-                .semantics { contentDescription = "DateTimePickerDialogSurface" },
-            shape = shape,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = tonalElevation,
-        ) {
-            Column(
-                modifier = modifier.padding(top = 25.dp, bottom = 10.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                content()
-            }
-        }
-    }
-}
-
-/**
- * Properties for the [DateTimePickerDialog].
- */
-private object DateTimePickerDialogTokens {
-    val containerHeight = 600.0.dp
-    val containerWidth = 360.0.dp
-    val horizontalPadding = 25.dp
-}
-
-/**
- * Constraints the width of the content based on the orientation and the [width]. If the
- * current orientation is portrait, [Modifier.requiredWidth] used. If it is landscape then
- * [Modifier.widthIn] is used. This is useful when different layouts are needed in portrait
- * and landscape orientations.
- */
-internal fun Modifier.widthWithOrientation(width: Dp): Modifier = composed {
-    val configuration = LocalConfiguration.current
-    if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-        this.widthIn(width)
-    } else {
-        this.requiredWidth(width)
-    }
-}
-
-/**
- * Scales the content appropriately if the current screen width is less than the [minWidth].
- */
-internal fun Modifier.scaleIfNarrow(minWidth: Dp): Modifier = composed {
-    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val scale = if (screenWidth < minWidth)
-        screenWidth / minWidth
-    else 1f
-    this.scale(scale)
 }
 
 @Preview
