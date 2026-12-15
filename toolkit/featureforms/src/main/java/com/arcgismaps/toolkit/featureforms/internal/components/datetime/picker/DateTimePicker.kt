@@ -26,7 +26,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -56,6 +57,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.arcgismaps.toolkit.featureforms.R
 import com.arcgismaps.toolkit.featureforms.internal.components.base.ValidationErrorState
 import java.time.Instant
@@ -178,7 +180,7 @@ internal fun DateTimePicker(
     DatePickerDialog(
         onDismissRequest = onDismissRequest,
         modifier = Modifier.semantics { contentDescription = "DateTimePickerDialogSurface" },
-        colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         // Keep all three actions in the dialog's non-scrolling button area.
         confirmButton = {
             val todayMillis = UtcDateTime.create(Instant.now().toEpochMilli()).dateForPicker!!
@@ -199,6 +201,8 @@ internal fun DateTimePicker(
                 },
                 onNow = {
                     state.now()
+                    timePickerState.hour = dateTime.hourForPicker
+                    timePickerState.minute = dateTime.minuteForPicker
                 },
                 onCancelled = onCancelled,
                 onConfirmed = {
@@ -237,6 +241,7 @@ private fun PickerContent(
     picker: DateTimePickerInput,
     onPickerToggle: () -> Unit
 ) {
+    val scrollState = rememberScrollState()
     val title: @Composable (ImageVector?) -> Unit = {
         PickerTitle(
             label = label,
@@ -248,41 +253,33 @@ private fun PickerContent(
     }
     // make the picker content scrollable if the screen height sizing is more restrictive
     // like in landscape mode
-    LazyColumn(
-        modifier = Modifier.fillMaxWidth().wrapContentHeight(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        item {
-            if (picker == DateTimePickerInput.Time) {
-                Spacer(modifier = Modifier.height(24.dp))
-                title(if (style == DateTimePickerStyle.Time) null else Icons.Rounded.CalendarMonth)
-                Spacer(modifier = Modifier.height(10.dp))
-                TimePicker(
-                    state = timePickerState,
-                    modifier = Modifier.padding(10.dp),
-                    // The dialog stays narrow even when the device is in landscape.
-                    layoutType = TimePickerLayoutType.Vertical
-                )
-            } else {
-                key(state.dateTime.value) {
-                    DatePicker(
-                        state = datePickerState,
-                        title = {
-                            title(
-                                if (style == DateTimePickerStyle.Date) {
-                                    null
-                                } else {
-                                    Icons.Rounded.AccessTime
-                                }
-                            )
-                        },
-                        colors = DatePickerDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        )
+    if (picker == DateTimePickerInput.Time) {
+        Column(
+            modifier = Modifier.fillMaxWidth().wrapContentHeight().verticalScroll(scrollState),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            title(if (style == DateTimePickerStyle.Time) null else Icons.Rounded.CalendarMonth)
+            TimePicker(
+                state = timePickerState,
+                layoutType = TimePickerLayoutType.Vertical
+            )
+        }
+    } else {
+        key(state.dateTime.value) {
+            DatePicker(
+                state = datePickerState,
+                modifier = Modifier.verticalScroll(scrollState),
+                title = {
+                    title(
+                        if (style == DateTimePickerStyle.Date) {
+                            null
+                        } else {
+                            Icons.Rounded.AccessTime
+                        }
                     )
                 }
-            }
+            )
         }
     }
 }
