@@ -7,8 +7,8 @@ Uses local Maestro CLI 2.13.0; no cloud upload or AI assertions are needed.
 
 ## Run
 
-Install `ViewpointPersistenceTestsApp` on an Android emulator with working
-basemap access. Confirm the map renders before running the tests. TC 1.2–1.7
+Install `ViewpointPersistenceTestsApp` on a compatible Android device or emulator
+with working basemap access. Confirm the map renders before running the tests. TC 1.2–1.7
 and TC 2.1–6.1 need the current test app, which exposes selectors for Maestro.
 From the repository root, build and install it with:
 
@@ -16,7 +16,19 @@ From the repository root, build and install it with:
 ./gradlew :viewpoint-persistence-tests-app:installDebug
 ```
 
-The flows do not build the app or clear its data. To run TC 1.1:
+With Maestro installed, run all flows from the repository root:
+
+```bash
+adb devices
+./microapps/ViewpointPersistenceTestsApp/maestro/run-tests.sh YOUR_DEVICE_ID
+```
+
+Replace `YOUR_DEVICE_ID` with the ID from `adb devices`. The script prints a
+unique output directory containing a JUnit report and test artifacts. It does
+not build or install the app or clear its data. The flows use calibrated
+gestures, so results may vary across device sizes.
+
+To run TC 1.1 individually:
 
 ```bash
 export PATH="$HOME/.maestro/bin:$PATH"
