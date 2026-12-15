@@ -36,7 +36,9 @@ fun TC2TwoMapViews() {
                 onViewpointPersistenceSelected = { viewpointPersistenceTop = it },
                 modifier = Modifier.weight(0.5f),
                 arcGISMap = remember { ArcGISMap(BasemapStyle.ArcGISImagery) },
-                useSquareAspectRatio = false
+                useSquareAspectRatio = false,
+                showComparisonRegion = true,
+                comparisonTag = "top-map-comparison"
             )
 
             MapViewWithConfigurablePersistence(
@@ -44,7 +46,9 @@ fun TC2TwoMapViews() {
                 onViewpointPersistenceSelected = { viewpointPersistenceBottom = it },
                 modifier = Modifier.weight(0.5f),
                 arcGISMap = remember { ArcGISMap(BasemapStyle.ArcGISTopographic) },
-                useSquareAspectRatio = false
+                useSquareAspectRatio = false,
+                showComparisonRegion = true,
+                comparisonTag = "bottom-map-comparison"
             )
         }
     }

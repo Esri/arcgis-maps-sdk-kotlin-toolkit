@@ -1,12 +1,15 @@
 package com.arcgismaps.toolkit.viewpointpersistencetestsapp.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -24,9 +27,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.arcgismaps.geometry.Point
 import com.arcgismaps.mapping.ArcGISMap
 import com.arcgismaps.mapping.BasemapStyle
+import com.arcgismaps.mapping.Viewpoint
 import com.arcgismaps.toolkit.geoviewcompose.MapView
 import com.arcgismaps.toolkit.geoviewcompose.MapViewProxy
 import com.arcgismaps.toolkit.geoviewcompose.ViewpointPersistence
@@ -39,6 +49,11 @@ import com.arcgismaps.toolkit.geoviewcompose.ViewpointPersistence
  * @param modifier the modifier to be applied to the MapView
  * @param arcGISMap the ArcGISMap to be used in the MapView
  * @param useSquareAspectRatio whether to use a square aspect ratio for the MapView
+ * @param showComparisonRegion whether to expose the map center for visual tests
+ * @param fixedSquareSize an optional fixed size for a square MapView
+ * @param comparisonTag the test tag for the comparison region
+ * @param onCenterAndScaleChanged callback for the current center-and-scale viewpoint
+ * @param onNavigationChanged callback for the map navigation state
  */
 @Composable
 fun MapViewWithConfigurablePersistence(
@@ -47,8 +62,16 @@ fun MapViewWithConfigurablePersistence(
     modifier: Modifier = Modifier,
     arcGISMap: ArcGISMap = remember { ArcGISMap(BasemapStyle.ArcGISTopographic) },
     useSquareAspectRatio: Boolean = true,
-    mapViewProxy: MapViewProxy? = null
+    mapViewProxy: MapViewProxy? = null,
+    showComparisonRegion: Boolean = false,
+    fixedSquareSize: Dp? = null,
+    comparisonTag: String = "map-center-comparison",
+    onCenterAndScaleChanged: ((Viewpoint) -> Unit)? = null,
+    onNavigationChanged: ((Boolean) -> Unit)? = null
 ) {
+    var centerViewpoint by remember { mutableStateOf<Viewpoint?>(null) }
+    var boundingViewpoint by remember { mutableStateOf<Viewpoint?>(null) }
+
     Surface(modifier = modifier.padding(16.dp)) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -56,14 +79,68 @@ fun MapViewWithConfigurablePersistence(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             ViewpointPersistenceSelectionRow(viewpointPersistence, onViewpointPersistenceSelected)
-            MapView(
-                arcGISMap = arcGISMap,
-                modifier = if (useSquareAspectRatio) Modifier.aspectRatio(1.0f) else Modifier.fillMaxSize(),
-                viewpointPersistence = viewpointPersistence,
-                mapViewProxy = mapViewProxy
-            )
+            Box(
+                modifier = when {
+                    fixedSquareSize != null -> Modifier.size(fixedSquareSize)
+                    useSquareAspectRatio -> Modifier.aspectRatio(1.0f)
+                    else -> Modifier.fillMaxSize()
+                }
+            ) {
+                MapView(
+                    arcGISMap = arcGISMap,
+                    modifier = Modifier.matchParentSize(),
+                    viewpointPersistence = viewpointPersistence,
+                    mapViewProxy = mapViewProxy,
+                    onViewpointChangedForCenterAndScale = if (showComparisonRegion || onCenterAndScaleChanged != null) {
+                        {
+                            centerViewpoint = it
+                            onCenterAndScaleChanged?.invoke(it)
+                        }
+                    } else null,
+                    onViewpointChangedForBoundingGeometry = if (showComparisonRegion) {
+                        { boundingViewpoint = it }
+                    } else null,
+                    onNavigationChanged = onNavigationChanged
+                )
+                if (showComparisonRegion) {
+                    MapViewComparisonRegion(
+                        centerViewpoint = centerViewpoint,
+                        boundingViewpoint = boundingViewpoint,
+                        tag = comparisonTag,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+            }
         }
     }
+}
+
+@Composable
+fun MapViewComparisonRegion(
+    centerViewpoint: Viewpoint?,
+    boundingViewpoint: Viewpoint?,
+    tag: String,
+    modifier: Modifier = Modifier
+) {
+    val center = centerViewpoint?.targetGeometry as? Point
+    val bounds = boundingViewpoint?.targetGeometry?.extent
+    val viewpointData = if (centerViewpoint != null && center != null && bounds != null) {
+        "viewpoint:${center.x},${center.y},${centerViewpoint.targetScale}," +
+            "${bounds.xMin},${bounds.yMin},${bounds.xMax},${bounds.yMax}," +
+            "${center.spatialReference?.wkid}"
+    } else {
+        "viewpoint:pending"
+    }
+    Box(
+        modifier = modifier
+            .sizeIn(maxWidth = 160.dp, maxHeight = 160.dp)
+            .fillMaxSize()
+            .semantics {
+                testTagsAsResourceId = true
+                contentDescription = viewpointData
+            }
+            .testTag(tag)
+    )
 }
 
 /**

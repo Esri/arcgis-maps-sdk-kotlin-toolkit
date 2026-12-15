@@ -1,0 +1,61 @@
+appId: com.arcgismaps.toolkit.viewpointpersistencetestsapp
+name: "TC 1.2: Center and Scale Persistence"
+env:
+  PERSISTENCE: "${typeof TEST_PERSISTENCE === 'undefined' ? 'ByCenterAndScale' : TEST_PERSISTENCE}"
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- setOrientation: PORTRAIT
+- launchApp:
+    stopApp: true
+- tapOn: "TC 1: Single MapView"
+- tapOn: "Viewpoint Persistence Options"
+- tapOn: ${PERSISTENCE}
+- assertVisible: ${PERSISTENCE}
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot:
+    path: initial-portrait
+    cropOn:
+      id: map-center-comparison
+
+- swipe:
+    start: 50%, 56%
+    end: 70%, 56%
+    duration: 1000
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot:
+    path: navigated-portrait
+    cropOn:
+      id: map-center-comparison
+
+- setOrientation: LANDSCAPE_LEFT
+- assertVisible: ${PERSISTENCE}
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot:
+    path: restored-landscape
+    cropOn:
+      id: map-center-comparison
+- assertScreenshot:
+    path: navigated-portrait.png
+    cropOn:
+      id: map-center-comparison
+    thresholdPercentage: 90
+    label: Landscape retains the panned map center and scale
+
+- setOrientation: PORTRAIT
+- assertVisible: ${PERSISTENCE}
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot:
+    path: restored-portrait
+    cropOn:
+      id: map-center-comparison
+- assertScreenshot:
+    path: navigated-portrait.png
+    cropOn:
+      id: map-center-comparison
+    thresholdPercentage: 90
+    label: Returning to portrait retains the panned map center and scale

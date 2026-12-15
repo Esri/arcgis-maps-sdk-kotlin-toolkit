@@ -1,0 +1,67 @@
+appId: com.arcgismaps.toolkit.viewpointpersistencetestsapp
+name: "TC 4.1: SceneView Camera Persistence"
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- setOrientation: PORTRAIT
+- launchApp:
+    stopApp: true
+- tapOn: "TC 4: Single SceneView"
+- tapOn: "Set test camera"
+- waitForAnimationToEnd:
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: scene-camera-comparison
+      text: "camera:.*,.*,.*,.*,.*,.*,.*"
+    timeout: 30000
+- copyTextFrom:
+    id: scene-camera-comparison
+- runScript: scripts/read-camera.js
+- assertTrue:
+    condition: ${Math.abs(output.currentCamera.heading) > 1 && Math.abs(output.currentCamera.pitch) > 1 && Math.abs(output.currentCamera.roll) > 1}
+    label: Camera has a nonzero heading, pitch, and roll
+- evalScript: ${output.initialCamera = output.currentCamera}
+- swipe:
+    start: 50%, 55%
+    end: 60%, 55%
+    duration: 1000
+- waitForAnimationToEnd:
+    timeout: 15000
+- copyTextFrom:
+    id: scene-camera-comparison
+- runScript: scripts/read-camera.js
+- assertTrue:
+    condition: "${Math.abs(output.currentCamera.x - output.initialCamera.x) > (output.currentCamera.wkid === 4326 ? 0.00005 : 5) || Math.abs(output.currentCamera.y - output.initialCamera.y) > (output.currentCamera.wkid === 4326 ? 0.00005 : 5)}"
+    label: Camera moved to a new viewpoint
+- evalScript: ${output.expectedCamera = output.currentCamera}
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd:
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: scene-camera-comparison
+      text: "camera:.*,.*,.*,.*,.*,.*,.*"
+    timeout: 30000
+- copyTextFrom:
+    id: scene-camera-comparison
+- runScript: scripts/read-camera.js
+- runScript: scripts/compare-cameras.js
+- assertTrue:
+    condition: ${output.cameraMatches}
+    label: Landscape retains the camera position and orientation
+- setOrientation: PORTRAIT
+- waitForAnimationToEnd:
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: scene-camera-comparison
+      text: "camera:.*,.*,.*,.*,.*,.*,.*"
+    timeout: 30000
+- copyTextFrom:
+    id: scene-camera-comparison
+- runScript: scripts/read-camera.js
+- runScript: scripts/compare-cameras.js
+- assertTrue:
+    condition: ${output.cameraMatches}
+    label: Portrait retains the camera position and orientation

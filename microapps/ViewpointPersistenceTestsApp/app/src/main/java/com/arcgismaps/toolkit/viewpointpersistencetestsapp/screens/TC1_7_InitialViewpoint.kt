@@ -36,7 +36,8 @@ fun TC1_7_InitialViewpoint() {
                 ArcGISMap(BasemapStyle.ArcGISTopographic).apply {
                     initialViewpoint = Viewpoint(43.5, 13.5, 20000000.0)
                 }
-            }
+            },
+            showComparisonRegion = true
         )
     }
 }

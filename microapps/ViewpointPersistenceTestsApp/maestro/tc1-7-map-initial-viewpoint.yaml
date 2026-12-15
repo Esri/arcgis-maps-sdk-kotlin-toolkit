@@ -1,0 +1,81 @@
+appId: com.arcgismaps.toolkit.viewpointpersistencetestsapp
+name: "TC 1.7: Persistence Wins Over Map Initial Viewpoint"
+env:
+  PERSISTENCE: "${typeof TEST_PERSISTENCE === 'undefined' ? 'ByCenterAndScale' : TEST_PERSISTENCE}"
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- setOrientation: PORTRAIT
+- launchApp:
+    stopApp: true
+- tapOn: "TC 1.7: Single MapView with Initial Viewpoint"
+- tapOn: "Viewpoint Persistence Options"
+- tapOn: ${PERSISTENCE}
+- assertVisible: ${PERSISTENCE}
+- waitForAnimationToEnd:
+    timeout: 15000
+- copyTextFrom:
+    id: map-center-comparison
+- runScript: scripts/read-viewpoint.js
+- assertTrue:
+    condition: ${Math.abs(output.current.x - 1502813.1257) < 1000 && Math.abs(output.current.y - 5388389.2728) < 1000 && Math.abs(output.current.scale - 20000000) / 20000000 < 0.001}
+    label: The map starts at its configured initial center and scale
+- evalScript: ${output.initial = output.current}
+- takeScreenshot:
+    path: initial-portrait
+    cropOn:
+      id: map-center-comparison
+
+- swipe:
+    start: 50%, 56%
+    end: 70%, 56%
+    duration: 1000
+- waitForAnimationToEnd:
+    timeout: 15000
+- copyTextFrom:
+    id: map-center-comparison
+- runScript: scripts/read-viewpoint.js
+- assertTrue:
+    condition: ${Math.abs(output.current.x - output.initial.x) > 10000 && output.current.xMin > -20037508 && output.current.xMax < 20037508}
+    label: The map moved away from its initial viewpoint without crossing the antimeridian
+- evalScript: ${output.expected = output.current}
+- takeScreenshot:
+    path: navigated-portrait
+    cropOn:
+      id: map-center-comparison
+
+- setOrientation: LANDSCAPE_LEFT
+- assertVisible: ${PERSISTENCE}
+- waitForAnimationToEnd:
+    timeout: 15000
+- copyTextFrom:
+    id: map-center-comparison
+- runScript: scripts/read-viewpoint.js
+- runScript: scripts/compare-viewpoints.js
+- assertTrue:
+    condition: ${output.centerMatches}
+    label: Landscape retains the panned center and scale instead of the initial viewpoint
+- assertScreenshot:
+    path: navigated-portrait.png
+    cropOn:
+      id: map-center-comparison
+    thresholdPercentage: 90
+    label: Landscape visually retains the panned map
+
+- setOrientation: PORTRAIT
+- assertVisible: ${PERSISTENCE}
+- waitForAnimationToEnd:
+    timeout: 15000
+- copyTextFrom:
+    id: map-center-comparison
+- runScript: scripts/read-viewpoint.js
+- runScript: scripts/compare-viewpoints.js
+- assertTrue:
+    condition: ${output.centerMatches}
+    label: Returning to portrait retains the panned center and scale
+- assertScreenshot:
+    path: navigated-portrait.png
+    cropOn:
+      id: map-center-comparison
+    thresholdPercentage: 90
+    label: Portrait visually retains the panned map

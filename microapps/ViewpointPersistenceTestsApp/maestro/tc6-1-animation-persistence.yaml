@@ -1,0 +1,61 @@
+appId: com.arcgismaps.toolkit.viewpointpersistencetestsapp
+name: "TC 6.1: Persistence During Animation"
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- setOrientation: PORTRAIT
+- launchApp:
+    stopApp: true
+- tapOn: "TC 6: Animated Viewpoint"
+- extendedWaitUntil:
+    visible:
+      id: map-center-comparison
+      text: "viewpoint:.*,.*,.*,.*,.*,.*,.*,.*"
+    timeout: 30000
+- copyTextFrom:
+    id: map-center-comparison
+- runScript: scripts/read-viewpoint.js
+- evalScript: ${output.initial = output.current}
+- tapOn:
+    text: "Animate to initial viewpoint"
+    waitToSettleTimeoutMs: 100
+- extendedWaitUntil:
+    visible:
+      id: animation-status
+      text: "animation:running"
+    timeout: 10000
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible:
+      id: animation-snapshot
+      text: "snapshot:.*,.*,.*,.*,.*"
+    timeout: 30000
+- copyTextFrom:
+    id: animation-snapshot
+- runScript: scripts/read-animation-snapshot.js
+- assertTrue:
+    condition: ${output.animationWasRunning}
+    label: The viewpoint was saved while the animation was running
+- assertTrue:
+    condition: ${Math.abs(output.animationSnapshot.x - output.initial.x) > 1000 || Math.abs(output.animationSnapshot.y - output.initial.y) > 1000}
+    label: Animation moved the map before rotation
+- extendedWaitUntil:
+    visible:
+      id: animation-status
+      text: "animation:idle-stable"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: map-center-comparison
+      text: "viewpoint:.*,.*,.*,.*,.*,.*,.*,.*"
+    timeout: 30000
+- copyTextFrom:
+    id: map-center-comparison
+- runScript: scripts/read-viewpoint.js
+- evalScript: ${output.positionTolerance = Math.max(output.current.xMax - output.current.xMin, output.current.yMax - output.current.yMin) * 0.001}
+- assertTrue:
+    condition: ${Math.abs(output.current.x - output.animationSnapshot.x) <= output.positionTolerance && Math.abs(output.current.y - output.animationSnapshot.y) <= output.positionTolerance}
+    label: Landscape retains the last animated center after navigation stops
+- assertTrue:
+    condition: ${Math.abs(output.current.scale - output.animationSnapshot.scale) / output.animationSnapshot.scale <= 0.001}
+    label: Landscape retains the last animated scale after navigation stops

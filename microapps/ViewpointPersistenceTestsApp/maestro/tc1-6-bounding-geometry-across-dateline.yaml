@@ -1,0 +1,86 @@
+appId: com.arcgismaps.toolkit.viewpointpersistencetestsapp
+name: "TC 1.6: Bounding Geometry Across the Dateline"
+env:
+  PERSISTENCE: "${typeof TEST_PERSISTENCE === 'undefined' ? 'ByBoundingGeometry' : TEST_PERSISTENCE}"
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- setOrientation: PORTRAIT
+- launchApp:
+    stopApp: true
+- tapOn: "TC 1: Single MapView"
+- tapOn: "Use fixed map size"
+- tapOn: "Viewpoint Persistence Options"
+- tapOn: ${PERSISTENCE}
+- assertVisible: ${PERSISTENCE}
+- waitForAnimationToEnd:
+    timeout: 15000
+- doubleTapOn:
+    id: map-center-comparison
+- waitForAnimationToEnd:
+    timeout: 15000
+- copyTextFrom:
+    id: map-center-comparison
+- runScript: scripts/read-viewpoint.js
+- assertTrue:
+    condition: ${output.current.xMin > -20037508 && output.current.xMax < 20037508}
+    label: The initial zoomed map lies inside frame zero
+
+- repeat:
+    times: 15
+    while:
+      true: ${output.current.xMax <= 20037508 + (output.current.xMax - output.current.xMin) * 0.1}
+    commands:
+      - swipe:
+          start: 54%, 56%
+          end: 46%, 56%
+          duration: 1000
+      - waitForAnimationToEnd:
+          timeout: 15000
+      - copyTextFrom:
+          id: map-center-comparison
+      - runScript: scripts/read-viewpoint.js
+- assertTrue:
+    condition: ${output.current.xMin < 20037508 && output.current.xMax > 20037508 && output.current.xMax - output.current.xMin < 40075016}
+    label: The visible bounds straddle the antimeridian
+- evalScript: ${output.expected = output.current}
+- takeScreenshot:
+    path: navigated-portrait
+    cropOn:
+      text: MapView
+
+- setOrientation: LANDSCAPE_LEFT
+- assertVisible: ${PERSISTENCE}
+- waitForAnimationToEnd:
+    timeout: 15000
+- copyTextFrom:
+    id: map-center-comparison
+- runScript: scripts/read-viewpoint.js
+- runScript: scripts/compare-viewpoints.js
+- assertTrue:
+    condition: ${output.boundsMatch}
+    label: Landscape retains the bounds across the antimeridian
+- assertScreenshot:
+    path: navigated-portrait.png
+    cropOn:
+      text: MapView
+    thresholdPercentage: 85
+    label: Landscape visually retains the map across the antimeridian
+
+- setOrientation: PORTRAIT
+- assertVisible: ${PERSISTENCE}
+- waitForAnimationToEnd:
+    timeout: 15000
+- copyTextFrom:
+    id: map-center-comparison
+- runScript: scripts/read-viewpoint.js
+- runScript: scripts/compare-viewpoints.js
+- assertTrue:
+    condition: ${output.boundsMatch}
+    label: Returning to portrait retains the bounds across the antimeridian
+- assertScreenshot:
+    path: navigated-portrait.png
+    cropOn:
+      text: MapView
+    thresholdPercentage: 85
+    label: Portrait visually retains the map across the antimeridian
