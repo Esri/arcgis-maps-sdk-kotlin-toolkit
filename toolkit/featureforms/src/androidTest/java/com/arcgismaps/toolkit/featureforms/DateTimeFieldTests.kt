@@ -139,7 +139,10 @@ class DateTimeFieldTests : FeatureFormTestRunner(
                 useUnmergedTree = true
             )
         dialogSurface.assertIsDisplayed()
-        val today = dialogSurface.onChildWithContentDescription("current date or time button")
+        val today = dialogSurface.onChildWithContentDescription(
+            "current date or time button",
+            recurse = true
+        )
         today.assertIsDisplayed()
         val helperTextInDialog = dialogSurface.onChildWithText("Date Entry is Required", true)
         helperTextInDialog.assertIsDisplayed()
@@ -205,7 +208,10 @@ class DateTimeFieldTests : FeatureFormTestRunner(
                 useUnmergedTree = true
             )
         dialogSurface.assertIsDisplayed()
-        val today = dialogSurface.onChildWithContentDescription("current date or time button")
+        val today = dialogSurface.onChildWithContentDescription(
+            "current date or time button",
+            recurse = true
+        )
         today.assertIsDisplayed()
         val helperTextInDialog =
             dialogSurface.onChildWithText("Enter the Date for the Apollo 11 launch", true)
