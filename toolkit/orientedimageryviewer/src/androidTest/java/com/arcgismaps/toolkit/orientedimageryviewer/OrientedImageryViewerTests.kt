@@ -17,6 +17,7 @@
 package com.arcgismaps.toolkit.orientedimageryviewer
 
 import android.graphics.Bitmap
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -30,7 +31,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.LayoutDirection
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -39,16 +52,27 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsToggleable
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.then
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
 import com.arcgismaps.exceptions.ArcGISException
 import com.arcgismaps.geometry.Point
@@ -64,8 +88,12 @@ import com.arcgismaps.toolkit.orientedimageryviewer.internal.ui.MarkerToolsButto
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -78,10 +106,13 @@ import java.io.File
  * contrast and touch-target size. Like PopupTests, broad diagnostic tests log violations under
  * `A11Y` without failing, while focused marker-tool regressions fail on violations.
  * Passing is not proof of WCAG 2.2 A/AA
- * conformance: TalkBack reading/focus order, keyboard operation, gesture alternatives, text
- * scaling and meaningful image descriptions still require separate assessment.
+ * conformance: TalkBack reading/focus order, keyboard traversal, gesture alternatives, rendered
+ * text clipping/contrast and meaningful image descriptions still require separate assessment.
+ * Configuration overrides exercise reachability, not visual or manual conformance.
+ * Personal-information input, autofill and input-error criteria are not applicable to these
+ * viewer controls because they do not contain editable fields.
  *
- * @since 300.2.0
+ * @since 300.3.0
  */
 class OrientedImageryViewerTests {
     @get:Rule
@@ -90,6 +121,7 @@ class OrientedImageryViewerTests {
     private lateinit var imageFile: File
     private lateinit var layer: OrientedImageryLayer
     private lateinit var viewerState: OrientedImageryViewerState
+    private lateinit var viewerScope: CoroutineScope
     private val location = Point(0.0, 0.0)
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -141,9 +173,15 @@ class OrientedImageryViewerTests {
         if (::imageFile.isInitialized) imageFile.delete()
     }
 
-    private fun showViewer(activateImage: Boolean = false, failPopupCreation: Boolean = false) {
+    private fun showViewer(
+        activateImage: Boolean = false,
+        failPopupCreation: Boolean = false,
+        configuration: DeviceConfigurationOverride = DeviceConfigurationOverride.FontScale(1f)
+    ) {
         composeTestRule.setContent {
             val scope = rememberCoroutineScope()
+            viewerScope = scope
+            var isViewerVisible by remember { mutableStateOf(true) }
             viewerState = remember {
                 OrientedImageryViewerState(MapViewProxy(), layer, GraphicsOverlay(), scope)
             }
@@ -153,16 +191,29 @@ class OrientedImageryViewerTests {
                 viewerState.toggleAdditionalCameraLocations()
                 if (activateImage) viewerState.searchImages(location).getOrThrow()
             }
-            MaterialTheme {
-                if (failPopupCreation) {
-                    ViewerLayout(
-                        viewerState = viewerState,
-                        modifier = Modifier.fillMaxSize(),
-                        title = viewerState.title,
-                        onCreateImagePopup = { Result.failure(IllegalStateException("Test failure")) }
-                    )
-                } else {
-                    OrientedImageryViewer(viewerState, Modifier.fillMaxSize())
+            DeviceConfigurationOverride(configuration) {
+                MaterialTheme {
+                    Surface(modifier = Modifier.fillMaxSize()) {
+                        if (isViewerVisible) {
+                            if (failPopupCreation) {
+                                ViewerLayout(
+                                    viewerState = viewerState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    title = viewerState.title,
+                                    onCreateImagePopup = {
+                                        Result.failure(IllegalStateException("Test failure"))
+                                    },
+                                    onDismiss = { isViewerVisible = false }
+                                )
+                            } else {
+                                OrientedImageryViewer(
+                                    viewerState,
+                                    Modifier.fillMaxSize(),
+                                    onDismiss = { isViewerVisible = false }
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -173,32 +224,39 @@ class OrientedImageryViewerTests {
             }
         }
         composeTestRule.waitForIdle()
-        composeTestRule.checkAccessibility(false)
+        composeTestRule.checkAccessibility(failOnViolation = false)
     }
 
-    private fun text(resourceId: Int) = composeTestRule.onNodeWithText(context.getString(resourceId))
+    private fun text(@StringRes resourceId: Int) =
+        composeTestRule.onNodeWithText(context.getString(resourceId))
 
-    private fun description(resourceId: Int) =
+    private fun description(@StringRes resourceId: Int) =
         composeTestRule.onNodeWithContentDescription(context.getString(resourceId))
 
+    private fun SemanticsNodeInteraction.assertRole(role: Role) =
+        assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, role))
+
     private fun SemanticsNodeInteraction.clickAndCheck() {
-        assertIsDisplayed().performClick()
+        assertIsDisplayed().assertIsEnabled().assertHasClickAction()
+            .performSemanticsAction(SemanticsActions.OnClick) { action -> assertTrue(action()) }
         composeTestRule.waitForIdle()
-        composeTestRule.checkAccessibility(false)
+        composeTestRule.checkAccessibility(failOnViolation = false)
     }
 
-    private fun openSheet(resourceId: Int) {
-        text(resourceId).performScrollTo()
-        composeTestRule.checkAccessibility(false)
+    private fun openSheet(@StringRes resourceId: Int) {
+        text(resourceId).performScrollTo().assertRole(Role.Checkbox)
+        composeTestRule.checkAccessibility(failOnViolation = false)
         text(resourceId).clickAndCheck()
+        composeTestRule.onNode(isDialog()).assertIsDisplayed()
     }
 
     private fun closeSheet() {
         // Both the viewer and sheet have a Close action; target only the dialog's action.
         composeTestRule.onNode(
-            androidx.compose.ui.test.hasContentDescription(context.getString(R.string.toolbar_close)) and
+            hasContentDescription(context.getString(R.string.toolbar_close)) and
                     hasAnyAncestor(isDialog())
-        ).clickAndCheck()
+        ).assertRole(Role.Button).clickAndCheck()
+        composeTestRule.onNode(isDialog()).assertDoesNotExist()
         composeTestRule.onNodeWithText(viewerState.title).assertIsDisplayed()
     }
 
@@ -209,15 +267,16 @@ class OrientedImageryViewerTests {
     @Test
     fun testEmptyViewerA11y() {
         showViewer()
+        text(R.string.message_no_image).assertIsDisplayed()
         description(R.string.toolbar_popup).assertDoesNotExist()
         text(R.string.toolbar_explore).assertIsNotEnabled()
         openSheet(R.string.toolbar_mode)
         text(R.string.mode_selection_title).assertIsDisplayed()
-        text(R.string.mode_selection_find_images).assertIsSelected().clickAndCheck()
+        text(R.string.mode_selection_find_images).assertRole(Role.Checkbox).assertIsSelected().clickAndCheck()
         text(R.string.mode_selection_find_images).assertIsNotSelected().clickAndCheck()
         text(R.string.mode_selection_find_images).assertIsSelected()
         text(R.string.mode_selection_display_image).clickAndCheck()
-        text(R.string.mode_selection_display_image).assertIsSelected()
+        text(R.string.mode_selection_display_image).assertRole(Role.Checkbox).assertIsSelected()
         closeSheet()
 
         openSheet(R.string.toolbar_overlays)
@@ -225,7 +284,10 @@ class OrientedImageryViewerTests {
             R.string.overlay_selection_current_footprint,
             R.string.overlay_selection_additional_footprints,
             R.string.overlay_selection_camera_locations
-        ).forEach { text(it).assertIsToggleable().assertIsNotEnabled() }
+        ).forEach {
+            text(it).performScrollTo().assertRole(Role.Switch).assertIsToggleable().assertIsNotEnabled()
+            composeTestRule.checkAccessibility(failOnViolation = false)
+        }
         closeSheet()
     }
 
@@ -240,23 +302,32 @@ class OrientedImageryViewerTests {
         text(R.string.marker_tools_select_marker).assertIsNotEnabled().performTouchInput { click() }
         composeTestRule.waitForIdle()
         text(R.string.marker_selection_title).assertDoesNotExist()
-        text(R.string.marker_tools_mark_location).assertIsOff().clickAndCheck()
+        text(R.string.marker_tools_mark_location).assertRole(Role.Switch).assertIsOff().clickAndCheck()
         text(R.string.marker_tools_mark_location).assertIsOn()
         text(R.string.marker_tools_select_marker).assertIsEnabled()
-        listOf(
+        val symbols = listOf(
             R.string.marker_symbol_violet_square,
             R.string.marker_symbol_yellow_triangle,
             R.string.marker_symbol_orange_diamond
-        ).forEach { symbol ->
+        )
+        symbols.forEach { symbol ->
             text(R.string.marker_tools_select_marker).performScrollTo().clickAndCheck()
             text(R.string.marker_selection_title).assertIsDisplayed()
+            symbols.forEach {
+                description(it).assertRole(Role.RadioButton).assertHasClickAction()
+                    .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+            }
             description(symbol).clickAndCheck()
             // Selection returns to marker tools; reopen to check selected radio semantics.
             text(R.string.marker_tools_select_marker).clickAndCheck()
             description(symbol).assertIsSelected()
+            symbols.filter { it != symbol }.forEach { description(it).assertIsNotSelected() }
             description(R.string.marker_selection_back).clickAndCheck()
         }
         text(R.string.marker_tools_clear_all_markers).performScrollTo().clickAndCheck()
+        text(R.string.marker_tools_mark_location).assertIsOn().clickAndCheck()
+        text(R.string.marker_tools_mark_location).assertIsOff()
+        text(R.string.marker_tools_select_marker).assertIsNotEnabled()
         closeSheet()
     }
 
@@ -293,18 +364,22 @@ class OrientedImageryViewerTests {
                 }
             }
         }
+        composeTestRule.checkAccessibility(failOnViolation = true)
         text(R.string.toolbar_markers).performClick()
         composeTestRule.waitForIdle()
         text(R.string.marker_tools_select_marker).performScrollTo().assertIsDisplayed().assertIsNotEnabled()
         composeTestRule.checkAccessibility(failOnViolation = true)
 
-        // Use a real tap rather than invoking the disabled node's semantics action.
+        // Disabled controls must not invoke callbacks through pointer input.
         text(R.string.marker_tools_select_marker).performTouchInput { click() }
         composeTestRule.runOnIdle { assertEquals(0, selectionCalls) }
 
         text(R.string.marker_tools_mark_location).performScrollTo().performClick()
         composeTestRule.waitForIdle()
-        text(R.string.marker_tools_select_marker).performScrollTo().assertIsEnabled().performClick()
+        text(R.string.marker_tools_mark_location).assertRole(Role.Switch).assertIsOn()
+        text(R.string.marker_tools_select_marker).performScrollTo().assertIsEnabled()
+        composeTestRule.checkAccessibility(failOnViolation = true)
+        text(R.string.marker_tools_select_marker).performClick()
         composeTestRule.runOnIdle { assertEquals(1, selectionCalls) }
         composeTestRule.checkAccessibility(failOnViolation = true)
 
@@ -323,6 +398,16 @@ class OrientedImageryViewerTests {
     @Test
     fun testActiveImageA11y() {
         showViewer(activateImage = true)
+        listOf(
+            R.string.toolbar_first_image,
+            R.string.toolbar_previous_image,
+            R.string.toolbar_next_image,
+            R.string.toolbar_last_image,
+            R.string.toolbar_popup
+        ).forEach {
+            description(it).assertRole(Role.Button).assertHasClickAction()
+                .assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp)
+        }
         description(R.string.toolbar_first_image).assertIsNotEnabled()
         description(R.string.toolbar_previous_image).assertIsNotEnabled()
         description(R.string.toolbar_next_image).assertIsEnabled().clickAndCheck()
@@ -347,8 +432,15 @@ class OrientedImageryViewerTests {
         closeSheet()
 
         openSheet(R.string.toolbar_explore)
-        text(R.string.explore_sequential).assertIsOff().clickAndCheck()
-        text(R.string.explore_sequential).assertIsOn().clickAndCheck()
+        text(R.string.explore_sequential).assertRole(Role.Switch).assertIsOff().clickAndCheck()
+        text(R.string.explore_sequential).assertIsOn()
+        closeSheet()
+        description(R.string.toolbar_first_image).assertDoesNotExist()
+        description(R.string.toolbar_last_image).assertDoesNotExist()
+        description(R.string.toolbar_previous_image).assertIsNotEnabled()
+        description(R.string.toolbar_next_image).assertIsNotEnabled()
+        openSheet(R.string.toolbar_explore)
+        text(R.string.explore_sequential).clickAndCheck()
         text(R.string.explore_sequential).assertIsOff()
         closeSheet()
     }
@@ -361,8 +453,150 @@ class OrientedImageryViewerTests {
     fun testPopupErrorA11y() {
         showViewer(activateImage = true, failPopupCreation = true)
         description(R.string.toolbar_popup).clickAndCheck()
-        text(R.string.popup_creation_failed).assertIsDisplayed()
+        text(R.string.popup_creation_failed).assertIsDisplayed().assert(
+            hasAnyAncestor(
+                SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+            )
+        )
         composeTestRule.onNodeWithText(viewerState.title).assertIsDisplayed()
         text(R.string.image_details_title).assertDoesNotExist()
+    }
+
+    /**
+     * Given a viewer, when the close action is invoked,
+     * then the viewer is dismissed and the close action is no longer available.
+     */
+    @Test
+    fun testViewerDismissA11y() {
+        showViewer()
+        description(R.string.toolbar_close).assertRole(Role.Button)
+            .assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp).clickAndCheck()
+        composeTestRule.onNodeWithText(viewerState.title).assertDoesNotExist()
+        description(R.string.toolbar_close).assertDoesNotExist()
+    }
+
+    /**
+     * Given a viewer, when the back action is invoked,
+     * then the viewer is dismissed and the back action is no longer available.
+     */
+    @Test
+    fun testNoSearchResultsA11y() {
+        coEvery { layer.searchImages(any(), any()) } returns Result.success(emptyList())
+        showViewer()
+        composeTestRule.runOnIdle {
+            viewerScope.launch {
+                assertEquals(ImageSearchStatus.NoImagesFound, viewerState.searchImages(location).getOrThrow())
+            }
+        }
+        composeTestRule.waitForIdle()
+        text(R.string.no_images_found_for_tapped_location).assertIsDisplayed()
+        description(R.string.toolbar_popup).assertDoesNotExist()
+        text(R.string.toolbar_explore).assertIsNotEnabled()
+        composeTestRule.checkAccessibility(failOnViolation = false)
+    }
+
+    /**
+     * Given a viewer, when the image search is in progress,
+     * then the progress indicator is displayed and the viewer controls are disabled.
+     */
+    @Test
+    fun testSearchLoadingA11y() {
+        val searchReady = CompletableDeferred<Unit>()
+        coEvery { layer.searchImages(any(), any()) } coAnswers {
+            searchReady.await()
+            Result.success(emptyList())
+        }
+        showViewer()
+        try {
+            composeTestRule.runOnIdle {
+                viewerScope.launch { viewerState.searchImages(location).getOrThrow() }
+            }
+            composeTestRule.waitForIdle()
+            composeTestRule.onNodeWithTag("OrientedImageryProgressIndicator").assertIsDisplayed()
+            description(R.string.toolbar_popup).assertDoesNotExist()
+            text(R.string.toolbar_explore).assertIsNotEnabled()
+            composeTestRule.checkAccessibility(failOnViolation = false)
+        } finally {
+            searchReady.complete(Unit)
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("OrientedImageryProgressIndicator").assertDoesNotExist()
+        text(R.string.no_images_found_for_tapped_location).assertIsDisplayed()
+        composeTestRule.checkAccessibility(failOnViolation = false)
+    }
+
+    /**
+     * Given a viewer, when the image search fails,
+     * then the error message is displayed and the retry action is checked for accessibility.
+     */
+    @Test
+    fun testSearchErrorAndRetryA11y() {
+        coEvery { layer.searchImages(any(), any()) } returnsMany listOf(
+            Result.failure(IllegalStateException("Test search failure")),
+            Result.success(emptyList())
+        )
+        showViewer()
+        composeTestRule.runOnIdle {
+            viewerScope.launch { assertTrue(viewerState.searchImages(location).isFailure) }
+        }
+        composeTestRule.waitForIdle()
+        text(R.string.image_search_failed).assertIsDisplayed()
+        composeTestRule.checkAccessibility(failOnViolation = false)
+
+        composeTestRule.runOnIdle {
+            viewerScope.launch {
+                assertEquals(ImageSearchStatus.NoImagesFound, viewerState.searchImages(location).getOrThrow())
+            }
+        }
+        composeTestRule.waitForIdle()
+        text(R.string.image_search_failed).assertDoesNotExist()
+        text(R.string.no_images_found_for_tapped_location).assertIsDisplayed()
+        composeTestRule.checkAccessibility(failOnViolation = false)
+    }
+
+    /**
+     * Given a viewer, when the font scale is enlarged and the layout direction is RTL,
+     * then every rendered state is checked for accessibility.
+     */
+    @Test
+    fun testEnlargedTextRtlViewerA11y() {
+        showViewer(
+            configuration = DeviceConfigurationOverride.FontScale(2f) then
+                    DeviceConfigurationOverride.LayoutDirection(LayoutDirection.Rtl)
+        )
+        checkSheetsRemainReachable()
+    }
+
+    /**
+     * Given a viewer, when the device is rotated to compact landscape,
+     * then every rendered state is checked for accessibility.
+     */
+    @Test
+    fun testCompactLandscapeViewerA11y() {
+        showViewer(
+            // Fit inside the device without density downscaling, which also shrinks touch targets.
+            configuration = DeviceConfigurationOverride.ForcedSize(DpSize(320.dp, 240.dp))
+        )
+        checkSheetsRemainReachable()
+    }
+
+    private fun checkSheetsRemainReachable() {
+        openSheet(R.string.toolbar_mode)
+        text(R.string.mode_selection_find_images).assertIsDisplayed().assertIsSelected()
+        text(R.string.mode_selection_display_image).clickAndCheck()
+        closeSheet()
+        openSheet(R.string.toolbar_overlays)
+        text(R.string.overlay_selection_camera_locations).performScrollTo().assertIsDisplayed()
+        composeTestRule.checkAccessibility(failOnViolation = false)
+        closeSheet()
+        openSheet(R.string.toolbar_markers)
+        text(R.string.marker_tools_mark_location).performScrollTo().clickAndCheck()
+        text(R.string.marker_tools_select_marker).performScrollTo().clickAndCheck()
+        description(R.string.marker_symbol_orange_diamond).performScrollTo().clickAndCheck()
+        pressBack()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNode(isDialog()).assertDoesNotExist()
+        composeTestRule.checkAccessibility(failOnViolation = false)
+        description(R.string.toolbar_close).assertIsDisplayed()
     }
 }
