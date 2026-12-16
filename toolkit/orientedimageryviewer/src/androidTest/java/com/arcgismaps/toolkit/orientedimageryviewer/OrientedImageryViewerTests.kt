@@ -17,6 +17,7 @@
 package com.arcgismaps.toolkit.orientedimageryviewer
 
 import android.graphics.Bitmap
+import android.view.View
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
@@ -31,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -44,6 +46,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -55,9 +58,11 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -72,7 +77,12 @@ import androidx.compose.ui.test.then
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.test.espresso.Espresso.pressBack
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.UiController
+import androidx.test.espresso.ViewAction
+import androidx.test.espresso.matcher.RootMatchers
 import androidx.test.platform.app.InstrumentationRegistry
 import com.arcgismaps.exceptions.ArcGISException
 import com.arcgismaps.geometry.Point
@@ -91,6 +101,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.hamcrest.Matchers.instanceOf
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -193,7 +204,7 @@ class OrientedImageryViewerTests {
             }
             DeviceConfigurationOverride(configuration) {
                 MaterialTheme {
-                    Surface(modifier = Modifier.fillMaxSize()) {
+                    Surface(modifier = Modifier.fillMaxSize().testTag("ViewerTestHost")) {
                         if (isViewerVisible) {
                             if (failPopupCreation) {
                                 ViewerLayout(
@@ -243,19 +254,55 @@ class OrientedImageryViewerTests {
         composeTestRule.checkAccessibility(failOnViolation = false)
     }
 
-    private fun openSheet(@StringRes resourceId: Int) {
+    private fun openSheet(@StringRes resourceId: Int, dialogSize: DpSize? = null) {
         text(resourceId).performScrollTo().assertRole(Role.Checkbox)
         composeTestRule.checkAccessibility(failOnViolation = false)
         text(resourceId).clickAndCheck()
         composeTestRule.onNode(isDialog()).assertIsDisplayed()
+        if (dialogSize != null) {
+            constrainDialogRoot(dialogSize)
+            assertDialogSize(dialogSize)
+            composeTestRule.checkAccessibility(failOnViolation = false)
+        }
+    }
+
+    private fun constrainDialogRoot(size: DpSize) {
+        val width = with(composeTestRule.density) { size.width.roundToPx() }
+        val height = with(composeTestRule.density) { size.height.roundToPx() }
+        onView(instanceOf(DialogWindowProvider::class.java))
+            .inRoot(RootMatchers.isDialog())
+            .perform(object : ViewAction {
+                override fun getConstraints() = instanceOf<View>(DialogWindowProvider::class.java)
+
+                override fun getDescription() = "Constrain the sheet's native Compose root to $size"
+
+                override fun perform(uiController: UiController, view: View) {
+                    // Window size is reset on recomposition; constrain its content root instead.
+                    view.layoutParams = view.layoutParams.apply {
+                        this.width = width
+                        this.height = height
+                    }
+                }
+            })
+        composeTestRule.waitForIdle()
+    }
+
+    private fun assertDialogSize(size: DpSize) {
+        composeTestRule.onNode(isDialog())
+            .assertWidthIsEqualTo(size.width)
+            .assertHeightIsEqualTo(size.height)
     }
 
     private fun closeSheet() {
         // Both the viewer and sheet have a Close action; target only the dialog's action.
-        composeTestRule.onNode(
+        val close = composeTestRule.onNode(
             hasContentDescription(context.getString(R.string.toolbar_close)) and
                     hasAnyAncestor(isDialog())
-        ).assertRole(Role.Button).clickAndCheck()
+        ).assertRole(Role.Button)
+        if (hasAnyAncestor(hasScrollAction()).matches(close.fetchSemanticsNode())) {
+            close.performScrollTo()
+        }
+        close.clickAndCheck()
         composeTestRule.onNode(isDialog()).assertDoesNotExist()
         composeTestRule.onNodeWithText(viewerState.title).assertIsDisplayed()
     }
@@ -568,31 +615,36 @@ class OrientedImageryViewerTests {
     }
 
     /**
-     * Given a viewer, when the device is rotated to compact landscape,
-     * then every rendered state is checked for accessibility.
+     * Given a viewer and native sheet roots constrained to compact landscape,
+     * then their dimensions and sheet reachability are checked.
      */
     @Test
     fun testCompactLandscapeViewerA11y() {
+        val size = DpSize(320.dp, 240.dp)
         showViewer(
             // Fit inside the device without density downscaling, which also shrinks touch targets.
-            configuration = DeviceConfigurationOverride.ForcedSize(DpSize(320.dp, 240.dp))
+            configuration = DeviceConfigurationOverride.ForcedSize(size)
         )
-        checkSheetsRemainReachable()
+        composeTestRule.onNodeWithTag("ViewerTestHost")
+            .assertWidthIsEqualTo(size.width).assertHeightIsEqualTo(size.height)
+        checkSheetsRemainReachable(dialogSize = size)
     }
 
-    private fun checkSheetsRemainReachable() {
-        openSheet(R.string.toolbar_mode)
+    private fun checkSheetsRemainReachable(dialogSize: DpSize? = null) {
+        openSheet(R.string.toolbar_mode, dialogSize)
         text(R.string.mode_selection_find_images).assertIsDisplayed().assertIsSelected()
         text(R.string.mode_selection_display_image).clickAndCheck()
         closeSheet()
-        openSheet(R.string.toolbar_overlays)
+        openSheet(R.string.toolbar_overlays, dialogSize)
         text(R.string.overlay_selection_camera_locations).performScrollTo().assertIsDisplayed()
         composeTestRule.checkAccessibility(failOnViolation = false)
         closeSheet()
-        openSheet(R.string.toolbar_markers)
+        openSheet(R.string.toolbar_markers, dialogSize)
         text(R.string.marker_tools_mark_location).performScrollTo().clickAndCheck()
         text(R.string.marker_tools_select_marker).performScrollTo().clickAndCheck()
+        if (dialogSize != null) assertDialogSize(dialogSize)
         description(R.string.marker_symbol_orange_diamond).performScrollTo().clickAndCheck()
+        if (dialogSize != null) assertDialogSize(dialogSize)
         pressBack()
         composeTestRule.waitForIdle()
         composeTestRule.onNode(isDialog()).assertDoesNotExist()
