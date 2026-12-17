@@ -3,10 +3,12 @@
 This micro-app demonstrates the use of the `WorldScaleSceneView` toolkit component which renders an `ArcGISScene` from the perspective of the device's camera at real-world scale over the device's camera feed.
 
 ![Screenshot](../../toolkit/ar/worldscale-screenshot.png)
+
 ## Prerequisites
 
 - `WorldScaleSceneView` requires a device that [supports ARCore](https://developers.google.com/ar/devices)
 - In order to use the [Geospatial](../../toolkit/ar/src/main/java/com/arcgismaps/toolkit/ar/WorldScaleTrackingMode.kt) tracking mode, an ARCore API key needs to be configured in the micro app's [manifest](app/src/main/AndroidManifest.xml). See [steps for setting up an ARCore API Key](https://developers.google.com/ar/develop/authorization?platform=android#api-key-android).
+- In order to use the [World](../../toolkit/ar/src/main/java/com/arcgismaps/toolkit/ar/WorldScaleTrackingMode.kt) tracking mode, a sufficiently strong GPS signal is needed. This may require being outdoors or, if indoors, being near a window in order to advance past the "Setting up AR..." step.
 
 ## Usage
 
