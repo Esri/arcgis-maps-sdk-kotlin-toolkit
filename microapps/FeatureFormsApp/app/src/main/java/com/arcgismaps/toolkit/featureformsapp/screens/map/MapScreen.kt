@@ -386,9 +386,6 @@ fun FeatureItem(
     val resources = LocalResources.current
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     ListItem(
-        headlineContent = {
-            Text(text = feature.label)
-        },
         leadingContent = {
             Surface(
                 modifier = Modifier.size(40.dp),
@@ -412,7 +409,9 @@ fun FeatureItem(
         modifier = modifier.clickable {
             onClick()
         }
-    )
+    ) {
+        Text(text = feature.label)
+    }
 
     LaunchedEffect(feature) {
         bitmap = feature.getSymbol(resources)

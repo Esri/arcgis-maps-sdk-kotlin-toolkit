@@ -57,9 +57,6 @@ internal fun UtilityAssociationsFilterResult(
             groupResults.forEachIndexed { index, group ->
                 item {
                     ListItem(
-                        headlineContent = {
-                            Text(text = group.name, modifier = Modifier.padding(start = 16.dp))
-                        },
                         trailingContent = {
                             Text(
                                 text = "${group.associationResults.count()}",
@@ -72,7 +69,9 @@ internal fun UtilityAssociationsFilterResult(
                         colors = ListItemDefaults.colors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainer
                         )
-                    )
+                    ) {
+                        Text(text = group.name, modifier = Modifier.padding(start = 16.dp))
+                    }
                     if (index < groupResults.count() - 1) {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),

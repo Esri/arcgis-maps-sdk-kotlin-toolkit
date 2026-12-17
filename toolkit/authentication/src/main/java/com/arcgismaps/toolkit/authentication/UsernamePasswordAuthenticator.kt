@@ -194,6 +194,8 @@ private fun UsernamePasswordAuthenticatorImpl(
                 singleLine = true
             )
             Spacer(modifier = Modifier.height(8.dp))
+            // Suppress deprecation for VisualTransformation
+            @Suppress("Deprecation")
             OutlinedTextField(
                 modifier = Modifier
                     .fillMaxWidth(),

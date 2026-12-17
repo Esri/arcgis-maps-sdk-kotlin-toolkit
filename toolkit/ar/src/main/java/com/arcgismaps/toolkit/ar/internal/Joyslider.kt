@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +59,7 @@ internal fun Joyslider(
     contentDescription: String,
     modifier: Modifier = Modifier
 ) {
+    val sliderState = rememberSliderState(trackRange = -1F..1F)
     var userInteracting by remember { mutableStateOf(false) }
     var selectedValue by remember { mutableFloatStateOf(0F) }
 
@@ -66,6 +68,7 @@ internal fun Joyslider(
         targetValue = selectedValue,
         animationSpec = if (userInteracting) snap() else spring(stiffness = Spring.StiffnessLow)
     )
+    sliderState.value = bounceValue
 
     // emit the current value every 50ms when held by the user
     LaunchedEffect(userInteracting) {
@@ -77,8 +80,7 @@ internal fun Joyslider(
 
     Slider(
         modifier = modifier.semantics { this.contentDescription = contentDescription },
-        value = bounceValue,
-        valueRange = -1F..1F,
+        state = sliderState,
         onValueChange = { newValue ->
             userInteracting = true
             selectedValue = newValue

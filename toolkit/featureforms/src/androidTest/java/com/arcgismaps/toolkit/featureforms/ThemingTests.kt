@@ -111,7 +111,7 @@ class ThemingTests : FeatureFormTestRunner(
      * Then the custom placeholder colors are applied to the form elements based on focus state
      */
     @Test
-    fun testPlaceHolderTransformation() {
+    fun testPlaceholderColors() {
         val featureFormState = FeatureFormState(
             featureForm = featureForm,
             coroutineScope = scope
