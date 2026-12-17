@@ -16,6 +16,7 @@ androidxWindow = "1.5.1"
 binaryCompatibilityValidator = "0.18.2"
 #noinspection UnusedVersionCatalogEntry
 compileSdk = "37"
+# compileSdkMinor can be set to an empty string when a minor version is not applicable.
 compileSdkMinor = "1"
 compose-navigation = "2.9.8"
 commonMark = "0.30.0"
