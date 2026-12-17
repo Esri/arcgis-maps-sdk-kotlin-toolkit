@@ -98,12 +98,6 @@ internal fun SelectAssetTypeScreen(
                         }.semantics{
                             this.contentDescription = "${assetType.name}:${assetType.code}"
                         },
-                        headlineContent = {
-                            Text(
-                                text = assetType.name,
-                                modifier = Modifier.padding(start = 16.dp)
-                            )
-                        },
                         supportingContent = {
                             Text(
                                 text = assetType.assetGroup?.name.orEmpty(),
@@ -113,7 +107,12 @@ internal fun SelectAssetTypeScreen(
                         colors = ListItemDefaults.colors(
                             containerColor = MaterialTheme.colorScheme.surfaceBright,
                         )
-                    )
+                    ) {
+                        Text(
+                            text = assetType.name,
+                            modifier = Modifier.padding(start = 16.dp)
+                        )
+                    }
                     if (index < filteredAssetTypes.count() - 1) {
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 16.dp),

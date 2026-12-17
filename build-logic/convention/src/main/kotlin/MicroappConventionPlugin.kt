@@ -57,7 +57,8 @@ class MicroappConventionPlugin : Plugin<Project> {
                     targetCompatibility = JavaVersion.VERSION_17
                 }
 
-                compileSdk = libs.findVersion("targetSdk").get().toString().toInt()
+                compileSdk = libs.findVersion("compileSdk").get().toString().toInt()
+                compileSdkMinor = libs.findVersion("compileSdkMinor").get().toString().toIntOrNull()
 
                 defaultConfig {
                     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

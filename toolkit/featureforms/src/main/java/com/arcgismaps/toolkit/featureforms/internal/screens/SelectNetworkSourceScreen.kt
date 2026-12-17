@@ -92,16 +92,15 @@ internal fun SelectNetworkSourceScreen(
                             viewModel.selectSource(source)
                             onNetworkSourceSelected()
                         },
-                        headlineContent = {
-                            Text(
-                                text = source.name,
-                                modifier = Modifier.padding(start = 16.dp)
-                            )
-                        },
                         colors = ListItemDefaults.colors(
                             containerColor = MaterialTheme.colorScheme.surfaceBright,
                         )
-                    )
+                    ) {
+                        Text(
+                            text = source.name,
+                            modifier = Modifier.padding(start = 16.dp)
+                        )
+                    }
                     if (index < filteredSources.count() - 1) {
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 16.dp),

@@ -19,6 +19,7 @@ package com.arcgismaps.toolkit.featureforms
 import android.content.Context
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -171,7 +172,7 @@ class DateTimeFieldTests : FeatureFormTestRunner(
         clearButton.performClick()
 
         // now assert the field has the placeholder text because it is empty.
-        dateTimeField.assertEditableTextEquals("No value")
+        dateTimeField.assertTextContains("No value")
     }
 
     /**

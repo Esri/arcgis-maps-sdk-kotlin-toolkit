@@ -127,6 +127,7 @@ class ComponentConventions : Plugin<Project> {
 
             extensions.configure<LibraryExtension> {
                 compileSdk = project.libs.findVersion("compileSdk").get().toString().toInt()
+                compileSdkMinor = project.libs.findVersion("compileSdkMinor").get().toString().toIntOrNull()
 
                 defaultConfig {
                     minSdk = project.libs.findVersion("minSdk").get().toString().toInt()

@@ -112,6 +112,7 @@ tasks.matching { it in dokkaGenerationTasks }.configureEach {
 android {
     namespace = "com.arcgismaps.toolkit.doc"
     compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.compileSdkMinor.get().toIntOrNull()
     
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()

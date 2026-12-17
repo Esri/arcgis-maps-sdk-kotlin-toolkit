@@ -212,16 +212,6 @@ internal fun SelectAssociatedFeatureScreen(
                                         viewModel.selectFeatureCandidate(item)
                                         onFeatureCandidateSelected()
                                     },
-                                    headlineContent = {
-                                        Text(
-                                            text = item.title,
-                                            modifier = Modifier.padding(
-                                                start = 4.dp,
-                                                top = 4.dp,
-                                                bottom = 4.dp
-                                            )
-                                        )
-                                    },
                                     leadingContent = {
                                         AsyncImage(
                                             model = item.feature.getSymbol(),
@@ -248,7 +238,16 @@ internal fun SelectAssociatedFeatureScreen(
                                     colors = ListItemDefaults.colors(
                                         containerColor = MaterialTheme.colorScheme.surfaceBright,
                                     )
-                                )
+                                ) {
+                                    Text(
+                                        text = item.title,
+                                        modifier = Modifier.padding(
+                                            start = 4.dp,
+                                            top = 4.dp,
+                                            bottom = 4.dp
+                                        )
+                                    )
+                                }
                                 if (index < candidates.count() - 1) {
                                     HorizontalDivider(
                                         modifier = Modifier.padding(horizontal = 16.dp),

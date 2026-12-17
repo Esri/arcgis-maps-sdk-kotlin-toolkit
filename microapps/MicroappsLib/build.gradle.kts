@@ -29,6 +29,7 @@ val vaultTokenProvider = providers.of(VaultTokenProvider::class) {}
 android {
     namespace = "com.esri.microappslib"
     compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.compileSdkMinor.get().toIntOrNull()
 
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
