@@ -243,12 +243,14 @@ private fun MarkerToolRow(
                     Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 }
             )
-            .alpha(if (enabled) 1f else 0.38f)
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
+            modifier = Modifier
+                .size(40.dp)
+                .alpha(if (enabled) 1f else 0.38f)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             leadingIcon()
@@ -256,8 +258,12 @@ private fun MarkerToolRow(
         Text(
             text = label,
             style = MaterialTheme.typography.titleSmall,
+            // Keep disabled labels readable; only the surrounding visuals are dimmed.
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f).padding(horizontal = 16.dp)
         )
-        trailingContent()
+        Box(modifier = Modifier.alpha(if (enabled) 1f else 0.38f)) {
+            trailingContent()
+        }
     }
 }
