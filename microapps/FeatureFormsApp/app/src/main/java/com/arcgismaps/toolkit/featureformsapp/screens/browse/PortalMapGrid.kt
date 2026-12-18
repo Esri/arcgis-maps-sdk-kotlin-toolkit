@@ -32,34 +32,40 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -69,11 +75,10 @@ import com.arcgismaps.mapping.PortalItem
 import com.arcgismaps.portal.LoadableImage
 import com.arcgismaps.portal.PortalFolder
 import com.arcgismaps.toolkit.featureformsapp.R
-import kotlinx.coroutines.launch
 import java.time.Instant
 
 @Composable
-fun SectionedLazyColumn(
+fun SectionedMapGrid(
     portalFolders: List<PortalFolder>,
     portalItems: List<PortalItem>,
     modifier: Modifier = Modifier,
@@ -82,22 +87,15 @@ fun SectionedLazyColumn(
     isInitiallyExpanded: Boolean = false
 ) {
     var isFolderViewExpanded by rememberSaveable { mutableStateOf(isInitiallyExpanded) }
-    val scope = rememberCoroutineScope()
-    val lazyListState = rememberLazyListState()
-    val folders by remember {
-        derivedStateOf {
-            if (isFolderViewExpanded) {
-                portalFolders
-            } else {
-                emptyList()
-            }
-        }
-    }
-    LazyColumn(
+    val state = rememberLazyGridState()
+    val folders = if (isFolderViewExpanded) portalFolders else emptyList()
+    PortalMapGrid(
+        portalItems = portalItems,
+        onItemClick = onItemClick,
         modifier = modifier
             .fillMaxWidth()
             .padding(8.dp),
-        state = lazyListState
+        state = state
     ) {
         if (portalFolders.count() > 1) {
             stickyHeader {
@@ -106,18 +104,17 @@ fun SectionedLazyColumn(
                     count = portalFolders.size,
                     modifier = Modifier
                         .fillMaxWidth(),
-                    onExpanded = { _ ->
-                        isFolderViewExpanded = !isFolderViewExpanded
-                        scope.launch {
-                            if (folders.isEmpty()) {
-                                lazyListState.requestScrollToItem(0)
-                            }
+                    expanded = isFolderViewExpanded,
+                    onExpanded = { expanded ->
+                        isFolderViewExpanded = expanded
+                        if (!expanded) {
+                            state.requestScrollToItem(0)
                         }
                     },
                     expandable = true
                 )
             }
-            itemsIndexed(folders) { index, folder ->
+            itemsIndexed(folders, span = { _, _ -> GridItemSpan(maxLineSpan) }) { index, folder ->
                 val groupShape = MaterialTheme.shapes.medium
                 val shape = when {
                     folders.size == 1 -> groupShape
@@ -131,22 +128,24 @@ fun SectionedLazyColumn(
                     )
                     else -> RectangleShape
                 }
-                if (index == 0) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-                FolderItem(
-                    name = folder.title,
-                    onClick = { onFolderClick(folder) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(60.dp)
-                        .padding(horizontal = 12.dp)
-                        .clip(shape)
-                )
-                if (index != folders.lastIndex) {
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp))
-                } else {
-                    Spacer(modifier = Modifier.height(12.dp))
+                Column {
+                    if (index == 0) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                    FolderItem(
+                        name = folder.title,
+                        onClick = { onFolderClick(folder) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(60.dp)
+                            .padding(horizontal = 12.dp)
+                            .clip(shape)
+                    )
+                    if (index != folders.lastIndex) {
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp))
+                    } else {
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
                 }
             }
         }
@@ -158,13 +157,30 @@ fun SectionedLazyColumn(
                 expandable = false
             )
         }
+    }
+}
+
+@Composable
+internal fun PortalMapGrid(
+    portalItems: List<PortalItem>,
+    onItemClick: (PortalItem) -> Unit,
+    modifier: Modifier = Modifier,
+    state: LazyGridState = rememberLazyGridState(),
+    sections: LazyGridScope.() -> Unit = {}
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 360.dp),
+        modifier = modifier.fillMaxWidth(),
+        state = state
+    ) {
+        sections()
         items(portalItems, key = { it.itemId }) { item ->
             MapListItem(
                 title = item.title,
                 lastModified = item.modified,
                 shareType = item.access.encoding.uppercase(LocalLocale.current.platformLocale),
                 thumbnail = item.thumbnail,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().animateItem()
             ) {
                 onItemClick(item)
             }
@@ -178,15 +194,14 @@ fun ExpandableHeader(
     count: Int,
     modifier: Modifier = Modifier,
     expandable: Boolean,
+    expanded: Boolean = false,
     onExpanded: ((Boolean) -> Unit)? = null
 ) {
-    var expanded by remember { mutableStateOf(false) }
     Surface(
         modifier = modifier
             .clip(MaterialTheme.shapes.small)
             .clickable(enabled = expandable) {
-                expanded = !expanded
-                onExpanded?.invoke(expanded)
+                onExpanded?.invoke(!expanded)
             }
     ) {
         Row(
@@ -215,8 +230,7 @@ fun ExpandableHeader(
 }
 
 /**
- * A list item row for a PortalItem that shows the [title], [lastModified] and thumbnail. Provides
- * an [onClick] callback when the item is tapped.
+ * A map card showing the [title], [lastModified], access level and thumbnail.
  */
 @Composable
 fun MapListItem(
@@ -228,52 +242,75 @@ fun MapListItem(
     onClick: () -> Unit = {}
 ) {
     val placeholder = painterResource(id = R.drawable.ic_default_map)
-    Row(
+    val dateLines = if (LocalDensity.current.fontScale > 1f) 2 else 1
+    Card(
+        onClick = onClick,
         modifier = modifier
-            .heightIn(min = 100.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(4.dp)
+            .heightIn(min = 100.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
     ) {
-        Box {
-            AsyncImage(
-                model = thumbnail,
-                contentDescription = null,
-                modifier = Modifier
-                    .height(80.dp)
-                    .aspectRatio(16 / 9f)
-                    .clip(MaterialTheme.shapes.medium),
-                contentScale = ContentScale.Crop,
-                placeholder = placeholder,
-                error = placeholder,
-            )
-            Box(
-                modifier = Modifier
-                    .padding(5.dp)
-                    .clip(MaterialTheme.shapes.small)
-                    .wrapContentSize()
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-            ) {
-                Text(
-                    text = shareType,
-                    modifier = Modifier.padding(5.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-        }
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium)
-            lastModified?.let {
-                Text(
-                    text = "Last Updated: ${it.format("MMM dd yyyy")}",
-                    style = MaterialTheme.typography.bodySmall
+            Box {
+                AsyncImage(
+                    model = thumbnail,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .height(80.dp)
+                        .aspectRatio(16 / 9f)
+                        .clip(MaterialTheme.shapes.large),
+                    contentScale = ContentScale.Crop,
+                    placeholder = placeholder,
+                    error = placeholder,
                 )
+                Box(
+                    modifier = Modifier
+                        .padding(5.dp)
+                        .clip(MaterialTheme.shapes.small)
+                        .wrapContentSize()
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                ) {
+                    Text(
+                        text = shareType,
+                        modifier = Modifier.padding(5.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+
+            Box(modifier = Modifier.weight(1f)) {
+                // Reserve the maximum text height without separating the visible title and date.
+                Column(
+                    modifier = Modifier.alpha(0f).clearAndSetSemantics {},
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(text = "", style = MaterialTheme.typography.titleMedium, minLines = 3)
+                    Text(text = "", style = MaterialTheme.typography.bodySmall, minLines = dateLines)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    lastModified?.let {
+                        Text(
+                            text = "Last Updated: ${it.format("MMM dd yyyy")}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = dateLines,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
         }
     }
@@ -323,6 +360,7 @@ fun FolderItemPreview() {
 }
 
 @Preview(showBackground = true)
+@Preview(name = "Large text", showBackground = true, fontScale = 1.5f)
 @Composable
 fun MapListItemPreview() {
     MapListItem(
@@ -330,6 +368,18 @@ fun MapListItemPreview() {
         lastModified = Instant.ofEpochMilli(1685628000000),
         shareType = "Public",
         modifier = Modifier.width(485.dp),
+        thumbnail = null,
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun MapListItemLongTitlePreview() {
+    MapListItem(
+        title = "Surface Drinking Water Importance - Index of wildland fire threat to forests",
+        lastModified = null,
+        shareType = "Public",
+        modifier = Modifier.width(360.dp),
         thumbnail = null,
     )
 }
