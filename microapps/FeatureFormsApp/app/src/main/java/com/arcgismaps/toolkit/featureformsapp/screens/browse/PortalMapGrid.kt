@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,6 +40,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -58,18 +58,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.arcgismaps.mapping.PortalItem
 import com.arcgismaps.portal.LoadableImage
@@ -122,10 +120,12 @@ fun SectionedMapGrid(
                         bottomStart = CornerSize(0.dp),
                         bottomEnd = CornerSize(0.dp)
                     )
+
                     index == folders.lastIndex -> groupShape.copy(
                         topStart = CornerSize(0.dp),
                         topEnd = CornerSize(0.dp)
                     )
+
                     else -> RectangleShape
                 }
                 Column {
@@ -180,7 +180,9 @@ internal fun PortalMapGrid(
                 lastModified = item.modified,
                 shareType = item.access.encoding.uppercase(LocalLocale.current.platformLocale),
                 thumbnail = item.thumbnail,
-                modifier = Modifier.fillMaxWidth().animateItem()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateItem()
             ) {
                 onItemClick(item)
             }
@@ -242,26 +244,24 @@ fun MapListItem(
     onClick: () -> Unit = {}
 ) {
     val placeholder = painterResource(id = R.drawable.ic_default_map)
-    val dateLines = if (LocalDensity.current.fontScale > 1f) 2 else 1
     Card(
         onClick = onClick,
         modifier = modifier
             .padding(4.dp)
-            .heightIn(min = 100.dp),
+            .height(120.dp),
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(4.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box {
+            Box(modifier = Modifier.padding(8.dp)) {
                 AsyncImage(
                     model = thumbnail,
                     contentDescription = null,
                     modifier = Modifier
-                        .height(80.dp)
                         .aspectRatio(16 / 9f)
                         .clip(MaterialTheme.shapes.large),
                     contentScale = ContentScale.Crop,
@@ -284,32 +284,29 @@ fun MapListItem(
                 }
             }
 
-            Box(modifier = Modifier.weight(1f)) {
-                // Reserve the maximum text height without separating the visible title and date.
-                Column(
-                    modifier = Modifier.alpha(0f).clearAndSetSemantics {},
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(text = "", style = MaterialTheme.typography.titleMedium, minLines = 3)
-                    Text(text = "", style = MaterialTheme.typography.bodySmall, minLines = dateLines)
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                modifier = Modifier.padding(8.dp),
+                verticalArrangement = Arrangement.Top
+            ) {
+                Text(
+                    text = title,
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 10.sp,
+                        maxFontSize = MaterialTheme.typography.bodyLarge.fontSize
+                    ),
+                    overflow = TextOverflow.Ellipsis
+                )
+                lastModified?.let {
                     Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 3,
+                        text = "Last Updated: ${it.format("MMM dd yyyy")}",
+                        modifier = Modifier.padding(top = 4.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         overflow = TextOverflow.Ellipsis
                     )
-                    lastModified?.let {
-                        Text(
-                            text = "Last Updated: ${it.format("MMM dd yyyy")}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = dateLines,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                 }
             }
         }
@@ -360,6 +357,7 @@ fun FolderItemPreview() {
 }
 
 @Preview(showBackground = true)
+@Preview(name = "Compact card", widthDp = 304, showBackground = true)
 @Preview(name = "Large text", showBackground = true, fontScale = 1.5f)
 @Composable
 fun MapListItemPreview() {
