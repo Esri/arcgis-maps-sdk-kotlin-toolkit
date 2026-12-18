@@ -52,6 +52,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -61,11 +62,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -253,7 +256,9 @@ fun MapListItem(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
     ) {
         Row(
-            modifier = Modifier.padding(4.dp).fillMaxWidth(),
+            modifier = Modifier
+                .padding(4.dp)
+                .fillMaxWidth(),
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -300,13 +305,20 @@ fun MapListItem(
                     overflow = TextOverflow.Ellipsis
                 )
                 lastModified?.let {
-                    Text(
-                        text = "Last Updated: ${it.format("MMM dd yyyy")}",
-                        modifier = Modifier.padding(top = 4.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    val density = LocalDensity.current.density
+                    // Override density to opt out of font scaling, since the title is more
+                    // important than the modified date
+                    CompositionLocalProvider(
+                        value = LocalDensity provides Density(density, fontScale = 1f)
+                    ) {
+                        Text(
+                            text = "Updated ${it.format("MMM dd yyyy")}",
+                            modifier = Modifier.padding(top = 4.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }
@@ -358,7 +370,7 @@ fun FolderItemPreview() {
 
 @Preview(showBackground = true)
 @Preview(name = "Compact card", widthDp = 304, showBackground = true)
-@Preview(name = "Large text", showBackground = true, fontScale = 1.5f)
+@Preview(name = "Compact card at 200% text", widthDp = 304, showBackground = true, fontScale = 2f)
 @Composable
 fun MapListItemPreview() {
     MapListItem(

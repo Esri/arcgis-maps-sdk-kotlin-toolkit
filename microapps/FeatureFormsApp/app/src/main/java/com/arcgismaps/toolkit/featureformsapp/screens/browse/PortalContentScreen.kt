@@ -36,7 +36,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -73,7 +72,6 @@ import java.time.format.DateTimeFormatter
  * Displays a list of PortalItems using the [viewModel]. Provides a callback [onItemSelected]
  * when an item is tapped.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PortalContentScreen(
     modifier: Modifier = Modifier,
