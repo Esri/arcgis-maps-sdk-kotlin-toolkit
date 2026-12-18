@@ -17,6 +17,8 @@
 package com.arcgismaps.toolkit.featureforms
 
 import com.arcgismaps.ArcGISEnvironment
+import com.arcgismaps.LoadStatus
+import com.arcgismaps.Loadable
 import com.arcgismaps.data.ArcGISFeature
 import com.arcgismaps.data.QueryParameters
 import com.arcgismaps.httpcore.authentication.NetworkAuthenticationChallengeHandler
@@ -25,8 +27,6 @@ import com.arcgismaps.httpcore.authentication.ServerTrust
 import com.arcgismaps.mapping.ArcGISMap
 import com.arcgismaps.mapping.featureforms.FeatureForm
 import com.arcgismaps.mapping.layers.FeatureLayer
-import com.arcgismaps.sharedtestutilities.OpenBaoTestSecretsStore
-import com.arcgismaps.sharedtestutilities.assertIsLoaded
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -104,4 +104,13 @@ open class FeatureFormTestRunner(
         featureForm = FeatureForm(feature)
         featureForm.evaluateExpressions()
     }
+}
+
+/**
+ * Asserts that this loadable was successfully loaded.
+ */
+suspend fun Loadable.assertIsLoaded() {
+    val loadResult = this@assertIsLoaded.load()
+    assertThat(this@assertIsLoaded.loadStatus.value).isEqualTo(LoadStatus.Loaded)
+    assertThat(loadResult.isSuccess).isTrue()
 }
