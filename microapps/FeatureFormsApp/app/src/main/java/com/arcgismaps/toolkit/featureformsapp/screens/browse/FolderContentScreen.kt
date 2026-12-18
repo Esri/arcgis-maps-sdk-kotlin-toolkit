@@ -116,7 +116,7 @@ fun FolderContentScreen(
                         )
                     }
 
-                    false -> SectionedLazyColumn(
+                    false -> SectionedMapGrid(
                         portalFolders = emptyList(),
                         portalItems = items.value,
                         onFolderClick = {},

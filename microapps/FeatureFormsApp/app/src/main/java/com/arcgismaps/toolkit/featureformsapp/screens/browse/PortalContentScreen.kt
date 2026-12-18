@@ -143,7 +143,7 @@ fun PortalContentScreen(
                     }
 
                     false -> if (uiState.items.isNotEmpty() || uiState.folders.isNotEmpty()) {
-                        SectionedLazyColumn(
+                        SectionedMapGrid(
                             portalFolders = uiState.folders,
                             portalItems = uiState.items,
                             onFolderClick = { folder ->
