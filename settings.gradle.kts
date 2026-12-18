@@ -17,7 +17,60 @@
  */
 
 pluginManagement {
+    // Set toolkitTestDir here because pluginManagement is evaluated before the rest of the
+    // settings.gradle.kts and build.gradle.kts files, so the variables defined in those files are not accessible here.
+    val toolkitTestDir = settingsDir.absolutePath.removeSuffix("arcgis-maps-sdk-kotlin-toolkit") + "/kotlin/toolkit-tests"
+
+    gradle.beforeProject {
+        extra.set("toolkitTestDir", toolkitTestDir)
+    }
+
+    // Include build-logic-internal for internal developers. It must be included before
+    // build-logic because build-logic contains placeholder plugins that are replaced by
+    // the real implementations in build-logic-internal. If build-logic is included first,
+    // the placeholder plugins will be used and the real implementations won’t be applied.
+    if (file(toolkitTestDir).exists()){
+        // This should only be included for internal developers because it depends on
+        // internally published plugins that are not accessible to external developers.
+        includeBuild("build-logic-internal")
+    }
+    includeBuild("build-logic")
     repositories {
+        // the variables are duplicated here because the pluginManagement block is evaluated before
+        // the rest of the settings.gradle.kts, so it can't access the variables defined in the
+        // dependencyResolutionManagement block below.
+        // This is a known limitation of Gradle's settings script evaluation order.
+        val localProperties = java.util.Properties().apply {
+            val localPropertiesFile = file("local.properties")
+            if (localPropertiesFile.exists()) {
+                load(localPropertiesFile.inputStream())
+            }
+        }
+
+        val artifactoryUrl: String =
+            providers.gradleProperty("artifactoryUrl").orNull
+                ?: localProperties.getProperty("artifactoryUrl")
+                ?: ""
+
+        val artifactoryUsername: String =
+            providers.gradleProperty("artifactoryUsername").orNull
+                ?: localProperties.getProperty("artifactoryUsername")
+                ?: ""
+
+        val artifactoryPassword: String =
+            providers.gradleProperty("artifactoryPassword").orNull
+                ?: localProperties.getProperty("artifactoryPassword")
+                ?: ""
+
+        if (!artifactoryUrl.isBlank()) {
+            maven {
+                url = java.net.URI(artifactoryUrl)
+                credentials {
+                    username = artifactoryUsername
+                    password = artifactoryPassword
+                }
+            }
+        }
         gradlePluginPortal()
         google()
         mavenCentral()
@@ -114,13 +167,28 @@ dependencyResolutionManagement {
 
             version("mapsSdk", versionAndBuild)
             library("mapsSdk", "com.esri", "arcgis-maps-kotlin").versionRef("mapsSdk")
+            library("mapsSdkTestFixtures", "com.esri", "arcgis-maps-kotlin-test-fixtures")
+                .versionRef("mapsSdk")
+            library("compass", "com.esri", "arcgis-maps-kotlin-toolkit-compass").versionRef("mapsSdk")
+            library("geoview-compose", "com.esri", "arcgis-maps-kotlin-toolkit-geoview-compose").versionRef("mapsSdk")
+            library("ar", "com.esri", "arcgis-maps-kotlin-toolkit-ar").versionRef("mapsSdk")
+            library("authentication", "com.esri", "arcgis-maps-kotlin-toolkit-authentication").versionRef("mapsSdk")
+            library("basemapgallery", "com.esri", "arcgis-maps-kotlin-toolkit-basemapgallery").versionRef("mapsSdk")
+            library("featureforms", "com.esri", "arcgis-maps-kotlin-toolkit-featureforms").versionRef("mapsSdk")
+            library("offline", "com.esri", "arcgis-maps-kotlin-toolkit-offline").versionRef("mapsSdk")
+            library("indoors", "com.esri", "arcgis-maps-kotlin-toolkit-indoors").versionRef("mapsSdk")
+            library("legend", "com.esri", "arcgis-maps-kotlin-toolkit-legend").versionRef("mapsSdk")
+            library("popup", "com.esri", "arcgis-maps-kotlin-toolkit-popup").versionRef("mapsSdk")
+            library("scalebar", "com.esri", "arcgis-maps-kotlin-toolkit-scalebar").versionRef("mapsSdk")
+            library("utilitynetworks", "com.esri", "arcgis-maps-kotlin-toolkit-utilitynetworks").versionRef("mapsSdk")
+            library(
+                "buildingexplorer",
+                "com.esri",
+                "arcgis-maps-kotlin-toolkit-buildingexplorer"
+            ).versionRef("mapsSdk")
         }
     }
 }
-
-// fixes https://devtopia.esri.com/runtime/kotlin/issues/3863#issuecomment-4715101
-// fixes https://issuetracker.google.com/issues/315023802
-gradle.startParameter.excludedTaskNames.addAll(listOf(":buildSrc:testClasses"))
 
 include(":bom")
 project(":bom").projectDir = File(rootDir, "bom")
@@ -205,3 +273,9 @@ include(":ar-flyover-app")
 project(":ar-flyover-app").projectDir = File(rootDir, "microapps/ArFlyoverApp/app")
 include(":localsceneview-app")
 project(":localsceneview-app").projectDir = File(rootDir, "microapps/LocalSceneViewApp/app")
+include(":bookmarks")
+project(":bookmarks").projectDir = File(rootDir, "toolkit/bookmarks")
+include(":buildingexplorer-app")
+project(":buildingexplorer-app").projectDir = File(rootDir, "microapps/BuildingExplorerApp/app")
+include(":buildingexplorer")
+project(":buildingexplorer").projectDir = File(rootDir, "toolkit/buildingexplorer")

@@ -17,71 +17,40 @@
  */
 
 plugins {
-    alias(libs.plugins.binary.compatibility.validator) apply true
-    id("com.android.library")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
+    alias(libs.plugins.component.convention.plugin)
 }
 
-kotlin {
-    jvmToolchain(17)
-}
+/**
+ * Include this if any internal-only tests are required
+ */
+val toolkitTests = project.findProperty("toolkitTestDir") as String
 
 android {
     namespace = "com.arcgismaps.toolkit.template"
-    compileSdk = libs.versions.compileSdk.get().toInt()
 
-    defaultConfig {
-        minSdk = libs.versions.minSdk.get().toInt()
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        consumerProguardFiles("consumer-rules.pro")
-    }
-
-    buildTypes {
-        release {
-            isMinifyEnabled = false
-        }
-    }
-    buildFeatures {
-        compose = true
-    }
-    // If this were not an android project, we would just write `explicitApi()` in the Kotlin scope.
-    // but as an android project could write `freeCompilerArgs = listOf("-Xexplicit-api=strict")`
-    // in the kotlinOptions above, but that would enforce api rules on the test code, which we don't want.
-    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
-        if ("Test" !in name) {
-            compilerOptions {
-                freeCompilerArgs.add("-Xexplicit-api=strict")
-            }
-        }
-    }
-
-    /**
-     * Configures the test report for connected (instrumented) tests to be copied to a central
-     * folder in the project's root directory.
-     */
-    @Suppress("UnstableApiUsage")
-    testOptions {
-        targetSdk = libs.versions.compileSdk.get().toInt()
-        val connectedTestReportsPath: String by project
-        reportDir = "$connectedTestReportsPath/${project.name}"
-    }
-
-    /**
-     * Include this if any internal-only tests are required
-     */
-    val toolkitTests = project.findProperty("toolkitTestDir") as String
-    sourceSets.getByName("androidTest") {
+    sourceSets {
         var file = file("$toolkitTests/${project.name}/androidTest")
         if (file.exists()) {
-            java.setSrcDirs(java.srcDirs.plus(file))
+            named("androidTest") {
+                kotlin {
+                    directories += "$toolkitTests/${project.name}/androidTest"
+                }
+                java {
+                    directories += "$toolkitTests/${project.name}/androidTest"
+                }
+            }
         }
-    }
-    sourceSets.getByName("test") {
-        var file = file("$toolkitTests/${project.name}/test")
+
+        file = file("$toolkitTests/${project.name}/test")
         if (file.exists()) {
-            java.setSrcDirs(java.srcDirs.plus(file))
+            named("test") {
+                kotlin {
+                    directories += "$toolkitTests/${project.name}/test"
+                }
+                java {
+                    directories += "$toolkitTests/${project.name}/test"
+                }
+            }
         }
     }
 }
@@ -100,6 +69,6 @@ dependencies {
      * Include this if any internal-only test dependencies are required
      */
     if (file(project.findProperty("toolkitTestDir") as String).exists()) {
-      androidTestImplementation(libs.mockingjay)
+        androidTestImplementation(libs.mockingjay)
     }
 }

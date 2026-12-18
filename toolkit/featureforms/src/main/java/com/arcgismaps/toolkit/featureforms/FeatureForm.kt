@@ -29,15 +29,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.navigation.FloatingWindow
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.compose.DialogNavigator
@@ -52,9 +58,9 @@ import com.arcgismaps.mapping.featureforms.FormElement
 import com.arcgismaps.mapping.featureforms.FormInput
 import com.arcgismaps.mapping.featureforms.GroupFormElement
 import com.arcgismaps.mapping.featureforms.TextFormElement
-import com.arcgismaps.mapping.featureforms.UtilityAssociationsFormElement
 import com.arcgismaps.mapping.featureforms.UtilityAssociationFeatureCandidate
 import com.arcgismaps.mapping.featureforms.UtilityAssociationFeatureSource
+import com.arcgismaps.mapping.featureforms.UtilityAssociationsFormElement
 import com.arcgismaps.toolkit.featureforms.internal.components.text.TextFormElement
 import com.arcgismaps.toolkit.featureforms.internal.navigation.FeatureFormNavHost
 import com.arcgismaps.toolkit.featureforms.internal.screens.ContentAwareTopBar
@@ -252,12 +258,12 @@ public sealed class FeatureFormNavigationRoute {
  * - [AttachmentsFormElement]
  * - [FieldFormElement] with the following [FormInput] types -
  *     * [BarcodeScannerFormInput]
- *     * [ComboBoxFormInput]
- *     * [DateTimePickerFormInput]
- *     * [RadioButtonsFormInput]
- *     * [SwitchFormInput]
- *     * [TextAreaFormInput]
- *     * [TextBoxFormInput]
+ *     * [com.arcgismaps.mapping.featureforms.ComboBoxFormInput]
+ *     * [com.arcgismaps.mapping.featureforms.DateTimePickerFormInput]
+ *     * [com.arcgismaps.mapping.featureforms.RadioButtonsFormInput]
+ *     * [com.arcgismaps.mapping.featureforms.SwitchFormInput]
+ *     * [com.arcgismaps.mapping.featureforms.TextAreaFormInput]
+ *     * [com.arcgismaps.mapping.featureforms.TextBoxFormInput]
  * - [GroupFormElement]
  * - [TextFormElement]
  * - [UtilityAssociationsFormElement]
@@ -284,8 +290,9 @@ public sealed class FeatureFormNavigationRoute {
  * barcode scanning experience. Simply call [FieldFormElement.updateValue] with the scanned barcode
  * value to update the field value.
  *
- * For adding any attachments, camera permissions are required. If the permissions are not granted,
- * then the specific functionality is disabled in the form.
+ * Capturing photo or video attachments requires [Manifest.permission.CAMERA]. Capturing audio
+ * attachments requires [Manifest.permission.RECORD_AUDIO]. Capture options whose required permission
+ * has not been granted are disabled.
  *
  * If any [UtilityAssociationsFormElement] is part of the [FeatureForm.elements] collection, the
  * Form will display [UtilityAssociation]s that are associated with the selected feature and allow
@@ -363,22 +370,31 @@ public fun FeatureForm(
     state.setNavigateBack {
         navController.navigateUp()
     }
-    val context = LocalContext.current
+
+    val res = LocalResources.current
     val dialogRequester = LocalDialogRequester.current
     val focusManager = LocalFocusManager.current
+    val validationErrorMessage = stringResource(R.string.the_form_has_validation_errors)
 
     // A function that provides the action to save edits on the form
     suspend fun saveForm(state: FeatureFormState, willNavigate: Boolean): Result<Unit> {
         val form = state.getActiveFormStateData().featureForm
         focusManager.clearFocus()
         // Check for validation errors
-        val errorCount = form.validationErrors.value.entries.count()
+        val errorCount = form.elementValidationErrors.value.entries.count()
         return if (errorCount == 0) {
             // Finish editing the form if there are no validation errors
             state.saveEdits().onSuccess {
                 // Send a saved edits event if the save was successful
                 val event = FeatureFormEditingEvent.SavedEdits(form, willNavigate)
                 onEditingEvent(event)
+            }.onFailure { error ->
+                dialogRequester.requestDialog(
+                    DialogType.SaveErrorDialog(
+                        message = error.localizedMessage
+                            ?: res.getString(R.string.unknown_save_error)
+                    )
+                )
             }
         } else {
             // Show a dialog with the validation errors if they exist
@@ -386,8 +402,8 @@ public fun FeatureForm(
                 onDismiss = {
                     state.validateAllFields()
                 },
-                title = context.getString(R.string.the_form_has_validation_errors),
-                body = context.resources.getQuantityString(
+                title = validationErrorMessage,
+                body = res.getQuantityString(
                     R.plurals.you_have_errors_that_must_be_fixed_before_saving,
                     errorCount,
                     errorCount
@@ -410,15 +426,39 @@ public fun FeatureForm(
     }
     // Get the current back stack entry as state
     val backStackEntry by navController.currentBackStackEntryAsState()
+    // Track if the content has a back stack entry.
+    var contentHasBackStack by rememberSaveable {
+        mutableStateOf(false)
+    }
     // Get the form data for the active entry (destination) in the back stack
     val formData = remember(backStackEntry) { state.getActiveFormStateData() }
     FeatureFormLayout(
         topBar = {
+            val isDialogDestination = backStackEntry?.destination is FloatingWindow
+            // Get the appropriate back stack entry based on whether the current destination is a
+            // dialog or not. Dialog destinations should not be considered for the top bar content,
+            // so we use the previous back stack entry instead.
+            val contentEntry = if (isDialogDestination) {
+                navController.previousBackStackEntry
+            } else {
+                backStackEntry
+            }
             // Track if there is a back stack entry
-            val hasBackStack = remember(backStackEntry) {
+            val hasBackStack = if (isDialogDestination) {
+                contentHasBackStack
+            } else {
                 navController.previousBackStackEntry != null
             }
-            backStackEntry?.let { entry ->
+
+            SideEffect {
+                // update the retained value only for regular content destinations.
+                // A dialog's own previous entry must not alter it.
+                if (!isDialogDestination) {
+                    contentHasBackStack = hasBackStack
+                }
+            }
+
+            contentEntry?.let { entry ->
                 ContentAwareTopBar(
                     backStackEntry = entry,
                     state = state,

@@ -78,6 +78,13 @@ internal sealed class NavigationRoute {
     data class UNAssociationDetails(
         val stateId: Int
     ) : NavigationRoute()
+
+    @Serializable
+    data class AudioCapture(
+        val maxDuration: Long?,
+        val stateId: Int
+    ) : NavigationRoute()
+
 }
 
 /**
@@ -103,6 +110,12 @@ internal sealed class AddFromSourceNavRoute {
      */
     @Serializable
     data object SelectAssociatedFeature : AddFromSourceNavRoute()
+
+    /**
+     * Represents the attribute filter screen for features.
+     */
+    @Serializable
+    data object FeatureAttributesFilter : AddFromSourceNavRoute()
 
     /**
      * Represents the review screen before adding the association.

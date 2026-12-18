@@ -19,6 +19,7 @@
 package com.arcgismaps.toolkit.featureformsapp
 
 import android.Manifest.permission.CAMERA
+import android.Manifest.permission.RECORD_AUDIO
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -101,12 +102,14 @@ class MainActivity : ComponentActivity() {
 
     private val hasPermissions = mutableStateOf<Boolean?>(null)
 
+    private val requiredPermissions = arrayOf(CAMERA, RECORD_AUDIO)
+
     // Register the permissions callback, which handles the user's response to the
     // system permissions dialog.
     private val requestPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { isGranted: Boolean ->
-        hasPermissions.value = isGranted
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        hasPermissions.value = requiredPermissions.all { permissions[it] == true }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -138,15 +141,17 @@ class MainActivity : ComponentActivity() {
                 this@MainActivity,
                 PortalSettingsFactory::class.java
             )
+
             loadCredentials(factory.getPortalSettings(), this@MainActivity.datastore)
         }
         // check for permissions
-        when (ContextCompat.checkSelfPermission(this, CAMERA)) {
-            PackageManager.PERMISSION_GRANTED -> {
-                hasPermissions.value = true
-            }
-
-            else -> requestPermissionLauncher.launch(CAMERA)
+        val allPermissionsGranted = requiredPermissions.all { permission ->
+            ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+        }
+        if (allPermissionsGranted) {
+            hasPermissions.value = true
+        } else {
+            requestPermissionLauncher.launch(requiredPermissions)
         }
     }
 
@@ -177,7 +182,7 @@ class MainActivity : ComponentActivity() {
                 if (json.isNullOrEmpty().not()) {
                     try {
                         Json.decodeFromString<PortalFolder>(json)
-                    } catch (e: Exception) {
+                    } catch (_: Exception) {
                         // if the json is invalid, return null
                         null
                     }
@@ -222,6 +227,7 @@ fun FeatureFormApp(
     if (showPermissionsDialog) {
         AlertDialog(
             onDismissRequest = {
+                @Suppress("AssignedValueIsNeverRead")
                 showPermissionsDialog = false
             },
             text = {
@@ -231,7 +237,10 @@ fun FeatureFormApp(
                 Icon(imageVector = Icons.Rounded.Warning, contentDescription = "Warning")
             },
             confirmButton = {
-                Button(onClick = { showPermissionsDialog = false }) {
+                Button(onClick = {
+                    @Suppress("AssignedValueIsNeverRead")
+                    showPermissionsDialog = false
+                }) {
                     Text(text = stringResource(id = R.string.okay))
                 }
             }

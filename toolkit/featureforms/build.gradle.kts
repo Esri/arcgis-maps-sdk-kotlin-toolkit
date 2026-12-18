@@ -17,23 +17,20 @@
  */
 
 plugins {
-    id("com.android.library")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
-    id("artifact-deploy")
+    alias(libs.plugins.android.integration.testing)
+    alias(libs.plugins.component.convention.plugin)
     id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
+    alias(libs.plugins.kotlin.serialization)
     id("kotlin-parcelize")
-    id("grant-test-permissions")
-    alias(libs.plugins.binary.compatibility.validator) apply true
-    alias(libs.plugins.kotlin.serialization) apply true
 }
+
+val toolkitTests = project.findProperty("toolkitTestDir") as String
 
 secrets {
     defaultPropertiesFileName = "secrets.defaults.properties"
 }
 
 kotlin {
-    jvmToolchain(17)
     compilerOptions {
         freeCompilerArgs.add("-Xconsistent-data-class-copy-visibility")
     }
@@ -41,7 +38,6 @@ kotlin {
 
 android {
     namespace = "com.arcgismaps.toolkit.featureforms"
-    compileSdk = libs.versions.compileSdk.get().toInt()
 
     // Lint crashes on the latest Android studio
     // (Bug with Android Studio Meerkat | 2024.3.1)
@@ -53,75 +49,34 @@ android {
     }
 
     defaultConfig {
-        minSdk = libs.versions.minSdk.get().toInt()
         testApplicationId = "com.arcgismaps.toolkit.featureforms.test"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        consumerProguardFiles("consumer-rules.pro")
     }
 
-    buildTypes {
-        release {
-            isMinifyEnabled = false
+    sourceSets {
+        var file = file("$toolkitTests/${project.name}/androidTest")
+        if (file.exists()) {
+            named("androidTest") {
+                kotlin {
+                    directories += "$toolkitTests/${project.name}/androidTest"
+                }
+                java {
+                    directories += "$toolkitTests/${project.name}/androidTest"
+                }
+            }
         }
-    }
-    buildFeatures {
-        compose = true
-        buildConfig = true
-    }
-    // If this were not an android project, we would just write `explicitApi()` in the Kotlin scope.
-    // but as an android project could write `freeCompilerArgs = listOf("-Xexplicit-api=strict")`
-    // in the kotlinOptions above, but that would enforce api rules on the test code, which we don't want.
-    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
-        if ("Test" !in name) {
-            compilerOptions {
-                freeCompilerArgs.add("-Xexplicit-api=strict")
+
+        file = file("$toolkitTests/${project.name}/test")
+        if (file.exists()) {
+            named("test") {
+                kotlin {
+                    directories += "$toolkitTests/${project.name}/test"
+                }
+                java {
+                    directories += "$toolkitTests/${project.name}/test"
+                }
             }
         }
     }
-
-    /**
-     * Configures the test report for connected (instrumented) tests to be copied to a central
-     * folder in the project's root directory.
-     */
-    @Suppress("UnstableApiUsage")
-    testOptions {
-        targetSdk = libs.versions.compileSdk.get().toInt()
-        val connectedTestReportsPath: String by project
-        reportDir = "$connectedTestReportsPath/${project.name}"
-    }
-
-    publishing {
-        singleVariant("release") {
-            // This is the default variant.
-        }
-    }
-
-    val toolkitTests = project.findProperty("toolkitTestDir") as String
-    sourceSets.getByName("androidTest") {
-        var file = file("$toolkitTests/${project.name}/androidTest")
-        if (file.exists()) {
-            java.setSrcDirs(java.srcDirs.plus(file))
-        }
-    }
-    sourceSets.getByName("test") {
-        var file = file("$toolkitTests/${project.name}/test")
-        if (file.exists()) {
-            java.setSrcDirs(java.srcDirs.plus(file))
-        }
-    }
-}
-
-grantTestPermissionsConfig {
-    packageName.set(android.defaultConfig.testApplicationId)
-    adbPath.set(android.adbExecutable.absoluteFile)
-    permissions.set(
-        listOf(
-            "android.permission.CAMERA",
-            "android.permission.WRITE_EXTERNAL_STORAGE",
-            "android.permission.READ_EXTERNAL_STORAGE",
-            "android.permission.MANAGE_EXTERNAL_STORAGE"
-        )
-    )
 }
 
 apiValidation {
@@ -165,7 +120,11 @@ apiValidation {
         "com.arcgismaps.toolkit.featureforms.internal.screens.ComposableSingletons\$SelectAssociatedFeatureScreenKt",
         "com.arcgismaps.toolkit.featureforms.internal.screens.ComposableSingletons\$SelectNetworkSourceScreenKt",
         "com.arcgismaps.toolkit.featureforms.internal.screens.ComposableSingletons\$UtilityAssociationDetailsScreenKt",
-        "com.arcgismaps.toolkit.featureforms.internal.utils.ComposableSingletons\$SearchBarKt"
+        "com.arcgismaps.toolkit.featureforms.internal.screens.ComposableSingletons\$FeaturesFilterScreenKt",
+        "com.arcgismaps.toolkit.featureforms.internal.utils.ComposableSingletons\$SearchBarKt",
+        "com.arcgismaps.toolkit.featureforms.internal.utils.ComposableSingletons\$DialogKt",
+        "com.arcgismaps.toolkit.featureforms.internal.components.attachment.ComposableSingletons\$AddAttachmentKt",
+        "com.arcgismaps.toolkit.featureforms.internal.components.attachment.ComposableSingletons\$AudioRecorderKt"
     )
     ignoredClasses.addAll(composableSingletons)
 }
@@ -189,15 +148,19 @@ dependencies {
     implementation(libs.androidx.compose.navigation)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.bundles.unitTest)
+    testImplementation(libs.mockk.android)
     androidTestImplementation(libs.truth)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.bundles.composeTest)
+    androidTestImplementation(project(":microapps-lib"))
     androidTestImplementation(libs.bundles.androidXTest)
+    androidTestImplementation(libs.androidx.test.espresso.core)
+    androidTestImplementation(libs.androidx.espresso.intents)
     debugImplementation(libs.bundles.debug)
 
     // Include only if internal tests are required
     if (file(project.findProperty("toolkitTestDir") as String).exists()) {
         androidTestImplementation(libs.mockingjay)
-        androidTestImplementation(testFixtures(arcgis.mapsSdk))
+        androidTestImplementation(arcgis.mapsSdkTestFixtures)
     }
 }

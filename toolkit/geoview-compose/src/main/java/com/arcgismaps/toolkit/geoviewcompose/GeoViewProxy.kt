@@ -20,9 +20,12 @@ package com.arcgismaps.toolkit.geoviewcompose
 import android.graphics.drawable.BitmapDrawable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.unit.Dp
+import com.arcgismaps.analysis.interactive.Analysis
 import com.arcgismaps.mapping.Bookmark
 import com.arcgismaps.mapping.Viewpoint
 import com.arcgismaps.mapping.layers.Layer
+import com.arcgismaps.mapping.layers.ArcGISVectorTiledLayer
+import com.arcgismaps.mapping.view.AnalysisViewStatus
 import com.arcgismaps.mapping.view.GeoView
 import com.arcgismaps.mapping.view.GraphicsOverlay
 import com.arcgismaps.mapping.view.IdentifyGraphicsOverlayResult
@@ -34,7 +37,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
 /**
- * Used to perform operations on a composable MapView or SceneView.
+ * Used to perform operations on a composable MapView, SceneView, or LocalSceneView.
  *
  * @since 200.4.0
  */
@@ -49,16 +52,6 @@ public sealed class GeoViewProxy(className: String) {
      * @since 200.4.0
      */
     private var geoView: GeoView? = null
-
-    /**
-     * Sets the [geoView] parameter on this operator. This should be called by the composable component
-     * when it enters the composition and set to null when it is disposed.
-     *
-     * @since 200.4.0
-     */
-    protected fun setGeoView(geoView: GeoView?) {
-        this.geoView = geoView
-    }
 
     protected val nullGeoViewErrorMessage: String =
         "$className must be part of the composition when this member is called."
@@ -83,6 +76,16 @@ public sealed class GeoViewProxy(className: String) {
      */
     public val isWrapAroundEnabled: Boolean?
         get() = geoView?.isWrapAroundEnabled
+
+    /**
+     * Sets the [geoView] parameter on this operator. This should be called by the composable component
+     * when it enters the composition and set to null when it is disposed.
+     *
+     * @since 200.4.0
+     */
+    protected fun setGeoView(geoView: GeoView?) {
+        this.geoView = geoView
+    }
 
     /**
      * Exports an image snapshot of the current composable MapView or SceneView.
@@ -191,6 +194,7 @@ public sealed class GeoViewProxy(className: String) {
      *
      * * false: the [IdentifyLayerResult.geoElements] property will be populated.
      * The [IdentifyLayerResult.popups] property will be populated if the layer has popups.
+     * Identifying an [ArcGISVectorTiledLayer] is only supported on the [MapView] composable.
      *
      * @param layer layer on which to run the identify
      * @param screenCoordinate location at which to run identify in screen coordinates
@@ -232,6 +236,7 @@ public sealed class GeoViewProxy(className: String) {
      * * true: each [IdentifyLayerResult.popups] property will be populated with results. Layers without
      * popups will be omitted.
      * * false: GeoElements will be populated. Layers with popups will also return popups.
+     * Identifying an [ArcGISVectorTiledLayer] is only supported on the [MapView] composable.
      *
      * @param screenCoordinate location on which to run identify in screen coordinates
      * @param tolerance extent of the region used during the identify operation
@@ -310,11 +315,23 @@ public sealed class GeoViewProxy(className: String) {
      * Retrieve the layer's [LayerViewState].
      *
      * @param layer the layer to retrieve the view state from
-     * @return the [LayerViewState] of the provided layer, or null if this proxy's GeoView is not
-     * part of the composition
+     * @return the [LayerViewState] of the provided layer, or null if the view doesn't contain the
+     * given layer or this proxy's GeoView is not part of the composition
      * @since 200.4.0
      */
     public fun getLayerViewState(layer: Layer): LayerViewState? {
         return geoView?.getLayerViewState(layer)
+    }
+
+    /**
+     * Retrieves the analysis' status in the view.
+     *
+     * @param analysis An analysis object to get the view status for.
+     * @return a valid [AnalysisViewStatus] or null if the view doesn't contain the given analysis
+     * or this proxy's GeoView is not part of the composition
+     * @since 300.0.0
+     */
+    public fun getAnalysisViewStatus(analysis: Analysis): AnalysisViewStatus? {
+        return geoView?.getAnalysisViewStatus(analysis)
     }
 }

@@ -17,62 +17,53 @@
  */
 
 plugins {
-    id("com.android.library")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
-    id("artifact-deploy")
-    alias(libs.plugins.binary.compatibility.validator) apply true
+    alias(libs.plugins.android.integration.testing)
+    alias(libs.plugins.component.convention.plugin)
+    id("com.google.android.libraries.mapsplatform.secrets-gradle-plugin")
 }
-kotlin {
-    jvmToolchain(17)
+
+secrets {
+    defaultPropertiesFileName = "secrets.defaults.properties"
 }
+
+val toolkitTests = project.findProperty("toolkitTestDir") as String
 
 android {
     namespace = "com.arcgismaps.toolkit.geoviewcompose"
-    compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        minSdk = libs.versions.minSdk.get().toInt()
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        consumerProguardFiles("consumer-rules.pro")
+        testApplicationId = "com.arcgismaps.toolkit.geoviewcompose.test"
     }
 
-    buildTypes {
-        release {
-            isMinifyEnabled = false
+    sourceSets {
+        var file = file("$toolkitTests/${project.name}/androidTest")
+        if (file.exists()) {
+            named("androidTest") {
+                kotlin {
+                    directories += "$toolkitTests/${project.name}/androidTest"
+                }
+                java {
+                    directories += "$toolkitTests/${project.name}/androidTest"
+                }
+            }
         }
-    }
-    buildFeatures {
-        compose = true
-    }
-    // If this were not an android project, we would just write `explicitApi()` in the Kotlin scope.
-    // but as an android project could write `freeCompilerArgs = listOf("-Xexplicit-api=strict")`
-    // in the kotlinOptions above, but that would enforce api rules on the test code, which we don't want.
-    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
-        if ("Test" !in name) {
-            compilerOptions {
-                freeCompilerArgs.add("-Xexplicit-api=strict")
+
+        file = file("$toolkitTests/${project.name}/test")
+        if (file.exists()) {
+            named("test") {
+                kotlin {
+                    directories += "$toolkitTests/${project.name}/test"
+                }
+                java {
+                    directories += "$toolkitTests/${project.name}/test"
+                }
             }
         }
     }
+}
 
-    /**
-     * Configures the test report for connected (instrumented) tests to be copied to a central
-     * folder in the project's root directory.
-     */
-    @Suppress("UnstableApiUsage")
-    testOptions {
-        targetSdk = libs.versions.compileSdk.get().toInt()
-        val connectedTestReportsPath: String by project
-        reportDir = "$connectedTestReportsPath/${project.name}"
-    }
-
-    publishing {
-        singleVariant("release") {
-            // This is the default variant.
-        }
-    }
+apiValidation {
+    ignoredClasses.add("com.arcgismaps.toolkit.geoviewcompose.BuildConfig")
 }
 
 dependencies {
@@ -83,6 +74,12 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     testImplementation(libs.bundles.unitTest)
     androidTestImplementation(libs.bundles.composeTest)
+    androidTestImplementation(project(":microapps-lib"))
     androidTestImplementation(libs.androidx.uiautomator)
     debugImplementation(libs.bundles.debug)
+
+    // Include only if internal tests are required
+    if (file(project.findProperty("toolkitTestDir") as String).exists()) {
+        androidTestImplementation(arcgis.mapsSdkTestFixtures)
+    }
 }

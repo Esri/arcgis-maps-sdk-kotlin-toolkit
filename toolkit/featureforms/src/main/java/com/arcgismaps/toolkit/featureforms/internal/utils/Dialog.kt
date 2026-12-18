@@ -14,42 +14,53 @@
  * limitations under the License.
  */
 @file:Suppress("DEPRECATION")
+
 package com.arcgismaps.toolkit.featureforms.internal.utils
 
 import android.content.Context
-import android.net.Uri
-import android.provider.OpenableColumns
-import android.webkit.MimeTypeMap
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.core.database.getLongOrNull
-import androidx.core.database.getStringOrNull
 import androidx.window.core.layout.WindowSizeClass
 import androidx.window.layout.WindowMetricsCalculator
+import com.arcgismaps.exceptions.FeatureFormValidationException.MaxAttachmentDurationConstraintException
+import com.arcgismaps.exceptions.FeatureFormValidationException.MaxAttachmentSizeConstraintException
+import com.arcgismaps.exceptions.FeatureFormValidationException.MaxAttachmentCountConstraintException
+import com.arcgismaps.mapping.featureforms.AudioFormInput
+import com.arcgismaps.mapping.featureforms.DocumentFormInput
 import com.arcgismaps.mapping.featureforms.FormAttachment
+import com.arcgismaps.mapping.featureforms.VideoFormInput
 import com.arcgismaps.toolkit.featureforms.R
 import com.arcgismaps.toolkit.featureforms.internal.components.attachment.AttachmentElementState
 import com.arcgismaps.toolkit.featureforms.internal.components.attachment.AttachmentErrorDialog
-import com.arcgismaps.toolkit.featureforms.internal.components.attachment.AttachmentSizeLimitExceededException
+import com.arcgismaps.toolkit.featureforms.internal.components.attachment.AttachmentSource
 import com.arcgismaps.toolkit.featureforms.internal.components.attachment.DeleteAttachmentDialog
-import com.arcgismaps.toolkit.featureforms.internal.components.attachment.EmptyAttachmentException
 import com.arcgismaps.toolkit.featureforms.internal.components.attachment.FilePicker
 import com.arcgismaps.toolkit.featureforms.internal.components.attachment.GalleryPicker
 import com.arcgismaps.toolkit.featureforms.internal.components.attachment.ImageCapture
 import com.arcgismaps.toolkit.featureforms.internal.components.attachment.RenameAttachmentDialog
-import com.arcgismaps.toolkit.featureforms.internal.components.attachment.getNewAttachmentNameForContentType
-import com.arcgismaps.toolkit.featureforms.internal.components.attachment.maxAttachmentUploadSize
+import com.arcgismaps.toolkit.featureforms.internal.components.attachment.VideoCapture
+import com.arcgismaps.toolkit.featureforms.internal.components.attachment.addAttachmentFromFile
+import com.arcgismaps.toolkit.featureforms.internal.components.attachment.addAttachmentFromUri
 import com.arcgismaps.toolkit.featureforms.internal.components.barcode.BarcodeScanner
 import com.arcgismaps.toolkit.featureforms.internal.components.barcode.BarcodeTextFieldState
 import com.arcgismaps.toolkit.featureforms.internal.components.base.FormStateCollection
@@ -61,16 +72,11 @@ import com.arcgismaps.toolkit.featureforms.internal.components.datetime.picker.D
 import com.arcgismaps.toolkit.featureforms.internal.components.datetime.picker.DateTimePickerStyle
 import com.arcgismaps.toolkit.featureforms.internal.components.datetime.picker.rememberDateTimePickerState
 import com.arcgismaps.toolkit.featureforms.internal.components.dialogs.ErrorDialog
-import com.arcgismaps.toolkit.featureforms.internal.components.dialogs.SaveEditsDialog
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.FileNotFoundException
 import java.time.Instant
-import kotlin.math.max
 
 /**
  * Local containing the default [DialogRequester] for providing the same instance in the
@@ -134,7 +140,17 @@ internal sealed class DialogType {
     ) : DialogType()
 
     /**
-     * Indicates an gallery picker dialog.
+     * Indicates a video capture dialog.
+     *
+     * @param stateId The id of the [AttachmentElementState] that requested the dialog.
+     */
+    data class VideoCaptureDialog(
+        val stateId: Int,
+        val maxDuration: Long?
+    ) : DialogType()
+
+    /**
+     * Indicates a gallery picker dialog.
      *
      * @param stateId The id of the [AttachmentElementState] that requested the dialog.
      * @param type The content type of the file to pick.
@@ -184,6 +200,8 @@ internal sealed class DialogType {
         val title: String,
         val body: String
     ) : DialogType()
+
+    data class SaveErrorDialog(val message: String) : DialogType()
 }
 
 /**
@@ -191,11 +209,14 @@ internal sealed class DialogType {
  */
 @Composable
 internal fun FeatureFormDialog(states: FormStateCollection) {
+    var errorMessage by remember { mutableStateOf<String?>(null) }
     val focusManager = LocalFocusManager.current
     val dialogRequester = LocalDialogRequester.current
     val dialogType by dialogRequester.requestFlow.collectAsState()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
+    val attachmentError = stringResource(R.string.attachment_error)
     when (dialogType) {
         is DialogType.ComboBoxDialog -> {
             val stateId = (dialogType as DialogType.ComboBoxDialog).stateId
@@ -271,13 +292,37 @@ internal fun FeatureFormDialog(states: FormStateCollection) {
             }
             ImageCapture(
                 onDismissRequest = dialogRequester::dismissDialog
-            ) { uri ->
+            ) { file ->
                 scope.launch {
-                    state.addAttachmentFromUri(uri, context, false).onFailure {
-                        showError(
-                            context,
-                            it.message ?: context.getString(R.string.attachment_error)
-                        )
+                    state.addAttachmentFromFile(
+                        file = file,
+                        source = AttachmentSource.Capture
+                    ).onFailure {
+                        errorMessage = it.message ?: attachmentError
+                    }
+                    dialogRequester.dismissDialog()
+                }
+            }
+        }
+
+        is DialogType.VideoCaptureDialog -> {
+            val stateId = (dialogType as DialogType.VideoCaptureDialog).stateId
+            val maxDuration = (dialogType as DialogType.VideoCaptureDialog).maxDuration
+            val state = states[stateId] as? AttachmentElementState
+            if (state == null) {
+                dialogRequester.dismissDialog()
+                return
+            }
+            VideoCapture(
+                maxDuration = maxDuration,
+                onDismissRequest = dialogRequester::dismissDialog
+            ) { file ->
+                scope.launch {
+                    state.addAttachmentFromFile(
+                        file = file,
+                        source = AttachmentSource.Capture
+                    ).onFailure {
+                        errorMessage = it.message ?: attachmentError
                     }
                     dialogRequester.dismissDialog()
                 }
@@ -292,16 +337,36 @@ internal fun FeatureFormDialog(states: FormStateCollection) {
                 dialogRequester.dismissDialog()
                 return
             }
+            val duration = when (val input = state.inputs.firstOrNull()) {
+                is AudioFormInput -> input.maxDuration
+                is VideoFormInput -> input.maxDuration
+                else -> null
+            }
             GalleryPicker(
                 type = type,
                 onDismissRequest = dialogRequester::dismissDialog
             ) { uri ->
                 scope.launch {
-                    state.addAttachmentFromUri(uri, context, false).onFailure {
-                        showError(
-                            context,
-                            it.message ?: context.getString(R.string.attachment_error)
-                        )
+                    state.addAttachmentFromUri(uri, context).onFailure {
+                        errorMessage = when (it) {
+                            is MaxAttachmentDurationConstraintException -> {
+                                resources.getString(
+                                    R.string.media_too_long, 
+                                    duration?.div(60)
+                                )
+                            }
+
+                            is MaxAttachmentCountConstraintException -> {
+                                resources.getString(
+                                    R.string.max_attachments_limit_reached,
+                                    state.maxAttachmentCount
+                                )
+                            }
+
+                            else -> {
+                                it.message ?: attachmentError
+                            }
+                        }
                     }
                     dialogRequester.dismissDialog()
                 }
@@ -316,16 +381,44 @@ internal fun FeatureFormDialog(states: FormStateCollection) {
                 dialogRequester.dismissDialog()
                 return
             }
+            val limit = when (val input = state.inputs.firstOrNull()) {
+                is AudioFormInput -> input.maxDuration
+                is VideoFormInput -> input.maxDuration
+                is DocumentFormInput -> input.maxFileSize
+                else -> null
+            }
             FilePicker(
                 allowedMimeTypes = allowedMimeTypes,
                 onDismissRequest = dialogRequester::dismissDialog
             ) { uri ->
                 scope.launch {
-                    state.addAttachmentFromUri(uri, context, true).onFailure {
-                        showError(
-                            context,
-                            it.message ?: context.getString(R.string.attachment_error)
-                        )
+                    state.addAttachmentFromUri(uri, context).onFailure {
+                        errorMessage = when (it) {
+                            is MaxAttachmentDurationConstraintException -> {
+                                resources.getString(
+                                    R.string.media_too_long,
+                                    limit?.div(60)
+                                )
+                            }
+
+                            is MaxAttachmentCountConstraintException -> {
+                                resources.getString(
+                                    R.string.max_attachments_limit_reached,
+                                    state.maxAttachmentCount
+                                )
+                            }
+
+                            is MaxAttachmentSizeConstraintException -> {
+                                resources.getString(
+                                    R.string.this_file_is_too_large,
+                                    limit?.div(1_000_000)
+                                )
+                            }
+
+                            else -> {
+                                it.message ?: attachmentError
+                            }
+                        }
                     }
                     dialogRequester.dismissDialog()
                 }
@@ -416,6 +509,14 @@ internal fun FeatureFormDialog(states: FormStateCollection) {
             )
         }
 
+        is DialogType.SaveErrorDialog -> {
+            ErrorDialog(
+                onDismissRequest = { dialogRequester.dismissDialog() },
+                title = stringResource(R.string.save_failed),
+                body = (dialogType as DialogType.SaveErrorDialog).message
+            )
+        }
+
         else -> {
             // clear focus from the originating tapped field
             if (dialogType == null) {
@@ -423,20 +524,35 @@ internal fun FeatureFormDialog(states: FormStateCollection) {
             }
         }
     }
-}
-
-internal suspend fun Context.readBytes(uri: Uri): Result<ByteArray> = withContext(Dispatchers.IO) {
-    return@withContext try {
-        val bytes = contentResolver.openInputStream(uri)?.use { it.buffered().readBytes() }
-        if (bytes == null) {
-            Result.failure(Exception("Failed to read data from file: $uri"))
-        } else {
-            Result.success(bytes)
-        }
-    } catch (e: FileNotFoundException) {
-        Result.failure(Exception("File not found: $uri"))
-    } catch (e: OutOfMemoryError) {
-        Result.failure(Exception("File too large: $uri"))
+    if (errorMessage != null) {
+        AlertDialog(
+            onDismissRequest = {
+                errorMessage = null
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        errorMessage = null
+                    }
+                ) {
+                    Text(text = stringResource(id = R.string.ok))
+                }
+            },
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            },
+            text = {
+                Text(
+                    text = errorMessage ?: "",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+        )
     }
 }
 
@@ -451,73 +567,10 @@ internal fun computeWindowSizeClasses(context: Context): WindowSizeClass {
     try {
         val windowSizeClass = WindowSizeClass.compute(width / density, height / density)
         return windowSizeClass
-    } catch (ex: IllegalArgumentException) {
+    } catch (_: IllegalArgumentException) {
         // if the calculation has thrown an exception due to width or height being negative (like
         // in a preview), then use a default size of 400x900dp which indicates a compact size
         // representing 99.96% of phones in portrait
         return WindowSizeClass.compute(400F, 900F)
-    }
-}
-
-internal fun showError(context: Context, message: String) {
-    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-}
-
-/**
- * Adds an attachment to the [AttachmentElementState] from the specified [uri]. Since the data from
- * the uri is read into memory, there is a limit of 50 MB for the size of the attachment.
- *
- * @param uri The uri of the attachment.
- * @param context The context.
- * @param useDefaultName Whether to use the default name from the uri. If false, a new name will be generated
- * based on the content type of the attachment.
- */
-private suspend fun AttachmentElementState.addAttachmentFromUri(
-    uri: Uri,
-    context: Context,
-    useDefaultName: Boolean
-): Result<Unit> = withContext(Dispatchers.IO) {
-    // get the content type of the uri
-    val contentType = context.contentResolver.getType(uri) ?: run {
-        return@withContext Result.failure(Exception(context.getString(R.string.attachment_error)))
-    }
-    // get the file extension from the content type
-    val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(contentType) ?: run {
-        return@withContext Result.failure(Exception(context.getString(R.string.attachment_error)))
-    }
-    // generate a name for the attachment
-    var name = getNewAttachmentNameForContentType(contentType, extension)
-    // size of the attachment
-    var size = 0L
-    // get the name and size of the attachment
-    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-        cursor.moveToFirst()
-        val nameIndex =
-            cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-        val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
-        // use the default file name from the uri if available
-        if (useDefaultName) {
-            cursor.getStringOrNull(nameIndex)?.let {
-                name = it
-            }
-        }
-        // update the size
-        cursor.getLongOrNull(sizeIndex)?.let {
-            size = it
-        }
-    }
-    // check if the size is within the limits
-    return@withContext if (size == 0L) {
-        Result.failure(EmptyAttachmentException())
-    } else if (size > maxAttachmentUploadSize) {
-        Result.failure(AttachmentSizeLimitExceededException(maxAttachmentUploadSize))
-    } else {
-        var result = Result.success(Unit)
-        context.readBytes(uri).onFailure {
-            result = Result.failure(it)
-        }.onSuccess { data ->
-            result = addAttachment(name, contentType, data)
-        }
-        result
     }
 }

@@ -16,13 +16,16 @@
 
 package com.arcgismaps.toolkit.featureforms.internal.components.attachment
 
-import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.media.ThumbnailUtils
+import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
+import android.util.Log
 import android.util.Size
+import android.webkit.MimeTypeMap
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AudioFile
@@ -36,34 +39,46 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.core.content.ContextCompat
+import androidx.core.database.getLongOrNull
+import androidx.core.database.getStringOrNull
 import com.arcgismaps.LoadStatus
 import com.arcgismaps.Loadable
 import com.arcgismaps.mapping.featureforms.AttachmentsFormElement
 import com.arcgismaps.mapping.featureforms.FormAttachment
 import com.arcgismaps.mapping.featureforms.FormAttachmentType
+import com.arcgismaps.toolkit.featureforms.R
 import com.arcgismaps.toolkit.featureforms.internal.components.base.FormElementState
+import com.arcgismaps.toolkit.featureforms.internal.components.base.ValidationErrorState
+import com.arcgismaps.toolkit.featureforms.internal.components.base.mapValidationErrors
+import com.arcgismaps.toolkit.featureforms.internal.utils.runCatchingCancellable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileNotFoundException
 import java.util.Objects
+import java.util.UUID
 
 /**
  * The maximum attachment size in bytes that can be added.
  */
-internal const val maxAttachmentUploadSize = 50_000_000L
+internal const val maxAttachmentUploadSize = 999_000_000L
 
 /**
  * The maximum attachment size in bytes that can be downloaded.
  */
-internal const val maxAttachmentsDownloadSize = 999_999_999L
+internal const val maxAttachmentsDownloadSize = 999_000_000L
 
 /**
  * Represents the state of an [AttachmentFormElement]
@@ -93,8 +108,13 @@ internal class AttachmentElementState(
      * The attachments associated with the form element. This list is observable and will update
      * the UI when attachments are added or removed.
      */
-    val attachments : List<FormAttachmentState>
+    val attachments: List<FormAttachmentState>
         get() = _attachments
+
+    /**
+     * Indicates whether renaming an attachment is allowed.
+     */
+    val allowUserRename = formElement.allowUserRename
 
     /**
      * Indicates whether the attachment form element is editable.
@@ -102,11 +122,89 @@ internal class AttachmentElementState(
     val isEditable = formElement.isEditable
 
     /**
+     * Indicates whether the filename of the attachment should be displayed.
+     */
+    val displayFilename = formElement.displayFilename
+
+    /**
+     * The input type for the attachment form element. This is determined based on the allowed
+     * attachment types specified by the form element.
+     */
+    val inputs = formElement.inputs
+
+    /**
+     * The attachment keyword association for the attachment form element.
+     */
+    val attachmentKeywordAssociation = formElement.attachmentKeywordAssociation
+
+    /**
      * The state of the lazy list that displays the [attachments].
      */
     val lazyListState = LazyListState()
 
+    /**
+     * The maximum number of attachments that can be added.
+     */
+    val maxAttachmentCount = formElement.maxAttachmentCount
+
+    /**
+     * The minimum number of attachments that must be added.
+     */
+    val minAttachmentCount = formElement.minAttachmentCount
+
+    /**
+     * Indicates whether to use the original filename of the attachment when adding an attachment.
+     */
+    val useOriginalFilename = formElement.useOriginalFilename
+
+    /**
+     * A validation error for the attachment form element.
+     */
+    val validationError: ValidationErrorState
+        get() = _validationError.value
+
+    /**
+     * Backing mutable state for the [validationError] property.
+     */
+    private var _validationError: MutableState<ValidationErrorState> = mutableStateOf(
+        ValidationErrorState.NoError
+    )
+
+    /**
+     * Indicates whether the attachment form element has ever been focused.
+     */
+    val wasFocused: Boolean
+        get() = _wasFocused.value
+
+    /**
+     * Backing mutable state for the [wasFocused] property.
+     */
+    private var _wasFocused = mutableStateOf(false)
+
+    /**
+     * A list of validation errors for the attachments.
+     */
+    private val validationErrors: StateFlow<List<ValidationErrorState>> =
+        formElement.mapValidationErrors(scope)
+
     init {
+        scope.launch {
+            // Produce a validation error based on the current state of the errors and the focused
+            // state. The error is only shown when the element is focused.
+            combine(
+                snapshotFlow { _wasFocused.value },
+                validationErrors
+            ) { focused, errors ->
+                Pair(focused, errors)
+            }.collect {
+                val (focused, errors) = it
+                _validationError.value = if (focused) {
+                    errors.firstOrNull() ?: ValidationErrorState.NoError
+                } else {
+                    ValidationErrorState.NoError
+                }
+            }
+        }
         refreshAttachments()
     }
 
@@ -148,35 +246,56 @@ internal class AttachmentElementState(
     }
 
     /**
-     * Adds an attachment with the given [name], [contentType], and [data].
+     * Adds an attachment with the given [name], [contentType], and [filePath]. If the [source] is
+     * [AttachmentSource.FileSystem], the attachment will be added with the given [name]. If the
+     * [source] is [AttachmentSource.Capture], the attachment is added with the API generated name.
+     *
+     * @param name The name of the attachment.
+     * @param contentType The content type of the attachment.
+     * @param filePath The file path of the attachment.
+     * @param source The source of the attachment.
      */
-    fun addAttachment(name: String, contentType: String, data: ByteArray): Result<Unit> {
-        val formAttachment = formElement.addAttachmentOrNull(name, contentType, data)
-            ?: return Result.failure(Exception("Failed to add attachment"))
-        // create a new state
-        val state = FormAttachmentState(
-            name = formAttachment.name,
-            size = formAttachment.size,
-            contentType = formAttachment.contentType,
-            type = formAttachment.type,
-            elementStateId = id,
-            deleteAttachment = { deleteAttachment(formAttachment) },
-            scope = scope,
-            formAttachment = formAttachment
-        )
-        // add the new state to the beginning of the list and scroll to the new attachment in
-        // one atomic operation
-        Snapshot.withMutableSnapshot {
-            _attachments.add(0, state)
-            lazyListState.requestScrollToItem(0)
-        }
-        // load the new attachment
-        state.loadWithParentScope()
-        // scroll to the new attachment after a delay to allow the recomposition to complete
-        scope.launch {
-            evaluateExpressions()
-        }
-        return Result.success(Unit)
+    suspend fun addAttachment(
+        name: String,
+        contentType: String,
+        filePath: String,
+        source: AttachmentSource
+    ): Result<Unit> {
+        return when (source) {
+            // If the attachment is from the camera, use the API generated name.
+            AttachmentSource.Capture -> formElement.addAttachment(
+                contentType = contentType,
+                filePath = filePath
+            )
+            // If the attachment is from the file system, use the provided name.
+            AttachmentSource.FileSystem -> formElement.addAttachment(
+                name = name,
+                contentType = contentType,
+                filePath = filePath
+            )
+        }.onSuccess { formAttachment ->
+            // create a new state
+            val attachment = FormAttachmentState(
+                name = formAttachment.name,
+                size = formAttachment.size,
+                contentType = formAttachment.contentType,
+                type = formAttachment.type,
+                elementStateId = id,
+                deleteAttachment = { deleteAttachment(formAttachment) },
+                scope = scope,
+                formAttachment = formAttachment
+            )
+            // add the new state to the beginning of the list and scroll to the new attachment in
+            // one atomic operation
+            Snapshot.withMutableSnapshot {
+                _attachments.add(0, attachment)
+                lazyListState.requestScrollToItem(0)
+            }
+            // load the new attachment
+            attachment.loadWithParentScope()
+            // evaluate expressions after the attachment is added
+            scope.launch { evaluateExpressions() }
+        }.map {}
     }
 
     /**
@@ -203,11 +322,24 @@ internal class AttachmentElementState(
     }
 
     /**
-     * Checks if the camera permissions are granted.
+     * Changes the current focus state for the element.
      */
-    fun hasCameraPermissions(context: Context): Boolean = ContextCompat.checkSelfPermission(
+    fun onFocusChanged(focus: Boolean) {
+        if (focus) {
+            _wasFocused.value = true
+        }
+    }
+
+    fun forceValidation() {
+        _wasFocused.value = true
+    }
+
+    /**
+     * Checks if the provided permission is granted.
+     */
+    fun hasPermission(context: Context, permission: String): Boolean = ContextCompat.checkSelfPermission(
         context,
-        Manifest.permission.CAMERA
+        permission
     ) == PackageManager.PERMISSION_GRANTED
 }
 
@@ -283,7 +415,7 @@ internal class FormAttachmentState(
     /**
      * A callback that is invoked when the attachment fails to load.
      */
-    private var onLoadErrorCallback : ((Throwable) -> Unit)? = null
+    private var onLoadErrorCallback: ((Throwable) -> Unit)? = null
 
     /**
      * Loads the attachment and its thumbnail in the coroutine scope of the state object that
@@ -316,7 +448,10 @@ internal class FormAttachmentState(
             result = when {
                 formAttachment == null -> Result.failure(IllegalStateException("Form attachment is null"))
                 formAttachment.size == 0L -> Result.failure(EmptyAttachmentException())
-                formAttachment.size > maxAttachmentsDownloadSize -> Result.failure(AttachmentSizeLimitExceededException(maxAttachmentsDownloadSize))
+                formAttachment.size > maxAttachmentsDownloadSize -> Result.failure(
+                    AttachmentSizeLimitExceededException(maxAttachmentsDownloadSize)
+                )
+
                 else -> formAttachment.retryLoad().onSuccess {
                     createThumbnail()
                 }
@@ -399,56 +534,6 @@ internal class FormAttachmentState(
 }
 
 /**
- * Represents valid options for capturing attachments. This is used to determine the types of
- * attachments that can be captured by the UI.
- */
-internal sealed class CaptureOptions {
-
-    data object Image : CaptureOptions()
-    data object Video : CaptureOptions()
-    data object Audio : CaptureOptions()
-    data object Document : CaptureOptions()
-    data object Signature : CaptureOptions()
-    data object Any : CaptureOptions()
-    data object Unknown : CaptureOptions()
-
-    /**
-     * Returns `true` if the capture options include image capture.
-     */
-    fun hasImageCapture(): Boolean = this is Any || this is Image
-
-    /**
-     * Returns `true` if the capture options include video capture.
-     */
-    fun hasVideoCapture(): Boolean = this is Any || this is Video
-
-    /**
-     * Returns `true` if the capture options include image or video capture.
-     */
-    fun hasMediaCapture(): Boolean = hasImageCapture() || hasVideoCapture()
-
-    /**
-     * Returns `true` if the capture options include document capture.
-     */
-    fun hasFileCapture(): Boolean = this is Any || this is Document
-
-    /**
-     * Returns a list of allowed mime types for this capture option.
-     */
-    fun getAllowedMimeTypes(): List<String> {
-        return when (this) {
-            is Any -> listOf("*/*")
-            Audio -> listOf("audio/*")
-            Document -> listOf("application/*", "text/*")
-            Image -> listOf("image/*")
-            Signature -> listOf("image/*")
-            Video -> listOf("video/*")
-            Unknown -> emptyList()
-        }
-    }
-}
-
-/**
  * Returns an icon for the attachment type.
  */
 @Composable
@@ -461,29 +546,184 @@ internal fun FormAttachmentType.getIcon(): ImageVector = when (this) {
 }
 
 /**
- * Returns a new attachment name based on the [contentType] and [extension].
+ * Returns a random temporary attachment name.
  *
- * @param contentType The content type of the attachment.
  * @param extension The file extension of the attachment.
  * @return A new attachment name including the file extension specified by [extension].
  */
-internal fun AttachmentElementState.getNewAttachmentNameForContentType(
-    contentType: String,
+internal fun generateTemporaryAttachmentName(
     extension: String
-): String {
-    // use the content type prefix to generate a new attachment name
-    val prefix = contentType.split("/").firstOrNull()?.replaceFirstChar(Char::titlecase)
-        ?: "Attachment"
-    var count = attachments.count { entry ->
-        // count the number of attachments with the same content type
-        entry.contentType == contentType
-    } + 1
-    // create a set of attachment names to check for duplicates
-    val names = attachments.mapTo(hashSetOf()) { it.name }
-    while (names.contains("${prefix}$count.$extension")) {
-        count++
+): String = "Attachment-${UUID.randomUUID()}.$extension"
+
+/**
+ * Adds an attachment to the [AttachmentElementState] from the specified [File]. The file will be
+ * deleted after the attempt to add the attachment. Hence, ensure the file is not needed or is a
+ * temporary file before calling this method.
+ *
+ * @param file The file to add as an attachment.
+ * @param source The source of the attachment.
+ * @return A [Result] indicating success or failure.
+ */
+internal suspend fun AttachmentElementState.addAttachmentFromFile(
+    file: File,
+    source: AttachmentSource
+): Result<Unit> = withContext(Dispatchers.IO) {
+    try {
+        if (file.exists().not()) {
+            return@withContext Result.failure(
+                FileNotFoundException("File not found: ${file.absolutePath}")
+            )
+        }
+        // get the name and content type of the file
+        val name = file.name
+        val contentType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(
+            file.extension.lowercase()
+        ) ?: "application/octet-stream"
+        // validate the file size before adding the attachment
+        return@withContext when {
+            file.length() == 0L -> Result.failure(EmptyAttachmentException())
+            file.length() > maxAttachmentUploadSize -> Result.failure(
+                AttachmentSizeLimitExceededException(maxAttachmentUploadSize)
+            )
+
+            else -> addAttachment(name, contentType, file.absolutePath, source)
+        }
+    } finally {
+        file.deleteIfExists()
     }
-    return "${prefix}$count.$extension"
+}
+
+/**
+ * Adds an attachment to the [AttachmentElementState] from the specified [uri]. The source of the
+ * provided [uri] must always be [AttachmentSource.FileSystem]. This is typically used when the
+ * uri is obtained from external or scoped storage sources.
+ *
+ * @param uri The uri of the attachment.
+ * @param context The context.
+ * @return A [Result] indicating success or failure.
+ */
+internal suspend fun AttachmentElementState.addAttachmentFromUri(
+    uri: Uri,
+    context: Context
+): Result<Unit> = runCatchingCancellable {
+    withContext(Dispatchers.IO) {
+        // get the content type of the uri
+        val contentType = context.contentResolver.getType(uri)
+            ?: "application/octet-stream"
+
+        // get the file extension from the content type
+        val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(contentType)
+            ?: throw Exception(context.getString(R.string.attachment_error))
+
+        // generate an initial name for the attachment
+        var name = generateTemporaryAttachmentName(extension)
+        // size of the attachment
+        var size = 0L
+        // get the name and size of the attachment
+        context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                // use the default file name from the uri if available
+                cursor.getStringOrNull(nameIndex)?.let {
+                    name = it
+                }
+                // update the size
+                cursor.getLongOrNull(sizeIndex)?.let {
+                    size = it
+                }
+            }
+        }
+
+        // Add the attachment if it passes all the checks
+        return@withContext when {
+            size == 0L -> throw EmptyAttachmentException()
+            size > maxAttachmentUploadSize -> throw AttachmentSizeLimitExceededException(
+                maxAttachmentUploadSize
+            )
+
+            else -> {
+                // Cache the file from the URI and get the cached file reference. This is required to get a file
+                // path that can be accessed by the toolkit/app.
+                context.cacheFile(uri, extension).fold(
+                    onSuccess = { cachedFile ->
+                        try {
+                            // Note here the name is from the original uri.
+                            addAttachment(
+                                name = name,
+                                contentType = contentType,
+                                filePath = cachedFile.absolutePath,
+                                source = AttachmentSource.FileSystem
+                            ).getOrThrow()
+                        } finally {
+                            // delete the cached file after attempting to add the attachment since it's
+                            // no longer needed
+                            cachedFile.deleteIfExists()
+                        }
+                    },
+                    onFailure = { ex -> throw ex }
+                )
+            }
+        }
+    }
+}
+
+
+/**
+ * Copies the content from the specified [uri] to a file in the cache directory given by
+ * [Context.getCacheDir]. A unique file name is generated for the cached file to avoid conflicts
+ * with other files in the directory.
+ *
+ * @param uri The uri of the file to copy.
+ * @return The file in the cache directory that contains the copied content.
+ */
+internal suspend fun Context.cacheFile(
+    uri: Uri,
+    extension: String
+): Result<File> = runCatchingCancellable {
+    require(extension.isNotEmpty()) { "File extension cannot be empty" }
+    val fileName = generateTemporaryAttachmentName(extension)
+    val outFile = cacheDir.resolve(fileName)
+    return@runCatchingCancellable try {
+        withContext(Dispatchers.IO) {
+            // Copy the content from the uri to a file in the cache directory that the toolkit/app
+            // controls, so that it can be accessed.
+            val inputStream = contentResolver.openInputStream(uri)
+                ?: throw Exception("Unable to open input stream for URI: $uri")
+            inputStream.use { inputStream ->
+                outFile.outputStream().use { outputStream ->
+                    inputStream.copyTo(outputStream)
+                }
+            }
+            outFile
+        }
+    } catch (ex: Exception) {
+        // If an exception occurs during the copy process, delete the output file if it was created
+        outFile.deleteIfExists()
+        throw ex
+    }
+}
+
+/**
+ * Deletes the file if it exists. If the file cannot be deleted, a warning is logged. This function
+ * is executed in a non-cancellable context to ensure that the file deletion is attempted even if the
+ * calling coroutine is canceled.
+ */
+internal suspend fun File.deleteIfExists() = withContext(NonCancellable + Dispatchers.IO) {
+    try {
+        if (exists() && delete().not()) {
+            Log.w(
+                "FeatureFormToolkit",
+                "Unable to delete temporary file: $absolutePath"
+            )
+        }
+    } catch (ex: Exception) {
+        Log.w(
+            "FeatureFormToolkit",
+            "Exception occurred while trying to delete temporary file: $absolutePath",
+            ex
+        )
+    }
 }
 
 /**
@@ -492,10 +732,18 @@ internal fun AttachmentElementState.getNewAttachmentNameForContentType(
  * @param limit The attachment size limit in bytes.
  */
 internal class AttachmentSizeLimitExceededException(val limit: Long) : Exception(
-    "Attachment size exceeds the limit of ${limit/1_000_000} MB"
+    "Attachment size exceeds the limit of ${limit / 1_000_000} MB"
 )
 
 /**
  * Exception indicating that the attachment size is 0.
  */
 internal class EmptyAttachmentException : Exception("Attachment size is 0")
+
+/**
+ * Enum representing the source of an attachment.
+ */
+internal enum class AttachmentSource {
+    Capture,
+    FileSystem
+}
