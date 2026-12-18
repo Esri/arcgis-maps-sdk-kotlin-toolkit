@@ -17,9 +17,7 @@
 package com.arcgismaps.toolkit.featureforms.internal.components.base
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
@@ -35,9 +33,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.arcgismaps.toolkit.featureforms.R
 
 @Composable
 internal fun ExpressiveSaveButton(
@@ -64,7 +63,7 @@ internal fun ExpressiveSaveButton(
             } else {
                 Icon(
                     imageVector = Icons.Outlined.Check,
-                    contentDescription = "Save edits"
+                    contentDescription = stringResource(R.string.save)
                 )
             }
         }
