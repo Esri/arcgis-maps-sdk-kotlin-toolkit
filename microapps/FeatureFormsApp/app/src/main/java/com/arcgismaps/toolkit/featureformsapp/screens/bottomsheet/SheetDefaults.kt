@@ -225,11 +225,12 @@ class SheetState(
          */
         fun Saver(
             skipPartiallyExpanded: Boolean,
-            confirmValueChange: (SheetValue) -> Boolean
+            confirmValueChange: (SheetValue) -> Boolean,
+            skipHiddenState: Boolean = false
         ) = Saver<SheetState, SheetValue>(
             save = { it.currentValue },
             restore = { savedValue ->
-                SheetState(skipPartiallyExpanded, savedValue, confirmValueChange)
+                SheetState(skipPartiallyExpanded, savedValue, confirmValueChange, skipHiddenState)
             }
         )
     }
@@ -326,10 +327,11 @@ internal fun rememberSheetState(
     skipHiddenState: Boolean = false,
 ): SheetState {
     return rememberSaveable(
-        skipPartiallyExpanded, confirmValueChange,
+        skipPartiallyExpanded, confirmValueChange, skipHiddenState,
         saver = SheetState.Saver(
             skipPartiallyExpanded = skipPartiallyExpanded,
-            confirmValueChange = confirmValueChange
+            confirmValueChange = confirmValueChange,
+            skipHiddenState = skipHiddenState
         )
     ) {
         SheetState(skipPartiallyExpanded, initialValue, confirmValueChange, skipHiddenState)

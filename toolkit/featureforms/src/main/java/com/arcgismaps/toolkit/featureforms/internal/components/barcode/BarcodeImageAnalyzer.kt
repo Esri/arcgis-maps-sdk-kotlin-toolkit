@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Rect
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
+import java.io.Closeable
 
 /**
  * Information about a barcode detected in the image.
@@ -50,9 +51,9 @@ internal data class BarcodeInfo(
  */
 @ExperimentalGetImage
 internal class BarcodeImageAnalyzer(
-    private val frame: Rect,
+    private var frame: Rect,
     private val onSuccess: (List<BarcodeInfo>) -> Unit
-) : ImageAnalysis.Analyzer {
+) : ImageAnalysis.Analyzer, Closeable {
 
     // set by updateTransform
     private var sensorToTargetMatrix: Matrix? = null
@@ -76,11 +77,17 @@ internal class BarcodeImageAnalyzer(
     }
 
     override fun analyze(image: ImageProxy) {
+        val currentFrame = frame
         image.image?.let {
             barcodeScanner.process(it, image.imageInfo.rotationDegrees)
                 .addOnSuccessListener { barcodes ->
-                    frames = frames.inc() % Long.MAX_VALUE
-                    processBarcodes(barcodes, image)
+                    // Only process if the frame is the same
+                    if (currentFrame == frame) {
+                        frames = frames.inc() % Long.MAX_VALUE
+                        processBarcodes(barcodes, image)
+                    } else {
+                        image.close()
+                    }
                 }.addOnFailureListener {
                     image.close()
                 }
@@ -89,6 +96,16 @@ internal class BarcodeImageAnalyzer(
 
     override fun updateTransform(matrix: Matrix?) {
         sensorToTargetMatrix = matrix
+    }
+
+    /**
+     * Updates the frame in which the barcode should be detected.
+     *
+     * @param frame The frame to use.
+     */
+    fun updateFrame(frame: Rect) {
+        barcodeMap.clear()
+        this.frame = frame
     }
 
     /**
@@ -172,6 +189,10 @@ internal class BarcodeImageAnalyzer(
         // Concat the sensor to target transformation to get the overall transformation.
         analysisToTarget.postConcat(sensorToTargetMatrix)
         return analysisToTarget
+    }
+
+    override fun close() {
+        barcodeScanner.close()
     }
 }
 
