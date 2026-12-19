@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import com.arcgismaps.toolkit.popup.R
 import com.arcgismaps.utilitynetworks.UtilityAssociation
 import com.arcgismaps.utilitynetworks.UtilityElement
-import kotlin.math.roundToInt
 
 /**
  * A composable that represents a fraction along edge control of a [UtilityAssociation]. This can
