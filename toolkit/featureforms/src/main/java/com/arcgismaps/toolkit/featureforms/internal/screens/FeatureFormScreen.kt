@@ -103,20 +103,14 @@ internal fun FeatureFormScreen(
         FeatureFormTitle(
             title = title,
             subTitle = formStateData.featureForm.description,
-            hasEdits = false,
-            showCloseIcon = false,
-            showBackIcon = false,
-            isNavigationEnabled = true,
-            onBackPressed = {},
-            onClose = {},
-            onSave = {},
-            onDiscard = {},
             modifier = Modifier
                 .padding(horizontal = 16.dp)
                 .fillMaxWidth()
         )
         InitializingExpressions(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp),
             evaluationProvider = {
                 formStateData.isEvaluatingExpressions || isGroupEvaluatingExpressions
             }
@@ -126,7 +120,12 @@ internal fun FeatureFormScreen(
                 .fillMaxWidth()
                 .padding(bottom = 8.dp)
                 .graphicsLayer {
-                    this.alpha = alpha
+                    this.alpha =
+                        if (formStateData.isEvaluatingExpressions || isGroupEvaluatingExpressions) {
+                            0f
+                        } else {
+                            alpha
+                        }
                 }
         )
 

@@ -74,25 +74,6 @@
     <string name="value_must_not_be_empty">Value must not be empty</string>
     <string name="min_datetime_helper_text">Date must be on or after %1$s</string>
     <string name="max_datetime_helper_text">Date must be on or before %1$s</string>
-
-    <!-- Date Picker string values -->
-
-    <!-- Time Picker string values -->
-    <string name="ff_time_picker_am">AM</string>
-    <string name="ff_time_picker_hour">Hour</string>
-    <!--suppress AndroidLintPluralsCandidate-->
-    <string name="ff_time_picker_hour_24h_suffix">%1$d hours</string>
-    <string name="ff_time_picker_hour_selection">Select hour</string>
-    <string name="ff_time_picker_hour_suffix">%1$d o\'clock</string>
-    <string name="ff_time_picker_hour_text_field">for hour</string>
-    <string name="ff_time_picker_minute">Minute</string>
-    <string name="ff_time_picker_minute_selection">Select minutes</string>
-    <!--suppress AndroidLintPluralsCandidate-->
-    <string name="ff_time_picker_minute_suffix">%1$d minutes</string>
-    <string name="ff_time_picker_minute_text_field">for minutes</string>
-    <string name="ff_time_picker_period_toggle_description">Select AM or PM</string>
-    <string name="ff_time_picker_pm">PM</string>
-
     <string name="take_photo">Take Photo</string>
     <string name="choose_from_gallery">Choose From Gallery</string>
     <string name="rename">Rename</string>

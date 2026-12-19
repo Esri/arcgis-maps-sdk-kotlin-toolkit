@@ -16,7 +16,6 @@
 
 package com.arcgismaps.toolkit.featureforms.internal.screens
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,10 +25,9 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,6 +51,9 @@ internal fun SelectAssetTypeScreen(
 ) {
     val networkSource = viewModel.selectedSource
     val filteredAssetTypes = viewModel.filteredAssetTypes.collectAsState().value
+    val assetTypeColors = ListItemDefaults.segmentedColors(
+        containerColor = MaterialTheme.colorScheme.surfaceBright
+    )
 
     Column(modifier = modifier) {
         AddWorkflowTopBar(
@@ -87,37 +88,30 @@ internal fun SelectAssetTypeScreen(
                 .wrapContentSize()
                 .padding(16.dp),
             shape = RoundedCornerShape(15.dp),
-            color = MaterialTheme.colorScheme.surfaceBright
+            color = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
-            LazyColumn {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+            ) {
                 itemsIndexed(filteredAssetTypes) { index, assetType ->
-                    ListItem(
-                        modifier = Modifier.clickable {
+                    SegmentedListItem(
+                        onClick = {
                             viewModel.selectAssetType(assetType)
                             onAssetTypeSelected()
-                        }.semantics{
+                        },
+                        shapes = ListItemDefaults.segmentedShapes(
+                            index = index,
+                            count = filteredAssetTypes.size
+                        ),
+                        modifier = Modifier.semantics {
                             this.contentDescription = "${assetType.name}:${assetType.code}"
                         },
                         supportingContent = {
-                            Text(
-                                text = assetType.assetGroup?.name.orEmpty(),
-                                modifier = Modifier.padding(start = 16.dp)
-                            )
+                            Text(text = assetType.assetGroup?.name.orEmpty())
                         },
-                        colors = ListItemDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.surfaceBright,
-                        )
+                        colors = assetTypeColors
                     ) {
-                        Text(
-                            text = assetType.name,
-                            modifier = Modifier.padding(start = 16.dp)
-                        )
-                    }
-                    if (index < filteredAssetTypes.count() - 1) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh
-                        )
+                        Text(text = assetType.name)
                     }
                 }
             }

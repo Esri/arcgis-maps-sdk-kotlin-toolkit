@@ -53,6 +53,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -264,7 +266,6 @@ internal fun FeaturesFilterScreen(
     if (showDiscardDialog) {
         ConfirmationDialog(
             onDismissRequest = {
-                @Suppress("AssignedValueIsNeverRead")
                 showDiscardDialog = false
             },
             onConfirmRequest = {
@@ -386,20 +387,20 @@ private fun FilterItem(
                             },
                             shape = RoundedCornerShape(15.dp)
                         ) {
-                            fields.forEach { field ->
-                                DropdownMenuItem(
+                            fields.forEachIndexed { index, field ->
+                                SelectableDropdownMenuItem(
+                                    selected = filter.field == field,
+                                    shapes = MenuDefaults.itemShape(index, fields.size),
                                     text = { Text(field.fieldName) },
                                     onClick = {
                                         onFieldChange(field)
                                         fieldOptionsExpanded = false
                                     },
-                                    leadingIcon = {
-                                        if (filter.field == field) {
-                                            Icon(
-                                                imageVector = Icons.Default.Check,
-                                                contentDescription = "selected"
-                                            )
-                                        }
+                                    selectedLeadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null
+                                        )
                                     }
                                 )
                             }
@@ -441,12 +442,20 @@ private fun FilterItem(
                                 operatorsExpanded = false
                             }
                         ) {
-                            operators.forEach { operator ->
-                                DropdownMenuItem(
+                            operators.forEachIndexed { index, operator ->
+                                SelectableDropdownMenuItem(
+                                    selected = filter.operator == operator,
+                                    shapes = MenuDefaults.itemShape(index, operators.size),
                                     text = { Text(operator.name) },
                                     onClick = {
                                         onOperatorChange(operator)
                                         operatorsExpanded = false
+                                    },
+                                    selectedLeadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null
+                                        )
                                     }
                                 )
                             }
@@ -569,12 +578,10 @@ private fun DatePickerModalInput(
         DateTimePicker(
             pickerState,
             {
-                @Suppress("AssignedValueIsNeverRead")
                 showDatePicker = false
                 focusManager.clearFocus()
             },
             {
-                @Suppress("AssignedValueIsNeverRead")
                 showDatePicker = false
                 focusManager.clearFocus()
             },
@@ -586,7 +593,6 @@ private fun DatePickerModalInput(
                     )
                 }
                 onValueChange(valueString ?: "")
-                @Suppress("AssignedValueIsNeverRead")
                 showDatePicker = false
                 focusManager.clearFocus()
             }

@@ -75,20 +75,20 @@
     <!-- Date Picker string values -->
 
     <!-- Time Picker string values -->
-    <string name="ff_time_picker_am">e.l.</string>
-    <string name="ff_time_picker_hour">Tund</string>
+
+
     <!--suppress AndroidLintPluralsCandidate-->
-    <string name="ff_time_picker_hour_24h_suffix">%1$d tundi</string>
-    <string name="ff_time_picker_hour_selection">Valige tund</string>
-    <string name="ff_time_picker_hour_suffix">Kell %1$d</string>
-    <string name="ff_time_picker_hour_text_field">tund</string>
-    <string name="ff_time_picker_minute">Minut</string>
-    <string name="ff_time_picker_minute_selection">Valige minuti</string>
+
+
+
+
+
+
     <!--suppress AndroidLintPluralsCandidate-->
-    <string name="ff_time_picker_minute_suffix">%1$d minutit</string>
-    <string name="ff_time_picker_minute_text_field">minutid</string>
-    <string name="ff_time_picker_period_toggle_description">Valige AM või PM</string>
-    <string name="ff_time_picker_pm">p.l.</string>
+
+
+
+
 
     <string name="take_photo">Pildista</string>
     <string name="choose_from_gallery">Lisa galeriist</string>

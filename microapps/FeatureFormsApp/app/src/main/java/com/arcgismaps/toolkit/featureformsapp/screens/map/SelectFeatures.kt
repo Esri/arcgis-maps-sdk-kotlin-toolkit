@@ -33,7 +33,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Card
@@ -81,7 +80,7 @@ fun SelectFeaturesDialog(
                 .wrapContentHeight()
                 .widthIn(max = 400.dp)
                 .padding(vertical = 20.dp),
-            shape = RoundedCornerShape(15.dp)
+            shape = MaterialTheme.shapes.extraLarge
         ) {
             Column(
                 modifier = Modifier
@@ -181,9 +180,6 @@ private fun FeatureItem(
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     var checked by rememberSaveable { mutableStateOf(false) }
     ListItem(
-        headlineContent = {
-            Text(text = feature.label)
-        },
         leadingContent = {
             Checkbox(
                 checked = checked,
@@ -218,7 +214,9 @@ private fun FeatureItem(
                 }
             }
         }
-    )
+    ) {
+        Text(text = feature.label)
+    }
 
     LaunchedEffect(feature) {
         bitmap = feature.getSymbol(resources)

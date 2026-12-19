@@ -78,6 +78,8 @@ import com.arcgismaps.data.ArcGISFeature
 import com.arcgismaps.mapping.symbology.Symbol
 import com.arcgismaps.toolkit.featureforms.FeatureFormState
 import com.arcgismaps.toolkit.featureforms.R
+import com.arcgismaps.toolkit.featureforms.SavedEditsState
+import com.arcgismaps.toolkit.featureforms.internal.components.base.ExpressiveSaveButton
 import com.arcgismaps.toolkit.featureforms.internal.components.base.FormStateData
 import com.arcgismaps.toolkit.featureforms.internal.screens.InitializingExpressions
 import com.arcgismaps.toolkit.featureforms.internal.screens.getSymbol
@@ -132,18 +134,20 @@ internal fun ManagerOverview(
                 showCloseIcon = showCloseIcon,
                 showFormActions = showFormActions,
                 onSave = onSave,
+                isSaving = state.saveEditsState == SavedEditsState.Saving,
                 onClose = {
                     if (hasEdits) {
                         showConfirmationDialog = true
                     } else {
                         onClose()
                     }
-                }
+                },
+                modifier = Modifier.padding(4.dp)
             )
             InitializingExpressions(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 4.dp)
+                    .padding(bottom = 8.dp)
             ) {
                 state.isEvaluatingExpressions
             }
@@ -207,6 +211,7 @@ private fun ManagerOverviewHeader(
     showCloseIcon: Boolean,
     showFormActions: Boolean,
     hasEdits: Boolean,
+    isSaving: Boolean,
     onSave: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
@@ -229,21 +234,16 @@ private fun ManagerOverviewHeader(
                 enter = fadeIn(),
                 exit = fadeOut()
             ) {
-                FilledIconButton(
+                ExpressiveSaveButton(
+                    isLoading = isSaving,
                     onClick = onSave,
-                    modifier = Modifier
-                        .padding(end = 12.dp)
-                        .width(52.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Check,
-                        contentDescription = "Save edits"
-                    )
-                }
+                    modifier = Modifier.padding(end = 12.dp)
+                )
             }
             if (showCloseIcon) {
                 FilledTonalIconButton(
                     onClick = onClose,
+                    enabled = !isSaving,
                     modifier = Modifier.padding(end = 12.dp)
                 ) {
                     Icon(
@@ -483,6 +483,7 @@ private fun ManagerOverviewHeaderPreview() {
             showFormActions = true,
             showCloseIcon = true,
             hasEdits = true,
+            isSaving = false,
             onSave = {},
             onClose = {}
         )

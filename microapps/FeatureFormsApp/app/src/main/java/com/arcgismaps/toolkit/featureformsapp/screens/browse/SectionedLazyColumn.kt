@@ -24,10 +24,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,7 +36,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -56,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
@@ -117,10 +118,18 @@ fun SectionedLazyColumn(
                 )
             }
             itemsIndexed(folders) { index, folder ->
-                val shape = when (index) {
-                    0 -> RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
-                    folders.lastIndex -> RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
-                    else -> RoundedCornerShape(0.dp)
+                val groupShape = MaterialTheme.shapes.medium
+                val shape = when {
+                    folders.size == 1 -> groupShape
+                    index == 0 -> groupShape.copy(
+                        bottomStart = CornerSize(0.dp),
+                        bottomEnd = CornerSize(0.dp)
+                    )
+                    index == folders.lastIndex -> groupShape.copy(
+                        topStart = CornerSize(0.dp),
+                        topEnd = CornerSize(0.dp)
+                    )
+                    else -> RectangleShape
                 }
                 if (index == 0) {
                     Spacer(modifier = Modifier.height(12.dp))
@@ -155,7 +164,7 @@ fun SectionedLazyColumn(
                 lastModified = item.modified,
                 shareType = item.access.encoding.uppercase(LocalLocale.current.platformLocale),
                 thumbnail = item.thumbnail,
-                modifier = Modifier.fillMaxWidth().height(100.dp)
+                modifier = Modifier.fillMaxWidth()
             ) {
                 onItemClick(item)
             }
@@ -174,7 +183,7 @@ fun ExpandableHeader(
     var expanded by remember { mutableStateOf(false) }
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(MaterialTheme.shapes.small)
             .clickable(enabled = expandable) {
                 expanded = !expanded
                 onExpanded?.invoke(expanded)
@@ -220,19 +229,21 @@ fun MapListItem(
 ) {
     val placeholder = painterResource(id = R.drawable.ic_default_map)
     Row(
-        modifier = modifier.clickable { onClick() },
-        horizontalArrangement = Arrangement.Start,
+        modifier = modifier
+            .heightIn(min = 100.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Spacer(modifier = Modifier.width(20.dp))
         Box {
             AsyncImage(
                 model = thumbnail,
                 contentDescription = null,
                 modifier = Modifier
-                    .fillMaxHeight(0.8f)
+                    .height(80.dp)
                     .aspectRatio(16 / 9f)
-                    .clip(RoundedCornerShape(15.dp)),
+                    .clip(MaterialTheme.shapes.medium),
                 contentScale = ContentScale.Crop,
                 placeholder = placeholder,
                 error = placeholder,
@@ -240,7 +251,7 @@ fun MapListItem(
             Box(
                 modifier = Modifier
                     .padding(5.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(MaterialTheme.shapes.small)
                     .wrapContentSize()
                     .background(MaterialTheme.colorScheme.primaryContainer)
             ) {
@@ -253,13 +264,15 @@ fun MapListItem(
             }
         }
 
-        Spacer(modifier = Modifier.width(20.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium)
             lastModified?.let {
                 Text(
                     text = "Last Updated: ${it.format("MMM dd yyyy")}",
-                    style = MaterialTheme.typography.labelSmall
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
         }
@@ -316,7 +329,7 @@ fun MapListItemPreview() {
         title = "Water Utility",
         lastModified = Instant.ofEpochMilli(1685628000000),
         shareType = "Public",
-        modifier = Modifier.size(width = 485.dp, height = 100.dp),
+        modifier = Modifier.width(485.dp),
         thumbnail = null,
     )
 }

@@ -75,20 +75,20 @@
     <!-- Date Picker string values -->
 
     <!-- Time Picker string values -->
-    <string name="ff_time_picker_am">AM</string>
-    <string name="ff_time_picker_hour">小时</string>
+
+
     <!--suppress AndroidLintPluralsCandidate-->
-    <string name="ff_time_picker_hour_24h_suffix">%1$d 小时</string>
-    <string name="ff_time_picker_hour_selection">选择小时</string>
-    <string name="ff_time_picker_hour_suffix">%1$d 点</string>
-    <string name="ff_time_picker_hour_text_field">小时</string>
-    <string name="ff_time_picker_minute">分钟</string>
-    <string name="ff_time_picker_minute_selection">选择分钟</string>
+
+
+
+
+
+
     <!--suppress AndroidLintPluralsCandidate-->
-    <string name="ff_time_picker_minute_suffix">%1$d 分钟</string>
-    <string name="ff_time_picker_minute_text_field">分钟</string>
-    <string name="ff_time_picker_period_toggle_description">选择上午或下午</string>
-    <string name="ff_time_picker_pm">PM</string>
+
+
+
+
 
     <string name="take_photo">拍照</string>
     <string name="choose_from_gallery">从图库添加</string>
