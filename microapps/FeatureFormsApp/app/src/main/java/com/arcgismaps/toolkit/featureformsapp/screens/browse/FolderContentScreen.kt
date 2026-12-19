@@ -28,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -51,7 +50,6 @@ import com.arcgismaps.toolkit.featureformsapp.data.CURRENT_FOLDER
 import com.arcgismaps.toolkit.featureformsapp.data.datastore
 import kotlinx.serialization.json.Json
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FolderContentScreen(
     viewModel: FolderContentViewModel = hiltViewModel(),
@@ -116,7 +114,7 @@ fun FolderContentScreen(
                         )
                     }
 
-                    false -> SectionedLazyColumn(
+                    false -> SectionedMapGrid(
                         portalFolders = emptyList(),
                         portalItems = items.value,
                         onFolderClick = {},

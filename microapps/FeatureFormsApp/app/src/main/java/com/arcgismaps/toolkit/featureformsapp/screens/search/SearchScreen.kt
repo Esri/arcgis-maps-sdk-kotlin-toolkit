@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Clear
@@ -47,15 +45,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.arcgismaps.toolkit.featureformsapp.R
-import com.arcgismaps.toolkit.featureformsapp.screens.browse.MapListItem
+import com.arcgismaps.toolkit.featureformsapp.screens.browse.PortalMapGrid
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
     viewModel: SearchViewModel = hiltViewModel(),
@@ -129,29 +125,16 @@ fun SearchScreen(
                     textAlign = TextAlign.Center
                 )
             }
-            LazyColumn(
+            PortalMapGrid(
+                portalItems = items,
+                onItemClick = { item ->
+                    viewModel.selectItem(item)
+                    onItemSelected()
+                },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = 15.dp)
-            ) {
-                items(items, key = {
-                    it.itemId
-                }) { item ->
-                    MapListItem(
-                        title = item.title,
-                        lastModified = item.modified,
-                        shareType = item.access.encoding.uppercase(LocalLocale.current.platformLocale),
-                        thumbnail = item.thumbnail,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateItem(),
-                        onClick = {
-                            viewModel.selectItem(item)
-                            onItemSelected()
-                        }
-                    )
-                }
-            }
+            )
         }
     }
     LaunchedEffect(Unit) {

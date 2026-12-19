@@ -21,24 +21,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints.Companion.Infinity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import kotlin.math.roundToInt
 
+private val SideSheetMinWidth = 400.dp
+private val SideSheetMaxWidth = 600.dp
+
 /**
  * A custom layout that places the [sheetContent] in the center of the screen if the [windowSizeClass]
  * is less than Expanded. The [sheetContent] is shown as a side sheet on the right side of the
- * screen if the [windowSizeClass] is Expanded or greater.
+ * screen if the [windowSizeClass] is Expanded or greater. The side sheet uses 40% of the available
+ * width, bounded to between 400 and 600 dp where space permits.
  *
  * @param windowSizeClass The current [WindowSizeClass].
  * @param sheetOffsetY An offset in pixels for the [sheetContent] in the Y axis.
  * @param modifier The [Modifier]
- * @param maxWidth A maximum width if specified will be enforced only when the [windowSizeClass] is
- * less than Expanded. For Expanded or greater, the width will be set to 40% of the available width.
- * The default value is [Infinity] which indicates to the maximum width available.
+ * @param maxWidth The width cap for the centered bottom sheet. By default, it can use all available
+ * width.
  * @param sheetContent The sheet content lambda which is passed the width and height of the layout in pixels.
  */
 @Composable
@@ -52,19 +54,15 @@ fun SheetLayout(
 ) {
     // Show as a side sheet if the current width is at least the EXPANDED breakpoint.
     val showAsSideSheet = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
-    // convert the max width from dp into pixels
-    val maxWidthInPx = with(LocalDensity.current) {
-        maxWidth.roundToPx()
-    }
-
     SubcomposeLayout(modifier = modifier.clipToBounds()) { constraints ->
-        val layoutWidth = if (showAsSideSheet) {
-            // set the max width to 40% of the available size
-            constraints.maxWidth * 2/5
+        val availableWidth = constraints.maxWidth
+        val preferredWidth = if (showAsSideSheet) {
+            (availableWidth * 0.4f).roundToInt()
+                .coerceIn(SideSheetMinWidth.roundToPx(), SideSheetMaxWidth.roundToPx())
         } else {
-            // set the max width to the lesser of the available size or the maxWidth
-            Integer.min(constraints.maxWidth, maxWidthInPx)
+            maxWidth.roundToPx()
         }
+        val layoutWidth = preferredWidth.coerceAtMost(availableWidth)
         // use all the available height
         val layoutHeight = constraints.maxHeight
         var anchoredContentPlaceable: Placeable? = null
@@ -89,6 +87,7 @@ fun SheetLayout(
             sheetContent(layoutWidth, bodyHeight)
         }[0].measure(
             constraints.copy(
+                minWidth = layoutWidth,
                 maxWidth = layoutWidth,
                 minHeight = constraints.minHeight.coerceAtMost(bodyHeight),
                 maxHeight = bodyHeight
