@@ -39,7 +39,7 @@ private val SideSheetMaxWidth = 600.dp
  * @param windowSizeClass The current [WindowSizeClass].
  * @param sheetOffsetY An offset in pixels for the [sheetContent] in the Y axis.
  * @param modifier The [Modifier]
- * @param maxWidth The width cap for the centered bottom sheet. By default it can use all available
+ * @param maxWidth The width cap for the centered bottom sheet. By default, it can use all available
  * width.
  * @param sheetContent The sheet content lambda which is passed the width and height of the layout in pixels.
  */
