@@ -163,6 +163,9 @@ Please see the [package structure](doc/general/developer_setup.md#package-struct
 
 ### Testing
 
+Microapp test variants are generated only for the `buildWithSourceCode` flavor.
+The `buildWithMavenArtifacts` flavor remains available for app builds.
+
 #### Running Local Tests
 
 In order to run *local* (non-instrumented) tests of all modules and get an aggregated test report, run the following at the root folder of the project:
