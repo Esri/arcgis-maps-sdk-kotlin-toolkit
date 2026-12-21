@@ -111,13 +111,14 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Accessibility diagnostics for [OrientedImageryViewer], mirroring PopupTests.
+ * Accessibility diagnostics for [OrientedImageryViewer].
  *
  * The Accessibility Test Framework checks rendered states for issues such as missing labels,
- * contrast and touch-target size. Like PopupTests, broad diagnostic tests log violations under
+ * contrast and touch-target size. Broad diagnostic tests log violations under
  * `A11Y` without failing, while focused marker-tool regressions fail on violations.
- * Passing is not proof of WCAG 2.2 A/AA
- * conformance: TalkBack reading/focus order, keyboard traversal, gesture alternatives, rendered
+ *
+ * Passing is not proof of WCAG 2.2 A/AA conformance:
+ * TalkBack reading/focus order, keyboard traversal, gesture alternatives, rendered
  * text clipping/contrast and meaningful image descriptions still require separate assessment.
  * Configuration overrides exercise reachability, not visual or manual conformance.
  * Personal-information input, autofill and input-error criteria are not applicable to these
@@ -379,8 +380,8 @@ class OrientedImageryViewerTests {
     }
 
     /**
-     * Given a viewer, when marker tools are opened in light theme,
-     * then the marker labels remain readable and the sheet is checked for accessibility.
+     * Given standalone marker tools in light theme, when marker placement is toggled,
+     * then accessibility checks fail on violations and marker selection invokes its callback only when enabled.
      */
     @Test
     fun testMarkerToolsContrastLightTheme() {
@@ -388,8 +389,8 @@ class OrientedImageryViewerTests {
     }
 
     /**
-     * Given a viewer, when marker tools are opened in dark theme,
-     * then the marker labels remain readable and the sheet is checked for accessibility.
+     * Given standalone marker tools in dark theme, when marker placement is toggled,
+     * then accessibility checks fail on violations and marker selection invokes its callback only when enabled.
      */
     @Test
     fun testMarkerToolsContrastDarkTheme() {
@@ -494,7 +495,7 @@ class OrientedImageryViewerTests {
 
     /**
      * Given an image whose popup creation fails, when its popup action is invoked,
-     * then the error snackbar is checked and the viewer remains available.
+     * then the error snackbar exposes a polite live region and the viewer remains available.
      */
     @Test
     fun testPopupErrorA11y() {
@@ -523,8 +524,8 @@ class OrientedImageryViewerTests {
     }
 
     /**
-     * Given a viewer, when the back action is invoked,
-     * then the viewer is dismissed and the back action is no longer available.
+     * Given a viewer, when the image search returns no results,
+     * then the no-results message is displayed and the explore action is disabled.
      */
     @Test
     fun testNoSearchResultsA11y() {
@@ -543,8 +544,9 @@ class OrientedImageryViewerTests {
     }
 
     /**
-     * Given a viewer, when the image search is in progress,
-     * then the progress indicator is displayed and the viewer controls are disabled.
+     * Given a pending image search, when it completes with no results,
+     * then progress is replaced by the no-results message; while pending, the popup action is absent
+     * and exploration is disabled. Both rendered states are checked for accessibility.
      */
     @Test
     fun testSearchLoadingA11y() {
@@ -573,8 +575,8 @@ class OrientedImageryViewerTests {
     }
 
     /**
-     * Given a viewer, when the image search fails,
-     * then the error message is displayed and the retry action is checked for accessibility.
+     * Given a failed image search, when another search is requested through the viewer state,
+     * then the error message is replaced by the no-results message and both states are checked.
      */
     @Test
     fun testSearchErrorAndRetryA11y() {
@@ -602,8 +604,9 @@ class OrientedImageryViewerTests {
     }
 
     /**
-     * Given a viewer, when the font scale is enlarged and the layout direction is RTL,
-     * then every rendered state is checked for accessibility.
+     * Given a viewer at 200% font scale with RTL layout, when its mode, overlay and marker sheets are used,
+     * then sheet controls remain reachable, marker selection works, and Back dismisses the sheet.
+     * The exercised states are checked for accessibility.
      */
     @Test
     fun testEnlargedTextRtlViewerA11y() {
@@ -615,8 +618,8 @@ class OrientedImageryViewerTests {
     }
 
     /**
-     * Given a viewer and native sheet roots constrained to compact landscape,
-     * then their dimensions and sheet reachability are checked.
+     * Given a 320 by 240 dp viewer and native sheet roots, when its mode, overlay and marker sheets are used,
+     * then their dimensions, control reachability, marker selection and sheet dismissal are checked.
      */
     @Test
     fun testCompactLandscapeViewerA11y() {
