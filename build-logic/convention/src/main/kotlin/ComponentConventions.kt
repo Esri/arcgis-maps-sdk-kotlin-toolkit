@@ -145,6 +145,9 @@ class ComponentConventions : Plugin<Project> {
                     compose = true
                     buildConfig = true
                 }
+                sourceSets.named("androidTest") {
+                    kotlin.directories += rootProject.file("microapps/MicroappsLib/src/sharedAndroidTest/kotlin").absolutePath
+                }
                 packaging {
                     resources {
                         excludes += setOf(
