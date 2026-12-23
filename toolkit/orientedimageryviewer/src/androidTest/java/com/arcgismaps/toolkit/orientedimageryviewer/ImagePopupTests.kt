@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -36,6 +37,8 @@ import com.arcgismaps.mapping.popup.Popup
 import com.arcgismaps.mapping.view.DoubleXY
 import com.arcgismaps.mapping.view.Graphic
 import com.arcgismaps.mapping.view.GraphicsOverlay
+import com.arcgismaps.raster.OrientedImageRaster
+import com.arcgismaps.raster.Raster
 import com.arcgismaps.toolkit.geoviewcompose.MapViewProxy
 import io.mockk.coEvery
 import io.mockk.every
@@ -80,12 +83,28 @@ class ImagePopupTests {
         every { image.geometry } returns location
         every { image.attributes } returns mutableMapOf("Description" to "Test image")
         coEvery { image.load() } returns Result.success(Unit)
+        coEvery { image.createImageSpaceRaster() } answers {
+            Result.success(createLocalRaster())
+        }
         coEvery { image.locationToImage(any()) } returns Result.success(DoubleXY(50.0, 40.0))
         layer = mockk()
         every { layer.name } returns "Popup test"
         every { layer.supportsSequentialNavigation } returns false
         every { layer.visibleFootprints } returns mutableListOf()
         coEvery { layer.searchImages(any(), any()) } returns Result.success(listOf(image))
+    }
+
+    private fun createLocalRaster(): OrientedImageRaster {
+        val fileRaster = Raster.createWithPath(imageFile.absolutePath)
+        val raster = mockk<OrientedImageRaster>()
+        // OrientedImageRaster has no public constructor. Delegate the native raster used by
+        // RasterLayer to the local PNG without referencing SDK-internal types in test code.
+        val coreRasterGetter = Raster::class.java.methods.single {
+            it.name.startsWith("getCoreRaster") && it.parameterCount == 0
+        }
+        every { coreRasterGetter.invoke(raster) } returns coreRasterGetter.invoke(fileRaster)
+        every { raster.rasterInfo } answers { fileRaster.rasterInfo }
+        return raster
     }
 
     @After
@@ -129,7 +148,14 @@ class ImagePopupTests {
                 )
             }
         }
-        if (activateImage) compose.waitUntil(10_000) { state.hasActiveImage }
+        if (activateImage) waitForPopupAction()
+    }
+
+    private fun waitForPopupAction() {
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithContentDescription("Image popup")
+                .fetchSemanticsNodes().size == 1
+        }
     }
 
     private fun openPopup() {
@@ -222,7 +248,7 @@ class ImagePopupTests {
                 state.toggleAdditionalCameraLocations()
                 scope.launch { state.searchImages(location).getOrThrow() }
             }
-            compose.waitUntil(10_000) { state.hasActiveImage }
+            waitForPopupAction()
             assertViewerVisible()
         }
     }
