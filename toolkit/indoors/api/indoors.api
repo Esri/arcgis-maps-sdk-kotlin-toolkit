@@ -129,6 +129,7 @@ public final class com/arcgismaps/toolkit/indoors/InitializationStatus$NotInitia
 
 public final class com/arcgismaps/toolkit/indoors/UIProperties {
 	public static final field $stable I
+	public fun <init> ()V
 	public synthetic fun <init> (JJJJJIIILcom/arcgismaps/toolkit/indoors/ButtonPosition;JLandroidx/compose/material3/Typography;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (JJJJJIIILcom/arcgismaps/toolkit/indoors/ButtonPosition;JLandroidx/compose/material3/Typography;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-0d7_KjU ()J

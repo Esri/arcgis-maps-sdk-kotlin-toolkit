@@ -45,6 +45,8 @@ dependencies {
     implementation(libs.hilt.android.core)
     implementation(libs.androidx.hilt.navigation.compose)
     ksp(libs.hilt.compiler)
+    // Temporary Hilt 2.61 metadata-reader alignment for Kotlin 2.5.
+    ksp(libs.kotlin.metadata.jvm)
     // room
     implementation(libs.room.runtime)
     implementation(libs.room.ext)

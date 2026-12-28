@@ -38,6 +38,7 @@ class KotlinConventions : Plugin<Project> {
             tasks.withType(KotlinCompile::class.java).configureEach {
                 compilerOptions {
                     allWarningsAsErrors.set(true)
+                    freeCompilerArgs.add("-Xreturn-value-checker=disable")
                     jvmTarget.set(JvmTarget.JVM_17)
                 }
             }
